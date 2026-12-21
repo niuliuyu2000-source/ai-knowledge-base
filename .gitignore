@@ -1,0 +1,54 @@
+# Personal drafts and local data
+private/
+drafts/
+local-data/
+本地草稿/
+*.local
+*.local.*
+
+# Credentials and machine-specific settings
+.env
+.env.*
+.envrc
+.secrets/
+secrets/
+secrets.*
+credentials/
+credentials.*
+service-account*.json
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+id_rsa*
+id_ed25519*
+.npmrc
+.pypirc
+.netrc
+.ssh/
+.aws/
+
+# Dependencies, build output and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+node_modules/
+.gradle/
+target/
+build/
+dist/
+*.class
+*.log
+
+# Local editors and operating systems
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+Desktop.ini

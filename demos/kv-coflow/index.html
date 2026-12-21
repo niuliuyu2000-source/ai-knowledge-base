@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KV Coflow · 单线程传输实验</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --background: light-dark(#f5f7f9, #15191d);
+    --card: light-dark(#fff, #1b2127);
+    --foreground: light-dark(#182631, #edf3f8);
+    --muted-foreground: light-dark(#526370, #b1c0cd);
+    --border: light-dark(#d8e0e5, #384650);
+    --viz-series-1: light-dark(#1765c2, #7bb8ff);
+    --viz-series-2: light-dark(#c9641a, #ffb16e);
+  }
+  * { box-sizing: border-box }
+  body { margin: 0; color: var(--foreground); background: var(--background); font: 15px/1.6 "Segoe UI", "Microsoft YaHei", sans-serif }
+  main { max-width: 850px; margin: auto; padding: clamp(14px, 4vw, 42px) 12px }
+  header { margin: 0 6px 22px }
+  .brand { color: var(--muted-foreground); font-size: 13px; letter-spacing: .07em }
+  h1 { font-size: clamp(23px, 4vw, 32px); margin: .35em 0 .2em }
+  h2 { font-size: 18px; margin: 0 }
+  p { margin: .5em 0 }
+  article { padding: clamp(12px, 3vw, 28px); border: 1px solid var(--border); background: var(--card); border-radius: 18px }
+  .text-small { font-size: 13px }
+  .text-muted { color: var(--muted-foreground) }
+  .tabular-nums { font-variant-numeric: tabular-nums }
+  .viz-controls, .viz-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px }
+  .btn { min-width: 44px; padding: 7px 12px; border: 1px solid var(--border); border-radius: 8px; color: inherit; background: transparent; font: inherit; cursor: pointer }
+  .btn[aria-pressed=true] { background: var(--foreground); color: var(--card); border-color: var(--foreground) }
+  .btn:hover { border-color: var(--foreground) }
+  @media (pointer: coarse) { .btn { min-height: 44px } }
+  details { margin: 20px 6px; font-size: 14px; line-height: 1.8 }
+  summary { cursor: pointer; font-weight: 600 }
+  a { color: var(--viz-series-1) }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand">KV COFLOW　/　实验 01</div>
+    <h1>端口跑满了，哪个请求先拿齐 KV？</h1>
+    <p>先选 1 块，再选 3 块，观察空闲时间。然后看同一设置下，改变发送顺序会让谁多等。</p>
+  </header>
+  <article>
+<!-- begin-kv-window -->
+<div id="kv-window-lab" class="tabular-nums" lang="zh-CN">
+  <style>
+    #kv-window-lab { color: var(--foreground); display: grid; gap: 16px; min-width: 0; grid-template-columns: minmax(0, 1fr) }
+    #kv-window-lab .kw-top { display: grid; gap: 4px; text-wrap: balance }
+    @media (min-width: 475px) { #kv-window-lab .kw-top { padding-inline-end: 86px } }
+    #kv-window-lab .kw-split { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 14px }
+    #kv-window-lab .kw-key { display: inline-flex; gap: 6px; align-items: center }
+    #kv-window-lab .kw-key::before { content: ""; width: 11px; height: 11px; border-radius: 3px; background: var(--kw-fill) }
+    #kv-window-lab .kw-A { --kw-fill: color-mix(in srgb, var(--viz-series-1) 32%, transparent) }
+    #kv-window-lab .kw-B { --kw-fill: color-mix(in srgb, var(--viz-series-2) 36%, transparent) }
+    #kv-window-lab .kw-gap { --kw-fill: color-mix(in srgb, var(--foreground) 7%, transparent) }
+    #kv-window-lab .kw-runs { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) }
+    #kv-window-lab .kw-lane { display: flex; height: 32px; gap: 0; border-radius: 6px; overflow: hidden; margin-top: 5px }
+    #kv-window-lab .kw-cell { container: kw-block / inline-size; min-width: 0; display: grid; place-items: center; background: var(--kw-fill) }
+    #kv-window-lab .kw-cell:nth-child(even):not(.kw-gap) { background: color-mix(in srgb, var(--kw-fill) 76%, transparent) }
+    #kv-window-lab .kw-letter { font-size: 12px; font-weight: 500; white-space: nowrap }
+    @container kw-block (width < 21px) { #kv-window-lab .kw-digit { display: none } }
+    @container kw-block (width < 10px) { #kv-window-lab .kw-letter { font-size: 11px } }
+    #kv-window-lab .kw-res { display: flex; gap: 4px 13px; flex-wrap: wrap }
+    #kv-window-lab .kw-res span { white-space: nowrap }
+    #kv-window-lab .kw-scale { display: flex; justify-content: space-between; margin-top: 3px }
+    #kv-window-lab .kw-band { padding-block: 10px; border-block: 1px solid var(--border) }
+  </style>
+  <div class="kw-top">
+    <h2>单线程调度，四条流共用一个端口</h2>
+    <div class="text-small text-muted">理想模型 · 有效上限 100 Gb/s · 同时到达</div>
+  </div>
+  <div>
+    <div class="viz-controls">
+      <span>最多同时在途</span>
+      <div class="viz-row" role="group" aria-label="最多已提交但未收回完成通知的块数">
+        <button class="btn" type="button" data-w="1" aria-pressed="false">1 块</button>
+        <button class="btn" type="button" data-w="2" aria-pressed="false">2 块</button>
+        <button class="btn" type="button" data-w="3" aria-pressed="true">3 块</button>
+        <button class="btn" type="button" data-w="4" aria-pressed="false">4 块</button>
+      </div>
+    </div>
+    <div class="text-small text-muted" style="margin-top:6px"><span style="white-space:nowrap">每块 100 kB · 发送 8 μs</span>　<span style="white-space:nowrap">发完再等 16 μs 释放名额</span></div>
+  </div>
+  <div class="kw-band kw-split" aria-live="polite" aria-atomic="true"></div>
+  <div class="viz-row text-small">
+    <span class="kw-key kw-A">请求 A　A1、A2 各 3 块</span>
+    <span class="kw-key kw-B">请求 B　B1、B2 各 2 块</span>
+    <span class="kw-key kw-gap">端口空闲</span>
+  </div>
+  <div>
+    <div class="kw-runs"></div>
+    <div class="kw-scale text-muted text-small" aria-hidden="true"></div>
+  </div>
+</div>
+<script>
+(() => {
+  const host = document.getElementById("kv-window-lab");
+  const choices = [...host.querySelectorAll("button[data-w]")];
+  const service = 8, feedback = 16;
+  const demand = { A1: 3, A2: 3, B1: 2, B2: 2 };
+
+  function roundRobin(flows) {
+    const queue = [];
+    for (let i = 0; i < Math.max(...flows.map(f => demand[f])); i++) {
+      for (const f of flows) if (demand[f] > i) queue.push(f);
+    }
+    return queue;
+  }
+  const a = roundRobin(["A1","A2"]), b = roundRobin(["B1","B2"]);
+  const policies = [
+    ["按流轮转", roundRobin(Object.keys(demand))],
+    ["先发完 A", a.concat(b)],
+    ["先发完 B", b.concat(a)]
+  ];
+
+  // One port, FIFO descriptors, fixed completion delay, zero submission cost.
+  function simulate(order, limit) {
+    const timeline = [], ends = [], done = {};
+    let time = 0;
+    order.forEach((flow, i) => {
+      const available = i < limit ? 0 : ends[i - limit] + feedback;
+      if (time < available) timeline.push({ flow: "", length: available - time });
+      time = Math.max(time, available) + service;
+      timeline.push({ flow, length: service });
+      ends.push(time);
+      done[flow[0]] = time;
+    });
+    return {timeline, done, time, idle: time - order.length * service};
+  }
+
+  function element(tag, cls, text) {
+    const el = document.createElement(tag);
+    el.className = cls;
+    if (text !== undefined) el.textContent = text;
+    return el;
+  }
+  function render(limit) {
+    if (![1,2,3,4].includes(limit)) limit = 3;
+    for (const btn of choices) btn.setAttribute("aria-pressed", String(+btn.dataset.w === limit));
+    const rows = host.querySelector(".kw-runs");
+    rows.replaceChildren();
+    for (const [name, order] of policies) {
+      const {timeline, done, time, idle} = simulate(order, limit);
+      if (!rows.childElementCount) {
+        const busy = 100 * (time - idle) / time;
+        host.querySelector(".kw-band").replaceChildren(
+          element("strong", "", "端口忙碌 " + +busy.toFixed(1) + "%"),
+          element("span", "text-small", "空闲 " + idle + " μs　全部到齐 " + time + " μs"));
+        host.querySelector(".kw-scale").replaceChildren(
+          ...[0, .25, .5, .75, 1].map(f => element("span", "", f*time + " μs")));
+      }
+      const row = element("div", ""), label = element("div", "kw-split");
+      const results = element("div", "kw-res text-small");
+      for (const key of ["A", "B"]) results.append(element("span", "", key + " 到齐 " + done[key] + " μs"));
+      results.append(element("span", "", "平均 " + (done.A + done.B)/2 + " μs"));
+      label.append(element("span", "", name), results);
+      const lane = element("div", "kw-lane");
+      lane.setAttribute("role","img");
+      lane.setAttribute("aria-label", timeline.map(t => (t.flow || "空闲") + " " + t.length + " 微秒").join("，"));
+      for (const {flow, length} of timeline) {
+        const cell = element("div", "kw-cell kw-" + (flow[0] || "gap"));
+        cell.style.flex = length + " 0 0";
+        if (flow) {
+          const letter = element("span", "kw-letter", flow[0]);
+          letter.append(element("span", "kw-digit", flow[1]));
+          cell.append(letter);
+        }
+        lane.append(cell);
+      }
+      row.append(label, lane);
+      rows.append(row);
+    }
+  }
+  render(3);
+  for (const btn of choices) {
+    btn.addEventListener("click", () => render(Number(btn.dataset.w)));
+  }
+})();
+</script>
+<!-- end-kv-window -->
+  </article>
+  <details open>
+    <summary>怎么读这个实验</summary>
+    <p>两次推理请求各等两条流。A1 和 A2 都到齐，A 才能继续。B 也一样。彩色块表示端口正在发送，灰色空档表示还有数据要发，但线程在等可用的提交名额。</p>
+    <p>在途上限为 1 时，每发一块都等通知。上限为 3 时，第一块传完后的等待时间刚好够发另外两块。三种调度都传 10 块，区别在于哪组先拿齐。这里的 3 由示例时间决定。</p>
+  </details>
+  <details>
+    <summary>计算假设与适用范围</summary>
+    <p>单个共享出口，发送顺序固定，所有数据在时刻 0 就绪。每块 100,000 字节。模型忽略提交开销、协议头和传播延迟，假定发送结束即对端可用。16 微秒只影响发送名额回收。统计到最后的有效数据传完为止，忽略末尾回收时间。</p>
+    <p>这是单端口的算例。代码没有连接设备，也没有测量真实带宽、网卡并行能力、计算等待或多端口调度效果。多个请求持续到达时，始终优先小请求可能让大请求一直等。其余实验可以查看 <a href="results.csv">48 组模拟结果</a>。</p>
+    <p><a href="README.md">查看实验方案和参考资料</a></p>
+  </details>
+</main>
+</body>
+</html>

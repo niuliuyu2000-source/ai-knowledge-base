@@ -1,101 +1,86 @@
-# 第二轮核对 · 从 save_kv_layer 到 Mooncake Store，写入是否经过 RoCE？
+# 第三轮核对 · 逐层保存 KV 时，发送线程要等到哪一步？
 
-> **给核对者的回复要求**
+> **只读查阅，请只在收到任务的内部对话里回复。** 请勿向 GitHub 或其他外部平台写入回答、编辑文件、发起提交、创建 Issue 或 PR、评论或上传附件。回复由提问人自行审核和转交。
 >
-> GitHub 仅供只读查阅。请只在收到任务的内部对话中回复，由提问人审核后手动转交。请勿在 GitHub 编辑文件、提交代码、创建 Issue 或 PR、发表评论、填写在线表单或上传附件。请勿将回答、内部材料或配置发送给任何外部服务，也不要把内部信息写进搜索词。
->
-> 回复只需给出允许分享的结论。无需粘贴内部代码、完整命令、原始日志、主机名、网络地址、凭据或业务数据。无法披露的项写“无法披露”，查不到的项写“未知”。
+> 只需提供允许分享的判断。请勿粘贴内部代码、完整配置、命令、日志、镜像地址、网络地址、凭据或业务数据。没有运行环境就写“仅能查源码”，查不到就写“未知”，不便提供就写“无法披露”。无需安装、改配置、运行压测或额外申请权限。
 
-本轮只核对链路与版本。请以**预填充端保存一层 KV Cache 到 Store** 为例，逐项判断下面的理解是否正确。暂不展开完整白盒分析，不改配置，不跑压测。
+## 先回答这三个问题
 
-请优先回答 **Q1～Q4**。每个判断尽量区分依据是公开源码、构建记录、部署配置、运行观察，还是推测。有错误时请直接给出正确的名称、顺序或条件。
+本轮聚焦一次从预填充节点（P）向 Mooncake Store 写入一层 KV 的操作。请先说明判断依据来自公开源码、构建记录、运行观察还是推测。下文使用公开版本作对照，不预设任何部署采用了哪条分支。
 
-## 1. 版本能否对上
+1. **看的是同一份代码吗？** 请确认 vLLM、vLLM-Ascend、Mooncake 的公开版本或最接近的公开标签。Mooncake 来自官方 NPU 包、镜像预装包、自行编译，还是未知？相关代码有额外修改吗？只说有、无或未知即可。
+2. **一次写入实际走哪个传输后端？** 若有现成证据，请区分 `AscendDirectTransport`、`HeterogeneousRdmaTransport`、`HcclTransport`、`RdmaTransport` 或其他实现。若只能看到候选分支，请明确停在哪一层。
+3. **同一发送线程能否连续交出两批任务？** 请核对下面 A、B 两项。尤其区分“同一批内的多个块同时在途”和“上一批还在传，发送线程已经开始提交下一批”。
 
-| 组件 | 本轮比对基线 | 请核对 |
+## 四个容易读错的地方
+
+请按 A～D 回复“相符 / 有差异 / 证据不足”。若有差异，优先指出差异来自哪个公开版本、哪个判断条件或哪一个函数，不需要提供内部源码。
+
+### A　哪一个线程处理 Mooncake 的逐层范围写入？
+
+公开版 vLLM-Ascend `v0.30.0` 将 Mooncake 的逐层数据路径标为 `block_key`。第 780 行用 `or` 同时判断 `block_key` 和 `gva` 两种条件。允许保存时，两者都进入第 782 行，创建 `KVCacheStoreLayerSendingThread`。第 808 行创建的 `KVCacheStoreKeyLayerSendingThread` 位于后续的 `elif`。
+
+请核对所读版本的分支条件。实际处理 `batch_copy_put` 的线程是哪一个？“一个发送线程”的范围是每个有保存能力的 Worker 实例、每个进程还是每张卡？若只有源码，请只判断实例级别。
+
+[后端声明](https://github.com/vllm-project/vllm-ascend/blob/v0.30.0/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/backend/mooncake_layerwise.py#L27) · [线程选择条件](https://github.com/vllm-project/vllm-ascend/blob/v0.30.0/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py#L774-L823) · [线程内部按任务分流](https://github.com/vllm-project/vllm-ascend/blob/v0.30.0/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py#L1875-L1895)
+
+### B　范围写入返回和对象提交有什么区别？
+
+以写入远端内存副本、成功且非空的批次为例。请逐项检查下面的理解。
+
+| 时点 | 公开源码中的线索 |
+| --- | --- |
+| 开始会话 | `_start_layerwise_put_keys` 调用 `batch_put_start`，发生在逐层范围写入的处理函数之外。 |
+| 本层可以开始传 | 发送线程等待本层 NPU event，再分批调用 `batch_copy_put`。 |
+| 一次范围写入返回 | `RealClient::batch_put_from_multi_buffer_ranges` 调用 `BatchTransferWriteRanges`。后者在 `SubmitScatter` 后执行 `operation->wait()`，等待此次传输操作结束并检查各项结果。 |
+| 对象提交 | 到最后一层或组内最后一层时，对仍有效的键调用 `batch_commit`。失败的键有撤销路径。 |
+
+如果认为 `batch_copy_put` 只等待受理，请说明在所读路径中，哪一个调用使发送线程能在该批传输结束前返回。还请区分写端对象提交与读端开始使用 KV 的条件。若读端也按层加载，请核对 `wait_for_layer_load`。若为整批异步加载，再核对 `finished_recving`。
+
+[会话开始](https://github.com/vllm-project/vllm-ascend/blob/v0.30.0/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py#L2517-L2527) · [逐层保存与提交](https://github.com/vllm-project/vllm-ascend/blob/v0.30.0/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py#L1770-L1835) · [Store 调用](https://github.com/kvcache-ai/Mooncake/blob/v0.3.13/mooncake-store/src/real_client.cpp#L5806-L5817) · [写入等待](https://github.com/kvcache-ai/Mooncake/blob/v0.3.13/mooncake-store/src/client_service.cpp#L4442-L4462) · [TE 等待循环](https://github.com/kvcache-ai/Mooncake/blob/v0.3.13/mooncake-transfer-engine/src/transfer_engine.cpp#L987-L993) · [按层读取](https://github.com/vllm-project/vllm-ascend/blob/v0.30.0/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py#L3147-L3156) · [整批异步读取](https://github.com/vllm-project/vllm-ascend/blob/v0.30.0/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py#L3660-L3665)
+
+### C　配置在哪一层生效？Store 是否复用传输引擎？
+
+- `ASCEND_ENABLE_USE_FABRIC_MEM` 在昇腾后端和 Mooncake 自建传输引擎（TE）的初始化中均有读取点。前者比较值是否为 `1`，后者在相应分支检查环境变量是否存在。请区分“未设置”和“设置为 0”，再确认是否走到该分支。
+- `HCCL_INTRA_ROCE_ENABLE` 和 `ASCEND_GLOBAL_RESOURCE_CONFIG` 中的协议描述都可能影响 RoCE 模式判断。`agent_mode` 也会参与分发器选择。请指出哪个条件影响当前操作，有无实际走 RoCE 的依据。
+- 依据 Store 初始化时是否传入已有引擎，区分复用 `global_te` 和单独初始化。若只有配置名称，先保留两种可能。
+
+[昇腾后端配置](https://github.com/vllm-project/vllm-ascend/blob/v0.30.0/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/backend/mooncake_backend.py#L193-L207) · [引擎复用分支](https://github.com/vllm-project/vllm-ascend/blob/v0.30.0/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/backend/mooncake_backend.py#L263-L288) · [Store 自建引擎](https://github.com/kvcache-ai/Mooncake/blob/v0.3.13/mooncake-store/src/client_service.cpp#L833-L851) · [RoCE 模式](https://github.com/kvcache-ai/Mooncake/blob/v0.3.13/mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/utils.cpp#L185-L214) · [分发器与内存模式](https://github.com/kvcache-ai/Mooncake/blob/v0.3.13/mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/ascend_direct_transport.cpp#L156-L195)
+
+### D　跨机写入能确认到哪里？
+
+请把以下判断分开回答。若无法判断，就停在已有证据的位置。
+
+- P 端 NPU 的数据是否先复制到主机内存（D2H）？若有，是哪个模块负责？
+- 接收目标能否确认为解码节点（D）上的 Store Segment？数据落在主存、设备内存，还是未知？
+- 能否区分 NPU 网口与主机网卡？RoCE 是期望路径、配置选择还是已观察到的路径？
+- 如果走标准 RDMA 实现，`WorkerPool::performPollCq` 会调用 `RdmaContext::poll`。如果走 ADXL，能否找到对应的完成通知或完成队列（CQ）轮询位置？不要把标准 RDMA 分支的轮询代码直接套到 ADXL。
+
+[传输后端选择](https://github.com/kvcache-ai/Mooncake/blob/v0.3.13/mooncake-transfer-engine/src/multi_transport.cpp#L419-L475) · [异构 RDMA 的一次 D2H](https://github.com/kvcache-ai/Mooncake/blob/v0.3.13/mooncake-transfer-engine/src/transport/ascend_transport/heterogeneous_rdma_transport/heterogeneous_rdma_transport.cpp#L59-L93) · [RDMA 轮询线程](https://github.com/kvcache-ai/Mooncake/blob/v0.3.13/mooncake-transfer-engine/src/transport/rdma_transport/worker_pool.cpp#L552-L600) · [CQ 轮询入口](https://github.com/kvcache-ai/Mooncake/blob/v0.3.13/mooncake-transfer-engine/src/transport/rdma_transport/rdma_context.cpp#L1461-L1465)
+
+## 版本和环境信息，有现成记录才补充
+
+| 项目 | 公开资料提供的参照 | 需要补充的最少信息 |
 | --- | --- | --- |
-| [vLLM](https://github.com/vllm-project/vllm/tree/v0.30.0) | `v0.30.0` | 有无改变 KV 保存入口的适配 |
-| [vLLM-Ascend](https://github.com/vllm-project/vllm-ascend/tree/v0.30.0) | `v0.30.0` | 有无改变逐层保存行为的补丁 |
-| [Mooncake](https://github.com/kvcache-ai/Mooncake/releases/tag/v0.3.13) | `0.3.13` | 安装包名、完整后缀、构建来源 |
-| CANN、HIXL、HCOMM | 待确认 | 哪些组件实际参与这条链路，版本能否对应到公开标签 |
+| vLLM 和 vLLM-Ascend | 两者均以 `v0.30.0` 为比对起点 | 版本是否接近，是否改过上述分支 |
+| Mooncake | [公开标签](https://github.com/kvcache-ai/Mooncake/tags) `v0.3.13-rc1` 与 `v0.3.13` 指向同一提交 `e5598b0`。相同源码仍可编译出不同后端 | 公开版本后缀、包来源、已知的传输后端 |
+| 硬件与角色 | 以一个有保存权限的 Worker 为例 | 卡的公开型号、`kv_role`、`use_layerwise` 和 `backend`。消费端写入时补充 `consumer_is_to_put` |
+| CANN | [README](https://github.com/vllm-project/vllm-ascend/blob/v0.30.0/README.md#L73) 列出 9.1.0，[缓存池兼容表](https://github.com/vllm-project/vllm-ascend/blob/v0.30.0/docs/source/user_guide/feature_guide/kv_cache_pool_ascend_store.md#L1582-L1588) 列出最低要求，[910B](https://github.com/vllm-project/vllm-ascend/blob/v0.30.0/Dockerfile#L17) 和 [A3](https://github.com/vllm-project/vllm-ascend/blob/v0.30.0/Dockerfile.a3#L18) 构建文件使用 9.2.1 基础镜像 | 若知道版本，注明来自构建记录、镜像说明还是实际运行环境。只有仓库时可写“运行版本未知” |
+| HIXL 和 HCOMM | 通信库有独立源码。应用仓库未检索到符号时不能据此判断是否加载 | 如已知，只需给版本或可参考的公开标签。未知可跳过 |
 
-**有一处需要重点核对的版本差异。** [昇腾缓存池指南](https://github.com/vllm-project/vllm-ascend/blob/v0.30.0/docs/source/user_guide/feature_guide/kv_cache_pool_ascend_store.md#L30-L39) 对逐层功能列出 Mooncake ≥ 0.3.14。[昇腾后端](https://github.com/vllm-project/vllm-ascend/blob/v0.30.0/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/backend/mooncake_backend.py#L355-L376) 会检查七个会话和范围读写方法是否可调用。[Mooncake v0.3.13 的 Python 绑定](https://github.com/kvcache-ai/Mooncake/blob/v0.3.13/mooncake-integration/store/store_py.cpp#L3030-L3131) 已列出这七个方法。
+## 内部对话回复模板
 
-静态核对 [PyPI 上的 0.3.13 NPU 包](https://pypi.org/project/mooncake-transfer-engine-npu/0.3.13/) 时，Linux 的 aarch64、x86_64 两个 CPython 3.12 构建中都能找到七个方法名。这只说明包内含有对应名称。**请确认目标环境是否通过了逐层接口检查，是否有一次成功写入并提交的记录，是否依赖额外补丁。** 未验证时请保留未知。
-
-## 2. 目前对调用顺序的理解
-
-以下以 `backend=mooncake`、`use_layerwise=true`、具备写入权限的 Worker 为前提。只画一次有效写入的主要步骤。
+每项给一句判断和依据即可。若只有公开代码，优先答 A、B，其他项允许写未知。
 
 ```text
-vLLM 的逐层保存入口
-  → AscendStoreConnector.save_kv_layer()
-  → KVPoolWorker.save_kv_layer()
-  → 记录该层 NPU event，将该层待保存的任务入队
-  → KVCacheStoreLayerSendingThread 等待该层 event
-  → MooncakeBackend.batch_copy_put()
-  → MooncakeBackend._call_layerwise_batch()
-  → MooncakeDistributedStore.batch_put_from_multi_buffer_ranges()
-  → 若写入远端内存，继续核对 Transfer Engine（TE）及传输后端
+可查资料范围（源码 / 构建记录 / 配置 / 运行观察） =
+版本、包来源、硬件与角色（允许分享的部分） =
+A 线程选择、实例范围 =
+B 一批何时返回、下一批何时能发、对象何时提交 =
+C 实际生效的配置、TE 复用情况 =
+D 实际传输后端、D2H、网口、目的地、完成信号 =
+能确认的最后一步 =
+仍有分歧的地方及最小补充证据 =
 ```
 
-| 编号 | 当前理解，请指出不适用之处 |
-| --- | --- |
-| A | [注册表](https://github.com/vllm-project/vllm-ascend/blob/v0.30.0/vllm_ascend/distributed/kv_transfer/__init__.py#L55-L83) 中，`MooncakeConnectorStoreV1` 与 `AscendStoreConnector` 指向同一个类。`MooncakeConnectorV2` 是 P2P 连接器，`KVConnectorBase_V1` 是接口基类。若使用 `MultiConnector`，请指出负责本次写入的子连接器。 |
-| B | [保存入口](https://github.com/vllm-project/vllm-ascend/blob/v0.30.0/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/ascend_store_connector.py#L398-L408) 受保存角色和逐层开关约束。请分别确认 P 端和 D 端的 `kv_role`，是否为 `kv_producer`、`kv_consumer` 或 `kv_both`，以及消费端是否也允许写入。 |
-| C | [Worker](https://github.com/vllm-project/vllm-ascend/blob/v0.30.0/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py#L3189-L3211) 可以把同层多个 KV 块的任务一起入队。[发送线程](https://github.com/vllm-project/vllm-ascend/blob/v0.30.0/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py#L1784-L1828) 等该层 event 后，可按块数和字节数分批提交。一次入队可能产生多次 Store 调用。 |
-| D | [批量调用](https://github.com/vllm-project/vllm-ascend/blob/v0.30.0/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/backend/mooncake_backend.py#L369-L407) 的方法名是 `_call_layerwise_batch`，带前导下划线。成功路径还包括会话开始和最终提交。请区分“本层数据可读”“本次范围写入返回”“整个对象提交成功”和“对端可以使用”。 |
-| E | [线程创建位置](https://github.com/vllm-project/vllm-ascend/blob/v0.30.0/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py#L774-L805) 对应具备保存条件的 `KVPoolWorker` 实例。请核实现场是否恰好每个 Worker 进程一个实例、一个逐层发送线程，以及同一卡上是否有多个 Worker。 |
-
-## 3. 数据走哪条路
-
-待验证的业务场景是 P（Prefill，预填充）节点产生 KV，写入 D（Decode，解码）节点上的 Store Segment。这里先把写入远端存储与 D 端后续加载到 NPU 分成两个动作。
-
-```text
-P 端 NPU 显存
-  → 是否先复制到 P 端 Host 内存？（D2H）
-  → 哪个传输后端、哪个网口？是否跨机走 RoCE？
-  → D 节点的 Store Segment？实际介质是主存还是其他内存？
-  → 本次核对到此为止，D 端后续加载另行确认
-```
-
-**为什么先问传输后端？** 同一个 `protocol=ascend`，在 [Mooncake v0.3.13 的传输注册代码](https://github.com/kvcache-ai/Mooncake/blob/v0.3.13/mooncake-transfer-engine/src/multi_transport.cpp#L419-L475) 中可以对应不同构建分支。编译选项决定可用的实现，运行配置和两端拓扑还会影响实际路径。
-
-| 候选分支 | 判断依据与需要核实的边界 |
-| --- | --- |
-| `AscendDirectTransport` | [官方 NPU 发布脚本](https://github.com/kvcache-ai/Mooncake/blob/v0.3.13/.github/workflows/release-npu.yaml#L109-L120) 启用 `USE_ASCEND_DIRECT`。若用同类构建，优先核对 [ADXL / HIXL](https://github.com/kvcache-ai/Mooncake/blob/v0.3.13/docs/source/design/transfer-engine/ascend_direct_transport.md) 的实际通道。仅凭类名无法判断 D2H 和 RoCE 是否发生。 |
-| `HeterogeneousRdmaTransport` | [异构 RDMA 实现](https://github.com/kvcache-ai/Mooncake/blob/v0.3.13/mooncake-transfer-engine/src/transport/ascend_transport/heterogeneous_rdma_transport/heterogeneous_rdma_transport.cpp) 中可以找到设备到主机的拷贝。还需要确认本次写入是否命中该路径。 |
-| `HcclTransport`、`RdmaTransport` 或其他 | 请给出实际名称。普通 RDMA 分支可在 [RdmaContext::poll](https://github.com/kvcache-ai/Mooncake/blob/v0.3.13/mooncake-transfer-engine/src/transport/rdma_transport/rdma_context.cpp#L1461-L1466) 看到 `ibv_poll_cq`。仅看到该符号，无法确定这笔传输由它轮询，或线上使用 RoCEv2。 |
-
-**TE 的作用范围也要单独确认。** [进程内的 global_te](https://github.com/vllm-project/vllm-ascend/blob/v0.30.0/vllm_ascend/distributed/kv_transfer/utils/mooncake_transfer_engine.py) 提供复用途径。[Store 初始化](https://github.com/vllm-project/vllm-ascend/blob/v0.30.0/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/backend/mooncake_backend.py#L263-L288) 既可以传入已有引擎，也有独立初始化分支。请确认目标进程的 Store 采用哪一种。
-
-## 4. 请按编号回答
-
-| 编号 | 需要确认的问题 |
-| --- | --- |
-| Q1 硬件 | P、D 两端卡型号是什么？传输使用 NPU 网口还是主机独立网卡？ |
-| Q2 通信库 | CANN、HIXL、HCOMM 各是什么版本？哪些是此次调用实际依赖的组件？ |
-| Q3 构建来源 | Mooncake 是官方 `mooncake-transfer-engine-npu`、自行编译还是定制构建？完整版本后缀、逐层接口检查和实际写入情况如何？ |
-| Q4 传输路径 | 哪个 Transport 实际处理了这笔写入？有无 D2H，发生在哪一层？跨机 RoCE 和目标 Segment 的位置有何依据？若能确认，请注明 RoCE 版本和 CQ（完成队列）由谁轮询。 |
-| Q5 配置 | 请只概括 `use_layerwise`、`backend`、`protocol` 和读写角色。`ASCEND_ENABLE_USE_FABRIC_MEM`、`ASCEND_USE_ASYNC_TRANSFER`、`HCCL_INTRA_ROCE_ENABLE` 是开启、关闭还是未知？`ASCEND_GLOBAL_RESOURCE_CONFIG` 是否为 Store 单独指定了传输协议？只需协议名称，不要贴配置内容。 |
-| Q6 并发与完成 | 发送线程的数量按 Worker 实例、进程还是卡统计？Store TE 是独立还是复用？同一发送线程能否在第一批未完成时再提交一批？下游在哪个完成点才可以继续？ |
-
-研究 Coflow 时，需要知道哪些传输必须一起完成。请额外指出一次请求要等齐哪些层或分片。单个发送线程、同时在途的任务数、网卡队列数需要分开确认。
-
-## 5. 内部对话回复模板
-
-每项可以写“正确 / 部分正确 / 需要修正 / 未知”，再附一句依据。能判断到哪一层就写到哪一层，无需为了填满模板做额外测试。
-
-```text
-Q1  卡型号与网口 =
-Q2  CANN / HIXL / HCOMM =
-Q3  包名、版本、构建来源、逐层验证情况 =
-Q4  Transport、D2H、RoCE、目标 Segment、CQ =
-Q5  连接器、角色和配置摘要 =
-Q6  发送线程、TE 复用、在途并发、完成点 =
-A～E 需要修正的编号与原因 =
-可确认的一条写入路径 =
-仍缺证据的环节 =
-```
-
-**请在原内部对话中回复，到此结束。无需在 GitHub 留下任何回复或修改。**
+**请在原内部对话中结束回复，不要将答案或任何内部信息写回 GitHub。**

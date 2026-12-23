@@ -600,7 +600,7 @@ function openReader(mode){
   body.innerHTML='<nav class="outline" aria-label="本课目录">'+outline()+'</nav>';
   body.querySelectorAll('a').forEach(a=>a.onclick=()=>$('reader').close());
  }else if(mode==='map'){
-  body.innerHTML='<p>本次提供完整的第 1 课。后续七个主题是建议学习顺序。</p><dl>'+join(route.map(([k,x])=>'<dt>'+k+'</dt><dd>'+x+'</dd>'))+'</dl>';
+  body.innerHTML='<p>这是第一课的独立版。全套 8 课已合并为一个离线网页，包含词汇索引、公式和分课小测。</p><a href="https://github.com/niuliuyu2000-source/ai-knowledge-base/raw/refs/heads/main/courses/ai-infra/index.html" rel="noopener noreferrer" target="_blank">从 GitHub 下载全 8 课</a><dl>'+join(route.map(([k,x])=>'<dt>'+k+'</dt><dd>'+x+'</dd>'))+'</dl>';
  }else if(mode==='sources'){
   body.innerHTML='<p>课件根据下列公开资料整理。切分、编号、向量、候选概率和耗时都是为讲解而设。原文链接需要联网，在新标签页打开。</p><dl>'+join(references.map(([k,url,reason])=>'<dt><a href="'+url+'" target="_blank" rel="noopener noreferrer">'+k+' ↗</a></dt><dd>'+reason+'</dd>'))+'</dl>';
  }else{

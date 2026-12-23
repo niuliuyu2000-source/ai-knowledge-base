@@ -1,0 +1,1558 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>AI 基础设施入门 · 全 8 课</title>
+<style>
+*{box-sizing:border-box}
+:root{--paper:#f7f8f4;--ink:#172e2c;--muted:#526a65;--line:#d9e3dd;--teal:#096554;--soft:#e2f3e9;--lime:#caee95;--amber:#874111;--warm:#fff0d9;--blue:#305a85;--ice:#e8f1fb;--body:"Segoe UI","Microsoft YaHei UI","PingFang SC","Noto Sans CJK SC",sans-serif}
+body{font:16px/1.7 var(--body);color:var(--ink);margin:0;background:var(--paper);overflow-wrap:anywhere}
+button,input,select{font:inherit;color:inherit}
+button,select,summary,a,input[type=range]{cursor:pointer}
+button{border:1px solid var(--line);background:white;min-height:42px;border-radius:11px;padding:8px 16px;font-size:14px;font-weight:600;line-height:1.45;display:inline-flex;gap:7px;align-items:center;justify-content:center}
+button:hover:not(:disabled),select:hover{border-color:var(--teal);color:var(--teal)}
+button:disabled{cursor:default;opacity:.46}
+:focus-visible{outline:3px solid #b47724;outline-offset:3px}
+button.primary{background:var(--teal);border-color:var(--teal);color:white}
+button.primary:hover:not(:disabled){background:#054b3f;color:white}
+button[aria-pressed=true]{background:var(--soft);color:#084e42;border-color:var(--teal)}
+button.clear{border-color:transparent;background:transparent}
+p,h1,h2,h3,ol,ul,dl,dd{margin:0}
+a{color:var(--teal);text-underline-offset:4px}
+b,strong{font-weight:650}
+h1{font-size:clamp(26px,2.5vw,36px);letter-spacing:-.035em;line-height:1.32;margin:8px 0 10px;font-weight:720}
+h2{font-size:21px;line-height:1.45}
+h3{font-size:17px;line-height:1.6}
+.mini,small{font-size:13px;line-height:1.65;color:var(--muted)}
+.mono,.num,.tag,output{font-variant-numeric:tabular-nums}
+.mono{font-family:Consolas,monospace;letter-spacing:.04em}
+.row{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+.space{justify-content:space-between}
+.stack{display:grid;gap:15px}
+.top{background:#fff;border-bottom:1px solid var(--line)}
+.topin{max-width:1300px;margin:auto;padding:0 4%;min-height:71px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:12px;font-size:17px;font-weight:700;white-space:nowrap}
+.brand em{font-style:normal;color:var(--muted);font-weight:400;font-size:14px;padding-left:15px;border-left:1px solid var(--line)}
+.icon{width:18px;height:18px;flex-shrink:0}
+.tools{display:flex;gap:4px}
+.tools button{padding:6px 11px}
+#menu{display:none}
+.frame{max-width:1300px;margin:auto;padding:36px 4% 45px;display:grid;grid-template-columns:210px minmax(0,1fr);gap:clamp(32px,4.6vw,72px)}
+aside{align-self:start;position:sticky;top:24px}
+.eyebrow{color:var(--teal);display:flex;align-items:center;gap:10px;font-size:13px;font-weight:650;letter-spacing:.03em}
+.eyebrow:before{content:"";width:22px;height:3px;background:#289079}
+aside h2{margin:8px 0 4px}
+.track{display:flex;gap:4px;margin:18px 0 25px}
+.track i{height:5px;background:#dde5df;flex:auto;border-radius:2px}
+.track .done{background:var(--teal)}
+.track .now{background:#67bda1}
+.outline{display:grid;gap:5px}
+.outline a{display:flex;align-items:center;gap:14px;color:var(--muted);font-size:15px;line-height:1.4;text-decoration:none;padding:13px 11px;border-radius:10px}
+.outline a:hover{background:#e6eee8}
+.outline a[aria-current=step]{background:var(--teal);color:white;font-weight:600}
+.outline span{font-size:13px;color:inherit}
+.outline a[aria-current=step] span{color:var(--lime)}
+.sidefoot{margin-top:24px;border-top:1px solid var(--line);padding:15px 5px;max-width:28em}
+main{min-width:0}
+main header{margin-bottom:20px}
+main header>p{color:var(--muted);line-height:1.75;max-width:50em}
+main header .eyebrow{justify-content:flex-start}
+main header .eyebrow>span{font-weight:400;color:var(--muted)}
+.lab{background:#fff;border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.pad{padding:clamp(16px,2.25vw,28px)}
+.pad+.pad{border-top:1px solid var(--line)}
+.hint{color:var(--teal);background:var(--soft);padding:14px 18px;border-radius:12px;font-size:15px;line-height:1.7}
+.tag{font-size:13px;border-radius:7px;background:var(--soft);color:var(--teal);padding:3px 9px;display:inline-block;line-height:1.5;font-weight:600}
+.tag.hot,.hot{background:var(--warm);color:var(--amber)}
+.tag.cool{color:var(--blue);background:var(--ice)}
+.lesson-note{display:flex;gap:12px;margin:19px 0;color:#34534e;font-size:15px}
+.lesson-note .icon{flex:none;margin-top:5px;stroke:var(--teal)}
+details{font-size:15px;border-top:1px solid var(--line);padding:12px 0}
+summary{font-weight:600;color:var(--teal)}
+details p{padding:9px 0 0}
+details p+p{padding-top:10px}
+.foot{display:flex;gap:12px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);margin-top:15px;padding-top:18px}
+.foot button{min-height:46px}
+.foot small{flex:1;text-align:center}
+.foot button.clear{padding-inline:6px}
+#lessonTitle:focus{outline:none}
+.scene{background:#e9f3ec;position:relative;padding:17px 5% 18px}
+.art{display:block;width:100%;max-height:225px;overflow:visible}
+.scene .sceneheads{display:flex;justify-content:space-between;padding:0 2%;font-size:13px;color:#38635b}
+.cap{display:flex;gap:8px;align-items:center}
+.dot{background:#14765f;width:7px;height:7px;display:inline-block;border-radius:50%}
+.convo{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px 16px;margin-top:4px}
+.speech{font-size:16px;display:flex;align-items:center;gap:11px;flex-wrap:wrap;line-height:1.5}
+.speech b{background:white;border:1px solid #cddfd3;padding:9px 16px;border-radius:4px 15px 15px 15px}
+.speech label,.speech .sender{font-size:13px;color:#39675b;font-weight:600}
+.reply{background:#154f45;color:#fff;border-radius:15px 15px 4px;padding:9px 16px;min-width:142px;display:flex;align-items:center;gap:3px;justify-content:center;font-weight:600}
+.reply.idle{background:#d5e9dd;color:#42665e;font-weight:400;font-size:14px}
+.cursor{width:2px;height:1em;background:var(--lime);margin-left:3px;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.25}}
+.journey{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.journey button{position:relative;padding:9px 2px;background:#f6f8f6;border-color:transparent;gap:8px}
+.journey button[aria-pressed=true]{background:var(--soft);border-color:#74a492}
+.journey .num{color:var(--teal);font-size:12px}
+.live{min-height:3.5em;font-size:15px}
+#returnRow{margin-bottom:12px}
+#pieces button{flex-direction:column;min-width:54px;gap:2px;padding:9px 13px}
+#pieces kbd{font-family:Consolas,monospace;font-weight:400;font-size:13px;color:var(--muted)}
+.gpu g{cursor:pointer}
+.gpu g:hover>rect:first-child{stroke:#278569;stroke-width:2}
+@media(min-width:981px) and (max-height:820px){.frame{padding-top:21px}.art{max-height:172px}.scene{padding-block:13px}.live{min-height:3.2em}.lab .pad{padding-block:20px}}
+.livename{color:var(--teal);font-weight:700}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.actions .mini{margin-left:auto}
+.actions button{min-height:44px}
+.switch{display:flex;flex-wrap:wrap;gap:7px}
+.switch button{padding:7px 14px}
+.chips{display:flex;align-items:stretch;gap:7px;flex-wrap:wrap}
+.piece{min-width:44px;border-radius:9px;display:inline-grid;line-height:1.5;text-align:center;place-items:center;padding:8px 11px;gap:6px;background:#f0f4f1;color:var(--ink)}
+.piece kbd{display:block;color:var(--muted);font:13px Consolas,monospace}
+.piece[aria-pressed=true] kbd{color:var(--teal)}
+.flowline{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:14px;line-height:1.7}
+.flowline b{background:var(--soft);color:var(--teal);padding:6px 12px;border-radius:8px}
+.question{font-size:clamp(18px,2vw,22px);font-weight:600;line-height:1.8}
+.question mark{background:#cfedab;color:#194e3a;border-radius:6px;padding:2px 4px}
+.bars{display:grid;gap:12px}
+.bars>div{display:grid;grid-template-columns:4em 1fr 3em;align-items:center;gap:10px;font-size:15px}
+.bars b{text-align:right}
+.strip{height:16px;background:#eff3f0;overflow:hidden;border-radius:5px}
+.strip i{height:100%;background:#96c9ba;display:block;border-radius:4px;transition:width .3s}
+.bars>div:first-child i{background:var(--teal)}
+.duo{display:grid;gap:24px;grid-template-columns:1fr 1fr;align-items:center}
+.gpu{width:100%;display:block;max-height:270px}
+.textblock p{font-size:15px;color:#344f49;margin-top:10px}
+.textblock h3{font-size:20px}
+.kvrow{display:flex;gap:4px;flex-wrap:wrap}
+.kvrow span{display:grid;flex:1;min-width:38px;max-width:80px;text-align:center;place-items:center;padding:9px 1px;border-radius:7px;font-size:14px;font-weight:600;background:#f2f5f3}
+.kvrow .read{background:var(--ice);color:var(--blue)}
+.kvrow .new{background:var(--soft);color:var(--teal)}
+.kvrow small{font-size:11px;color:inherit}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 14px}
+.stats>div{border-top:1px solid var(--line);padding-top:10px}
+.stats b{display:block;font-size:clamp(20px,2vw,25px);font-variant-numeric:tabular-nums;font-weight:650;color:var(--teal)}
+.stats label{font-size:14px}
+.sliders{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}
+.sliders label{font-size:14px}
+input[type=range]{display:block;accent-color:var(--teal);width:100%;margin:5px 0 0;height:26px}
+output{font-weight:650;color:var(--teal)}
+.axis{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.timeline{display:flex;height:34px;gap:0;border-radius:7px;overflow:hidden;background:#f2f5f3}
+.timeline i{display:block;min-width:0;height:100%;transition:width .25s}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--muted)}
+.legend span{display:flex;gap:6px;align-items:center}
+.legend i{height:10px;width:10px;border-radius:2px}
+.wait{background:#b4bfc0}.prep{background:#107962}.out{background:#5489bb}.stall{background:#dc8e42}
+label.check{display:flex;align-items:center;gap:7px;font-size:14px;cursor:pointer}
+input[type=checkbox]{width:17px;height:17px;accent-color:var(--teal)}
+.lane{display:grid;grid-template-columns:5em 1fr 4.4em;gap:8px;align-items:center;font-size:14px}
+.lane>b{text-align:right}
+.lane .strip{height:18px}
+.lane i{background:var(--teal)}
+.lane .slow i{background:#ce7830}
+.answers{display:grid;gap:8px}
+.answers button{justify-content:flex-start;text-align:left;padding:12px 14px;font-weight:500}
+.answers button strong{color:var(--muted);width:25px;flex-shrink:0}
+.answers .wrong[aria-pressed=true]{color:var(--amber);background:var(--warm);border-color:#ce8943}
+.feedback{padding:14px;background:#f1f4f2;border-radius:10px;font-size:15px}
+.feedback button{min-height:36px;font-size:13px}
+.feedback.correct{background:var(--soft)}
+.feedback.incorrect{background:var(--warm)}
+.summary{margin:0;padding-left:20px}
+.summary li+li{margin-top:7px}
+dialog{color:var(--ink);width:min(610px,94%);padding:0;border:1px solid var(--line);border-radius:18px;max-height:84dvh;overflow:auto}
+dialog::backdrop{background:rgba(13,39,34,.42)}
+.dialoghead{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:white;border-bottom:1px solid var(--line);padding:12px 20px;z-index:1}
+.dialoghead button{min-width:43px;padding:6px}
+dialog .pad{display:grid;gap:14px;font-size:15px}
+dt{font-weight:650;color:var(--teal);margin-top:15px}
+dt:first-child{margin-top:0}
+dd{padding:4px 0 12px;border-bottom:1px solid var(--line)}
+#dictionary{width:100%;padding:10px 14px;border:1px solid #a8bcb3;background:var(--paper);border-radius:9px;min-width:0}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+@media(max-width:980px){
+.frame{grid-template-columns:minmax(0,1fr);max-width:870px;padding-top:26px}
+aside,.brand em{display:none}#menu{display:inline-flex}
+.topin{min-height:64px}.art{max-height:205px}
+}
+@media(max-width:640px){
+.topin{padding:10px 4%;gap:4px;align-items:center}
+.brand{font-size:15px;gap:7px}
+.brand svg{width:29px;height:29px}
+.tools{gap:0}
+.tools button{padding:4px 7px;font-size:13px;gap:4px}
+.tools button .icon{display:none}
+.frame{padding:21px 4% 28px}
+main header{margin-bottom:15px}
+main header>p{font-size:15px}
+.scene{padding:14px 4%}
+.sceneheads{font-size:12px!important}
+.speech{font-size:15px;gap:8px}
+.convo .speech:nth-child(2){margin-left:auto}
+.journey{gap:4px}
+.journey button{gap:3px;font-size:13px}
+.journey .num{display:none}
+.actions .mini{margin-left:0;flex-basis:100%}
+.actions button{padding:9px 12px}
+.duo,.sliders{grid-template-columns:1fr;gap:12px}
+.stats{gap:8px}.stats label,.stats small{font-size:12px}
+.stats b{font-size:19px}.gpu{max-height:190px}
+.foot small{display:none}.foot button{font-size:14px}
+.piece{padding:7px 10px}
+.live{min-height:5.1em}
+.switch button{font-size:14px;padding:7px 11px}
+.lane{grid-template-columns:3em 1fr 4em}
+}
+@media(max-width:405px){
+.brand span{display:none}.tools button{padding-inline:8px}
+.stats{grid-template-columns:1fr 1fr}.stats>div:last-child{grid-column:1/-1}
+.actions{gap:7px}.actions button{padding-inline:9px}
+.foot button{font-size:13px;padding-inline:10px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+/* Shared navigation, search, and diagrams for the eight lessons. */
+#hub{max-width:1230px;padding:38px 4% 52px;margin:auto}
+.brand{text-decoration:none;color:var(--ink)}
+#hub h1{font-size:clamp(28px,3.5vw,45px);text-wrap:balance;margin:14px 0 18px;letter-spacing:-.04em}
+.hero{border-radius:22px;display:grid;grid-template-columns:1.13fr 1fr;align-items:center;background:#124f46;color:white;padding:clamp(22px,3.5vw,46px);gap:18px}
+.hero .eyebrow{color:#d5f7bd}.hero .eyebrow:before{background:var(--lime)}
+.hero p{max-width:32em;color:#d9e9e4;font-size:16px}
+.hero svg.heroArt{width:100%;display:block}
+.hero .row{margin-top:23px}
+a.action{display:inline-flex;text-decoration:none;align-items:center;justify-content:center;font-weight:650;padding:10px 18px;gap:12px;border-radius:9px;color:var(--ink);background:var(--lime);font-size:15px}
+.hero button{border-color:#83afa3;color:white;background:none;padding:10px 16px}
+.hero button:hover:not(:disabled){border-color:var(--lime);color:var(--lime)}
+#lookupLine{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin:30px 0 22px}
+#lookupLine input{width:100%;border-radius:10px;min-width:0;border:1px solid #abbbb1;padding:11px 16px;background:white}
+#lookupLine label{flex:1;min-width:min(100%,310px)}
+#lookupLine small{display:block}
+#topics{display:grid;grid-template-columns:1fr 1fr;column-gap:34px}
+.chapter{display:grid;grid-template-columns:58px 1fr 21px;align-items:center;gap:18px;border-top:1px solid #cfdcd4;padding:19px 2px;line-height:1.45;color:var(--ink);text-decoration:none}
+.chapter:hover{background:#eef4ee}
+.chapter h3{font-size:19px;line-height:1.42;margin-bottom:4px}
+.chapter b{display:block;font-size:13px;color:var(--teal);margin-bottom:4px}
+.chapter p{color:var(--muted);font-size:14px}
+.chapter .miniArt{width:100%;height:auto;display:block}
+.chapter:hover .icon{transform:translateX(3px)}
+header .tools{align-items:center}
+aside .sidefoot button{width:100%;justify-content:flex-start;margin-bottom:10px}
+aside{max-height:calc(100dvh - 28px);overflow:auto;scrollbar-width:thin;top:14px}
+aside .outline{gap:2px}
+aside .outline a{padding-block:12px}
+.sidefoot{margin-top:15px}
+#findings,.entries{min-width:0}
+.entries .hit,.lessonHit{padding:12px 0;border-top:1px solid var(--line)}
+.entries a,.lessonHit a{font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.entries p{margin:5px 0;color:#2e4d46}
+.entries h3 small{display:block;font-weight:400}
+.entries .tag{margin-left:6px}
+.foundHeader{display:flex;gap:12px;flex-wrap:wrap;align-items:baseline;padding-bottom:9px}
+.resultsLinks{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.resultsLinks a{background:var(--soft);border-radius:8px;padding:7px 10px;text-decoration:none;font-size:14px}
+#reader .chapter{grid-template-columns:38px 1fr 20px;padding-block:13px;gap:12px}
+#reader .chapter h3{font-size:16px}
+#reader .chapter p{font-size:13px}
+#reader .chapter b{font-size:12px}
+.searchTools{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.searchTools input{flex:1 1 190px;width:auto}
+select{border:1px solid #a8bcb3;background:white;border-radius:9px;max-width:100%;font-size:14px;padding:9px 8px;min-height:43px}
+#related{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:14px}
+#related button{padding:6px 10px;font-size:13px;min-height:34px;background:transparent}
+.trial{display:grid;gap:15px}
+.prompt{font-size:15px;color:#254f43;display:flex;flex-wrap:wrap;align-items:baseline;gap:8px}
+.prompt b{color:#075349}
+.lab .fields{display:flex;flex-wrap:wrap;align-items:flex-start;gap:14px 20px}
+.fields .range{flex:1 1 155px;min-width:0;max-width:100%}
+.fields label{font-size:14px}
+.fields .pick{flex:1 1 255px}
+.fields .pick strong{display:block;font-size:14px;font-weight:500;color:var(--muted);margin:0 0 6px}
+.fields .switch{gap:6px}
+.fields .switch button{min-height:38px;font-size:14px;padding:6px 13px}
+.fields .range output{white-space:nowrap}
+.fig{display:grid;align-items:center;gap:14px;padding:20px;border-radius:15px;background:#f1f6f2}
+.fig:empty{display:none}
+.fig h3{font-size:15px}
+.chartLine{display:grid;grid-template-columns:minmax(3.2em,6.4em) 1fr minmax(3em,auto);gap:11px;align-items:center;font-size:14px}
+.chartLine b{text-align:right;font-weight:600}
+.chartLine .strip,.lineband{background:#dfeae3;height:19px;border-radius:6px;display:flex;overflow:hidden}
+.chartLine .strip i,.lineband i{height:100%;transition:width .25s}
+.chartLine .strip i{background:#187a66}
+.chartLine .strip .c1,.c1{background:#5281ac}
+.chartLine .strip .c2,.c2{background:#c87430}
+.chartLine .strip .c3,.c3{background:#899f98}
+.c0{background:#187a66}
+.lineband{height:30px}
+.lineband .blank{background:#dfeae3}
+.diagram{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px}
+.diagram>span{display:flex;align-items:center;gap:6px;min-height:48px}
+.diagram em{color:#4e7367;font-size:18px;font-style:normal}
+.diagram b,.block{font-size:14px;font-weight:600;background:#fff;border:1px solid #c4d8cd;border-radius:9px;padding:10px;line-height:1.55;text-align:center}
+.diagram .active,.block.active{color:#fff;background:#146755;border-color:#146755}
+.diagram small,.block small{display:block;font-size:12px;font-weight:400;color:inherit}
+.fig{container-type:inline-size}
+.seats{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:5px;width:100%}
+.seats .block{min-width:0;max-width:none}
+.seats .block small{line-height:1.4}
+@container(max-width:530px){.seats{grid-template-columns:repeat(var(--phone),minmax(0,1fr))}.seats .block{padding-inline:2px;font-size:13px}.seats small{font-size:11px}}
+.block{min-width:35px;flex:1 1 auto;padding:8px 6px;max-width:100%}
+.seats .waiting{background:#e7eee9;border-style:dashed;color:#52665f}
+.seats .blue{background:#dceafa;color:#284e71;border-color:#b2c9e3}
+.seats .gold{color:#7b3d0a;background:#ffecd2;border-color:#e9be89}
+.seats .dim{color:#586c63;background:#e2ebe5}
+.matrix{display:grid;gap:4px;min-width:0;max-width:100%;font-variant-numeric:tabular-nums}
+.matrix>span{min-width:0;display:grid;place-items:center;text-align:center;background:white;border-radius:5px;min-height:34px;padding:5px 2px;line-height:1.3;font-size:14px}
+.matrix>span.axisCell{background:transparent;color:var(--muted);font-size:13px}
+.matrix>span.focus{background:var(--teal);color:#fff;font-weight:600}
+.matrix>span.a{background:#d6ecdf;color:#104c3f}
+.matrix>span.b{background:#dce8f7;color:#224768}
+.matrix>span.miss{background:#e1e8e3;color:#526a60}
+.matrix>span.alert{background:#ffdfb7;color:#773a12}
+.formula{background:#f0f4f1;padding:12px 15px;border-left:3px solid #9bbfaf;border-radius:0 8px 8px 0;font-size:15px;font-variant-numeric:tabular-nums}
+.panes{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.panes>div{display:grid;align-content:start;gap:8px}
+.fig .mini{color:#425f57}
+.trial .hint{color:#174d3f}
+.caseTitle{font-size:14px;color:#355b51}
+#experiment{display:grid;gap:15px}
+#experiment .stats{grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr))}
+#experiment .stats b{font-size:22px}
+#experiment .stats>div:last-child{grid-column:auto}
+.biblio{display:flex;flex-wrap:wrap;gap:8px}
+.biblio a{font-size:14px}
+#lesson .textblock{display:grid;gap:10px}
+#lesson .textblock p{margin:0}
+#lesson .hint strong{color:#134c3f}
+#lesson .key{background:#e0f1e5;color:#115e4f;padding:1px 6px;border-radius:5px}
+@media(max-width:940px){.chapter{gap:13px;grid-template-columns:48px 1fr 16px}#topics{column-gap:24px}#hub{padding-top:22px}.chapter h3{font-size:17px}}
+@media(max-width:730px){.hero{grid-template-columns:1fr}.heroArt{max-height:150px}.hero p{font-size:15px}.hero h1{margin-block:8px}#topics{grid-template-columns:1fr}.chapter{grid-template-columns:48px 1fr 18px}#lookupLine{gap:12px}#hub h1{max-width:none}.hero .row{margin-top:14px}}
+@media(max-width:540px){.fig{padding:14px 11px;gap:11px}.panes{grid-template-columns:1fr}.matrix>span,.matrix>span.axisCell{font-size:12px}.chartLine{grid-template-columns:minmax(42px,4.2em) 1fr minmax(2.5em,auto);gap:6px;font-size:13px}.diagram b{padding:8px}.trial .pad{padding:15px}.tools button{font-size:13px}.brand span{display:none}.diagram{gap:4px}.fields .pick{flex-basis:100%}.chartLine .strip{height:15px}.trial .actions button{min-height:38px}#experiment .stats{grid-template-columns:repeat(auto-fit,minmax(116px,1fr))}.frame{padding-top:18px}.hero{padding:20px 18px}.hero .row{gap:8px}.hero a.action,.hero button{padding:9px 13px}.chapter p{font-size:13px}.heroArt{max-height:118px}}
+@media(max-width:370px){.tools button{padding:4px}.diagram b{font-size:13px}.matrix>span{font-size:11px}.hero button{font-size:13px}.hero a.action{font-size:14px}.brand svg{width:25px}.topin{gap:0}#experiment .stats b{font-size:19px}.block{font-size:13px}}
+</style>
+</head>
+<body>
+<header class="top">
+ <div class="topin">
+  <a class="brand" href="#home" aria-label="返回全部课程"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#105a4f"/><path d="m6 21 12 6 12-6v4l-12 6-12-6z" fill="#85c9ad"/><path d="m6 15 12 6 12-6v4l-12 6-12-6z" fill="#e7f8df"/><path d="m6 11 12-6 12 6-12 6z" fill="#c9ef95"/></svg><span>AI 知识库</span><em>基础设施入门</em></a>
+  <div class="tools"><button class="clear" id="menu" data-open="menu">目录</button><button class="clear" data-open="map">全部课程</button><button class="clear" data-open="glossary">查词</button><button class="clear" data-open="sources">资料</button></div>
+ </div>
+</header>
+<main id="hub" hidden></main>
+<div class="frame" hidden>
+ <aside>
+  <div class="eyebrow" id="chapterNo">第 01 课</div>
+  <h2>大模型推理入门</h2>
+  <p class="mini">零基础 · 约 15 分钟</p>
+  <div class="track" aria-hidden="true"></div>
+  <nav class="outline" aria-label="本课目录" id="outline"></nav>
+  <div class="sidefoot mini"><button id="allChapters">返回课程首页</button>教学数据均为模拟值。打开外部资料时才需联网。</div>
+ </aside>
+ <main>
+  <header>
+   <div class="eyebrow" id="position"></div>
+   <h1 id="lessonTitle" tabindex="-1"></h1>
+   <p id="lead"></p>
+  </header>
+  <div id="returnRow" class="row" hidden><button class="primary" id="returnQuiz"></button></div>
+  <div id="lesson"></div>
+  <div id="related"></div>
+  <div id="note"></div>
+  <footer class="foot"><button id="back" class="clear">上一步</button><small id="footLabel"></small><button id="next" class="primary">下一步</button></footer>
+ </main>
+</div>
+<dialog id="reader" aria-labelledby="modalTitle"><div class="dialoghead"><h2 id="modalTitle"></h2><button id="close" aria-label="关闭"></button></div><div id="modalBody" class="pad"></div></dialog>
+<noscript>请启用浏览器的 JavaScript 功能，运行离线教学实验。</noscript>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const icons={back:'M19 12H5m6-6-6 6 6 6',next:'M5 12h14m-6-6 6 6-6 6',close:'M6 6l12 12M18 6 6 18',send:'M3 3l18 9-18 9 3-9zM6 12h15',play:'M7 4l12 8-12 8z',pause:'M8 5v14m8-14v14',info:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20M12 11v6m0-10v.3',book:'M12 6Q7 2 2 5v14q5-3 10 1 5-4 10-1V5q-5-3-10 1v14',map:'M4 5h4m-4 7h4m-4 7h4M12 5h8m-8 7h8m-8 7h8',source:'M10 4H4v16h16v-6M14 3h7v7m0-7L10 14'};
+const icon=key=>'<svg class="icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[key]+'"/></svg>';
+const introSections=[
+ ['跟踪一条消息','按下发送后，AI 怎样回答？','先发一条模拟消息。看一看问题怎样到达服务器，再观察回答是一下出现，还是一点点出现。'],
+ ['文字变成数字','模型眼里，一句话有多长？','人看到的是文字，模型先接收一串编号。试着换一套切分规则，同一句话会占几个位置？'],
+ ['预测下一步','它怎么知道该接“雨伞”？','模型会给下一个可能出现的片段分配概率。换一个天气，再看看候选答案怎样改变。'],
+ ['认识 GPU','谁在计算，谁在存数据？','回答问题的服务器也是一台计算机。点选部件，看看一条消息在里面经过哪些地方。'],
+ ['复用计算结果','为什么不必每次都重读全文？','模型把已处理位置的键和值这两组数字（KV）暂存起来。走完四轮，看看这些缓存能省下哪些计算。'],
+ ['测量等待时间','等开头，还是等下一个词元？','同样是“慢”，可能慢在不同的地方。调整一个条件，看看第一段文字和整段回答分别何时到达。'],
+ ['分工与传输','把两步分开，会更快吗？','你正在读一段回答，另一个用户刚上传长文档。两条请求共用设备时，长文档可能让你的回答停顿。'],
+ ['课后挑战','你能解释一次完整的回答吗？','用五道小题检查理解。每次选择后都有解释，可以回到相关实验再试。']
+];
+const promptTokens=['今天','下雨','了','，','出门','带','什么','？'], answer=['带','上','雨伞','。'];
+const promptText=promptTokens.join('');
+let current=-1, timer=0, reviewing=false;
+const num=n=>String(n).padStart(2,'0');
+const join=a=>a.join('');
+const opt=(list,id,selected)=>join(list.map((v,i)=>'<button data-'+id+'="'+i+'" aria-pressed="'+(i===selected)+'">'+v+'</button>'));
+function press(key,idx){document.querySelectorAll('[data-'+key+']').forEach(el=>el.setAttribute('aria-pressed',String(+el.dataset[key]===idx)))}
+function on(key,fn){document.querySelectorAll('[data-'+key+']').forEach(el=>el.onclick=()=>fn(+el.dataset[key]))}
+function note(txt,more,content){
+ $('note').innerHTML='<div class="lesson-note">'+icon('info')+'<div>'+txt+'</div></div>'+(more?'<details><summary>'+more+'</summary>'+content+'</details>':'');
+}
+function art(){
+ const cloud='<path d="M-39 2c-13 0-16-20-2-24 5-1 9-1 12 2 1-25 35-28 41-7 20-7 32 27 10 29Z" fill="#fff" stroke="#528779" stroke-width="2"/><path d="m-26 11-5 9m21-9-5 9m21-9-5 9m21-9-5 9" fill="none" stroke="#539bb1" stroke-linecap="round" stroke-width="4"/>';
+ const server=join([0,1,2].map(i=>'<g transform="translate(0 '+(i*37)+')"><path d="M4 3 141 3 179-17 179 9 141 31 4 31Z" fill="#286757"/><rect width="142" height="30" rx="5" fill="#fcfdf9" stroke="#174f45" stroke-width="2"/><path d="M0 3 38-18H178L141 3Z" stroke="#174f45" stroke-width="2" fill="#c1dfcc"/><path d="M141 3 179-17V10L141 30Z" fill="#95bfa9" stroke="#174f45" stroke-width="1.8"/>'+join([0,1,2,3,4,5,6].map(k=>'<rect x="'+(13+k*9)+'" y="10" height="13" width="4" rx="2" fill="#49786b"/>'))+'<rect x="96" y="10" width="35" height="13" rx="4" fill="#194f45"/><circle id="lamp'+i+'" cx="106" cy="16.5" r="3.5" fill="#c9ef95"/><circle cx="119" cy="16.5" r="3.5" fill="#96b8a2"/></g>'));
+ return '<svg class="art" viewBox="0 0 760 218" role="img" aria-label="左边的手机发出问题，中间的网络传递消息，右边的服务器计算并返回答案"><defs><pattern id="dots" width="19" height="19" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".95" fill="#b1d2c0"/></pattern></defs>'+
+ '<rect width="760" height="218" fill="url(#dots)" rx="18"/>'+
+ '<path d="M183 84C257 1 415 8 545 84M545 150C400 225 284 196 180 153" stroke="#679789" stroke-dasharray="6 8" stroke-width="2.4" fill="none"/>'+
+ '<path d="m529 63 16 21-25 1M197 171l-17-18 26-3" fill="none" stroke="#568974" stroke-width="2.5"/>'+
+ '<ellipse cx="107" cy="198" rx="84" ry="10" fill="#cce1d2"/><g transform="translate(48 12) rotate(-7 67 94)"><rect x="5" y="6" width="125" height="184" rx="19" fill="#82ac95" stroke="#144d43" stroke-width="2.4"/><rect width="125" height="184" rx="19" fill="#164e45"/><rect x="6" y="6" width="113" height="172" rx="14" fill="#fff"/><rect x="45" y="9" width="35" height="6" rx="3" fill="#164e45"/><rect x="12" y="23" width="101" height="80" rx="9" fill="#e2f0e7"/><g transform="translate(69 76) scale(.92)">'+cloud+'</g><path d="M19 117h84M19 128h55" stroke="#9ab7aa" stroke-width="5" stroke-linecap="round"/><rect x="14" y="140" width="97" height="25" rx="12" fill="#dceee2"/><circle cx="97" cy="152.5" r="10" fill="#106553"/><path d="M97 158v-11m-5 5 5-5 5 5" stroke="white" stroke-width="2" fill="none"/></g>'+
+ '<ellipse cx="636" cy="183" rx="106" ry="15" fill="#cce1d2"/><g transform="translate(546 69)">'+server+'<path d="M52-3 74-15h59L111-3Z" fill="#246655"/><path d="M74-7h30" stroke="#c9ef95" stroke-width="3"/></g>'+
+ '<g id="plane" transform="translate(348 60) rotate(-10)"><path d="M-45-21 49-14-20 26l-6-24Z" stroke="#104a42" fill="#fff" stroke-width="2.4" stroke-linejoin="round"/><path d="M-26 2 49-14-20 26Z" fill="#a9d4bd" stroke="#104a42" stroke-linejoin="round" stroke-width="2.4"/><path d="M-12 6 49-14-1 35Z" fill="#c9ef95" stroke="#104a42" stroke-width="2.4" stroke-linejoin="round"/><path d="m-57 0-22 3m31 8-13 3" stroke="#4e8979" stroke-width="3.5" stroke-linecap="round"/></g>'+
+ '<g id="packets"></g></svg>';
+}
+let phase=0;
+function journey(){
+ $('lesson').innerHTML='<div class="lab"><div class="scene"><div class="sceneheads"><span class="cap"><i class="dot"></i>你的手机</span><span>网络</span><span>AI 服务器</span></div>'+art()+
+ '<div class="convo"><div class="speech"><span class="sender">你</span><b>'+promptText+'</b></div><div class="speech"><span class="sender">AI</span><div class="reply" id="answer"></div></div></div></div>'+
+ '<div class="pad stack"><div class="journey">'+opt(['文字分块','排队等候','处理输入','逐步续写'].map((x,i)=>'<span class="num">0'+(i+1)+'</span>'+x),'phase',-1)+'</div><div id="msg" class="live" aria-live="polite"></div>'+
+ '<div class="actions"><button class="primary" id="run"></button><button id="one">走一步 '+icon('next')+'</button><span class="mini">可点步骤回看 · 慢速模拟</span></div></div></div>';
+ const script=[
+ ['准备出发','点击“发送消息”，试着找出第一个字在哪一步出现。这里用一个已经训练好的模型演示。'],
+ ['文字分块','服务收到请求，把输入切成小片段，再换成编号。图中的前三个编号代表“今天”“下雨”“了”。每个片段叫一个词元（Token）。'],
+ ['排队等候','服务器是接收请求、运行程序的计算机。它可能正在服务别的用户，轮到我们才会开始这次模型计算。'],
+ ['处理输入 · Prefill','模型一起处理已知的输入，算出接下来各种词元的可能性。这里选出第一个词元“带”，立刻发回手机。'],
+ ['逐步续写 · Decode','把刚选出的“带”接在问题后面，模型继续预测，选出了“上”。'],
+ ['继续解码','模型现在看到问题和“带上”，这次选中“雨伞”。两个汉字在本例中合成了一个词元。'],
+ ['本轮结束','收到句号后，示例到达四个词元的输出上限。手机边收到边显示，这种方式叫流式输出。']
+ ];
+ let shown=-1;
+ function refresh(){
+  press('phase',Math.min(phase-1,3));
+  $('run').innerHTML=timer?icon('pause')+'暂停':phase===0?icon('send')+'发送消息':phase===6?icon('play')+'再看一次':icon('play')+'继续播放';
+  $('one').disabled=phase===6;
+  $('msg').innerHTML='<span class="livename">'+script[phase][0]+'</span>　'+script[phase][1];
+  $('answer').className='reply'+(phase<3?' idle':'');
+  $('answer').innerHTML=phase<3?['等待发送','已收到问题','正在排队…'][phase]:answer.slice(0,phase-2).join('')+(phase===6?'':'<span class="cursor"></span>');
+  $('plane').setAttribute('transform','translate('+[348,422,482,482,482,482,482][phase]+' '+[60,48,59,59,59,59,59][phase]+') rotate('+[ -10,3,13,13,13,13,13][phase]+')');
+  $('plane').setAttribute('opacity',phase>2?0:1);
+  for(let k=0;k<3;k++)$('lamp'+k).setAttribute('fill',phase>=2&&k<phase-1?'#d8ff89':'#76978a');
+  const chips=phase>=3?answer.slice(0,phase-2):phase===1?['12','7','31']:phase===2?['1','2','3']:[];
+  const inputRow=phase>=3?join(promptTokens.map((s,i)=>'<g transform="translate('+(218+41*i)+' 61)"><rect width="37" height="31" rx="6" fill="#ffffff" stroke="#9fc3b2"/><text x="18.5" y="21" font-size="16" fill="#1a5f50" text-anchor="middle">'+s+'</text></g>')):'';
+  $('packets').innerHTML=inputRow+join(chips.map((s,i)=>'<g transform="translate('+(phase>=3?253+58*i:229+53*i)+' '+(phase>=3?143-Math.abs(1.5-i)*6:70)+')"><rect width="48" height="37" rx="9" fill="'+(phase>=3?'#106450':'#fff')+'"/><text x="24" y="25" font-size="18" text-anchor="middle" fill="'+(phase>=3?'white':'#106450')+'">'+s+'</text></g>'));
+  if(shown!==-1&&shown!==phase&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+   if(phase===1||phase===2){
+    const start=phase===1?'translate(182px,80px) rotate(-18deg)':'translate(422px,48px) rotate(3deg)';
+    const end=phase===1?'translate(422px,48px) rotate(3deg)':'translate(482px,59px) rotate(13deg)';
+    $('plane').animate([{transform:start},{transform:end}],{duration:750,easing:'ease-out'});
+   }
+   if(phase>=3){
+    $('packets').lastElementChild.animate([{translate:'115px -27px',opacity:0},{translate:'0px 0px',opacity:1}],{duration:620,easing:'ease-out'});
+    $('answer').animate([{opacity:.55},{opacity:1}],{duration:500});
+   }
+  }
+  shown=phase;
+ }
+ function stop(){clearInterval(timer);timer=0}
+ function tick(){phase=Math.min(6,phase+1);if(phase===6)stop();refresh()}
+ $('run').onclick=()=>{if(timer){stop();refresh();return}if(phase===6)phase=0;timer=setInterval(tick,3300);tick()};
+ $('one').onclick=()=>{stop();tick()};
+ on('phase',i=>{stop();phase=i+1;refresh()});refresh();
+ note('<b>训练</b>是用许多例子调整模型里的数字，让它学会规律。<b>推理</b>是用已经学到的规律处理新的输入。这一课说的推理，英文叫 Inference。','请求里只有你刚打的这句话吗？','<p>一次提问发给服务，就形成一条请求。程序还可能加上说明、对话历史、检索来的资料等。模型这次能看到的内容叫上下文。这里省去额外内容，只跟踪你看到的这句话。</p><p>不同系统的分词和排队次序可能不同。这里讲的是常见的自回归文字生成方式。真实系统也可能积累几个词元一起显示。</p>');
+}
+let splitMode=0,pieceIndex=0;
+function tokenLesson(){
+ $('lesson').innerHTML='<div class="lab"><div class="pad stack"><div class="row space"><span class="tag">教学词表</span><div class="switch">'+opt(['按词组切','逐字切'],'split',splitMode)+'</div></div><div class="question">'+promptText+'</div><div class="row space"><b id="pieceCount"></b><small>点击片段查看编号</small></div><div class="chips" id="pieces"></div><div class="hint" id="tokenExplain" aria-live="polite"></div></div><div class="pad stack"><h3>编号如何变成模型能用的数字？</h3><div id="lookup" class="flowline"></div><p class="mini">编号好比字典的页码。真实模型按编号查出一排学到的数字，这一排数叫向量，这种表示叫词嵌入（Embedding）。这里只用三个虚构的数演示。</p></div></div>';
+ const ids=[12,7,31,4,52,38,96,8];
+ const vocab=[...new Set([...promptTokens,...promptText])];
+ const idFor=s=>{let i=vocab.indexOf(s);return i<8?ids[i]:100+i};
+ function paint(){
+  const text=splitMode?[...promptText]:promptTokens;
+  press('split',splitMode);
+  $('pieceCount').textContent=[...promptText].length+' 个字符，'+text.length+' 个词元';
+  $('pieces').innerHTML=opt(text.map(s=>s+'<kbd>'+idFor(s)+'</kbd>'),'token',pieceIndex);
+  const word=text[pieceIndex], code=idFor(word);
+  $('tokenExplain').textContent='第 '+(pieceIndex+1)+' 个位置放的是“'+word+'”，编号 '+code+'。'+(splitMode?'换成逐字切，标点也各占一个位置。':'“今天”和“下雨”各占一个位置。点上方“逐字切”，比较数量。');
+  const vec=[Math.sin(code),Math.cos(code),Math.sin(code/3)].map(x=>x.toFixed(2));
+  $('lookup').innerHTML='<b>'+word+'</b> → 编号 <b>'+code+'</b> → 查表 <b class="mono">['+vec.join(', ')+']</b>';
+  on('token',i=>{pieceIndex=i;paint();$('pieces').children[i].focus({preventScroll:true})});
+ }
+ on('split',i=>{splitMode=i;pieceIndex=0;paint()});paint();
+ note('词元（Token）是模型读写的基本单位。<b>分词器</b>按自己的规则切文本，并给每个片段找编号。真实模型也可能把一个字拆成多个词元。','为什么同一句话在不同模型里长度不一样？','<p>每套分词器的词表和切分算法可以不同。标点、空格、数字、英文的一部分都可能占一个或多个位置。比较长度时，要先说清楚用的是哪套分词器。</p><p>这里的两种切法、编号和向量都是教学示例，换编号不会改变原文。模型还要利用位置信息区分先后次序。后面的实验统一用词组版的 8 个输入词元。</p>');
+}
+let weather=0, round=0;
+function predict(){
+ $('lesson').innerHTML='<div class="lab"><div class="pad stack"><div class="row space"><div class="switch">'+opt(['今天下雨','今天下雪'],'weather',weather)+'</div><span class="tag" id="round"></span></div><p class="question" id="prefix"></p><div class="row space"><b id="chooseLabel">下一个词元的可能性</b><small>虚构分布 · 贪心选择</small></div><div class="bars" id="choices"></div><div class="actions"><button class="primary" id="choose"></button><button id="restart">从头预测</button></div></div><div class="pad"><div aria-live="polite" id="why"></div></div></div>';
+ const rain=[[['带',72],['记得',18],['拿',10]],[['上',60],['把',30],['好',10]],[['雨伞',82],['雨衣',12],['帽子',6]],[['。',87],['！',10],['吧',3]]];
+ const snow=[[['戴',68],['穿',22],['带',10]],[['上',75],['好',20],['厚',5]],[['手套',64],['帽子',29],['围巾',7]],[['。',80],['！',12],['吧',8]]];
+ function paint(){
+  const arr=weather?snow:rain, tokens=arr.slice(0,round).map(a=>a[0][0]), done=round===4;
+  press('weather',weather);
+  $('prefix').innerHTML='今天<mark>'+(weather?'下雪':'下雨')+'</mark>了，出门带什么？<span style="color:var(--teal)">'+tokens.join('')+'</span>'+(done?'':' <span class="tag hot">下一格</span>');
+  $('round').textContent=done?'已完成':'第 '+(round+1)+' 次预测';
+  $('chooseLabel').textContent=done?'四次选中的词元':'下一个词元的可能性';
+  $('choices').innerHTML=done?'<section class="chips">'+join(tokens.map(x=>'<span class="piece">'+x+'</span>'))+'</section>':join(arr[round].map(([s,v])=>'<div><span>'+s+'</span><span class="strip"><i style="width:'+v+'%"></i></span><b>'+v+'%</b></div>'));
+  $('choose').innerHTML=done?'换一种天气再看':('选概率最高的词元 '+icon('next'));
+  $('restart').disabled=!round;
+  $('why').innerHTML=done?'刚才做了四次选择。每次选出的词元都会变成下一轮输入的一部分。这种依靠前文往后写的方式叫<b>自回归</b>。':round===0?'先猜一猜，更换天气后，模型还会用同一个字开头吗？这一步只给出下一个词元的可能性。':'上一轮选了“<b>'+tokens.at(-1)+'</b>”。现在模型根据原问题和“<b>'+tokens.join('')+'</b>”重新计算。'+(round===2?'注意天气词。它会影响下一步推荐的物品。':'');
+ }
+ on('weather',i=>{weather=i;round=0;paint()});
+ $('choose').onclick=()=>{if(round===4){weather=1-weather;round=0}else round++;paint()};
+ $('restart').onclick=()=>{round=0;paint()};paint();
+ note('本例每一步都选可能性最大的词元，叫<b>贪心解码</b>。另一种做法是按概率随机抽取，叫<b>采样</b>。概率表示模型倾向接什么，不能当作事实正确率。','这些概率从哪里来？模型什么时候停？','<p>真实模型会给词表里的候选项打分，再经过 Softmax 等计算得到概率。演示只设三个候选项，数字由课程预设，没有运行真实模型。</p><p>系统可以在遇到结束词元、匹配约定的停止内容或达到长度上限时停下。句号本身不一定表示生成结束。本例固定最多四步。</p>');
+}
+let part=1;
+function hardware(){
+ $('lesson').innerHTML='<div class="lab"><div class="pad stack"><div class="switch">'+opt(['调度 · CPU','计算 · GPU','存放 · 显存'],'part',part)+'</div><div class="duo"><svg viewBox="0 0 360 255" class="gpu" role="img" aria-label="简化的服务器示意，CPU 负责调度，GPU 负责大规模并行计算，显存放在 GPU 旁边">'+
+ '<rect x="4" y="5" width="352" height="245" rx="18" fill="#eaf2eb"/><rect x="126" y="23" width="211" height="209" rx="14" fill="#b4d6c3" stroke="#659b86"/>'+
+ '<path d="M85 117h90m-90 10h90m-90 10h90M235 70v117M200 70v117M266 70v117" stroke="#619482" fill="none" stroke-width="3"/>'+
+ '<g id="unit0"><rect x="18" y="93" width="86" height="66" rx="8"/><text x="61" y="132">CPU</text></g>'+
+ '<g id="unit1"><rect x="165" y="82" width="135" height="90" rx="10"/>'+join(Array.from({length:18},(_,i)=>'<rect x="'+(177+(i%6)*19)+'" y="'+(91+Math.floor(i/6)*16)+'" width="15" height="12" rx="2" fill="#8eb8a0"/>'))+'<text x="232" y="160">GPU</text></g>'+
+ '<g id="unit2">'+join([40,188].map(y=>join([148,212,276].map(x=>'<rect x="'+x+'" y="'+y+'" width="43" height="27" rx="4"/>'))))+'<text x="232" y="60">显存</text><text x="232" y="208">显存</text></g></svg><div class="textblock" id="aboutPart" aria-live="polite"></div></div></div>'+
+ '<div class="pad stack"><h3>模型做什么计算？</h3><p>可以把大语言模型想成一套带有许多数字的计算步骤。训练学到的数字叫<b>权重</b>。推理时，GPU 用权重和输入的数字做大量乘法、加法，逐层处理信息。</p><div class="flowline"><b>输入向量</b> → 多层处理 → <b>候选得分</b> → 选择词元</div></div></div>';
+ const info=[
+ ['CPU · 中央处理器','想象餐厅的接单员。在这个简化流程里，CPU 运行服务程序、准备输入、安排任务，让 GPU 开始工作。','一座餐厅有很多桌。请求同时到达时，调度器要决定下一轮先处理谁，还可以把多条请求一起算。'],
+ ['GPU · 图形处理器','想象很多人同时算一道大题的不同部分。GPU 有许多可以一起工作的计算单元，擅长这种大规模的数字运算。','处理一整段已知输入时，许多位置可以一起计算。续写同一条回答时，下一步的输入要等上一步选出来。'],
+ ['显存 · GPU 可快速访问的存储空间','可以把它想成计算用的工作台。模型权重、这次计算的临时结果、以后还要读的缓存都要占空间。','容量决定能放多少，带宽决定每秒能搬多少数据。小批量续写时，每步都要读不少数据，计算单元可能在等数据。']
+ ];
+ function paint(){
+  press('part',part);
+  info.forEach((_,i)=>{const g=$('unit'+i);g.setAttribute('fill',i===part?'#095d50':'#f8fbf7');
+   g.querySelectorAll('text').forEach(e=>{e.setAttribute('fill',i===part?'#fff':'#203e37');e.setAttribute('text-anchor','middle');e.setAttribute('font-size','15');e.setAttribute('font-weight','600')});
+  });
+  const a=info[part];$('aboutPart').innerHTML='<h3>'+a[0]+'</h3><p>'+a[1]+'</p><p>'+a[2]+'</p>';
+ }
+ on('part',i=>{part=i;paint()});
+ info.forEach((_,i)=>{$('unit'+i).onclick=()=>{part=i;paint()}});paint();
+ note('以上是典型的服务器分工示意。规模小的模型也能在 CPU 上运行。<b>算力</b>描述每秒能完成多少计算，<b>带宽</b>描述每秒能搬多少数据。','Transformer 和注意力在做什么？','<p>Transformer 是一种常见的模型结构。它把很多相似的处理层叠在一起。每一层里，注意力机制让一个位置有选择地参考前面不同位置的信息，另一部分计算再变换这些信息。</p><p>例如接在“带上”后面时，“下雨”比某些标点更能提示物品。这里用自然语言说明关联，真实模型会用一组组数字表示这些信息。因果注意力会遮住未来的位置，防止当前位置看见后文。</p>');
+}
+let cacheStep=0,withoutCache=0;
+function cacheLab(){
+ $('lesson').innerHTML='<div class="lab"><div class="pad stack"><div class="row space"><div class="switch">'+opt(['复用 KV','每轮重算'],'cache',withoutCache)+'</div><span class="mini">固定用雨天例子 · 8 个输入词元</span></div><div class="journey">'+opt(['第 1 轮','第 2 轮','第 3 轮','第 4 轮'],'turn',cacheStep)+'</div><div class="row space"><b id="stage"></b><div class="row"><span class="tag cool">读取旧 KV</span><span class="tag">新算 KV</span></div></div><div id="kvIn" class="kvrow"></div><div id="kvOut" class="row"></div><div id="kvInfo" class="stats"></div><div class="hint" id="kvHint" aria-live="polite"></div><div class="actions"><button id="kvNext" class="primary"></button><span class="mini">同一层，只数需要新算键和值的位置</span></div></div><div class="pad stack"><h3>为什么要存一份 KV Cache？</h3><p>想象边读书边做索引。之后查资料，可以按线索找到相应内容。模型会给已经处理的位置保存两组数字，叫<b>键（Key）</b>和<b>值（Value）</b>。这份临时存放的结果就是 KV Cache，中文叫键值缓存。</p><p>复用这些数字能减少重复计算，也会占显存。下一轮仍要读取历史信息，计算新位置和前文的关系。</p></div></div>';
+ function paint(){
+  const n=cacheStep, m=8+n, list=promptTokens.concat(answer.slice(0,n));
+  const reuse=!withoutCache&&n>0?m-1:0;
+  const total=withoutCache?(n+1)*(16+n)/2:m;
+  press('turn',n);press('cache',withoutCache);
+  $('stage').textContent=n?'逐步解码 · Decode':'预填充 · Prefill';
+  $('kvIn').innerHTML=join(list.map((s,i)=>'<span class="'+(i<reuse?'read':'new')+'">'+s+'<small>'+(i<reuse?'复用':'新算')+'</small></span>'));
+  $('kvOut').innerHTML='本轮选出 <span class="tag hot">'+answer[n]+'</span>　回答已显示 <b>'+answer.slice(0,n+1).join('')+'</b>';
+  $('kvInfo').innerHTML=metrics([['本轮复用',reuse,'个位置'],['本轮新算',m-reuse,'个位置'],['累计新算',total,'个位置']]);
+  const compare=n===3?'四轮都重算需要 8 + 9 + 10 + 11 = 38 次位置计算。复用缓存需要 8 + 1 + 1 + 1 = 11 次。这里只数 KV 的计算位置，不能直接推断快了几倍。':n===0?'第一次没有旧缓存。模型处理全部 8 个位置，选出了“带”。下一轮才会把“带”作为输入。':withoutCache?'没保存上轮结果，这一轮要重新算完 '+m+' 个位置的 KV。切到“复用 KV”作比较。':'从上一轮读回 '+reuse+' 个位置的 KV，只给刚接上的“'+answer[n-1]+'”算一份新 KV。';
+  $('kvHint').textContent=compare;
+  $('kvNext').innerHTML=n===3?'回到第 1 轮':'生成下一个词元 '+icon('next');
+ }
+ on('turn',i=>{cacheStep=i;paint()});on('cache',i=>{withoutCache=i;paint()});
+ $('kvNext').onclick=()=>{cacheStep=(cacheStep+1)%4;paint()};paint();
+ note('<b>请在第 4 轮切换两种方式。</b>输入一样，输出也一样，变化的是重复计算量。最后的句号已经选出，课程到此停止，所以它还没有作为下一轮的输入。','深入一点，Q、K、V 分别做什么？','<p>把当前要找的线索叫查询（Query，Q）。每个可见位置有一份键（K）和一份值（V）。模型把 Q 和各个 K 做匹配，得到不同的权重，再按权重把那些 V 合在一起，供后续计算使用。</p><p>常规因果注意力里，给末尾增加一个词元，不会改变前面位置当时能看到的内容，因此能复用这些位置的 K 和 V。真实模型通常要在多个层保存它们。这里假设完整保留历史，忽略滑动窗口、量化与跨请求共享。</p>');
+}
+function metrics(arr){return join(arr.map(([label,value,unit])=>'<div><label>'+label+'</label><b>'+value+' <small>'+unit+'</small></b></div>'))}
+let nInput=8,nOutput=4,qTime=40,stall=false;
+function latency(){
+ const range=(id,label,min,max,step,val)=>'<label for="'+id+'"><span class="row space">'+label+' <output id="'+id+'V"></output></span><input id="'+id+'" type="range" min="'+min+'" max="'+max+'" step="'+step+'" value="'+val+'"></label>';
+ $('lesson').innerHTML='<div class="lab"><div class="pad stack"><div class="row space"><b>一次请求的时间线</b><span class="tag hot">假设数据 · 毫秒</span></div><div class="sliders">'+range('inLen','输入词元',8,128,8,nInput)+range('outLen','输出词元',1,16,1,nOutput)+range('queue','排队时间',0,200,10,qTime)+'</div>'+
+ '<div class="row space"><label class="check"><input type="checkbox" id="pause3">在第 3 个词元前多等 100 毫秒</label><button id="defaultTimes">恢复示例</button></div>'+
+ '<div><div class="axis"><span>发送 · 0 ms</span><span id="axisEnd"></span></div><div id="timeline" class="timeline" role="img"></div></div><div class="legend" id="legend"></div>'+
+ '<div class="stats" id="delays" aria-live="polite"></div><div id="timingInsight" class="hint"></div></div>'+
+ '<div class="pad stack"><h3>怎样看懂这些数字？</h3><p><b>首词元延迟（TTFT）</b>是从发出请求到收到第一个有效词元的时间。除了处理输入，还包括网络、排队等等待。</p><p><b>词元间隔（ITL）</b>是相邻两个输出词元到达的时间差。<b>每个输出词元的平均时间（TPOT）</b>在本课取首个词元之后所有间隔的算术平均值。一次很长的停顿，可能被平均值掩盖。</p><div id="calc" class="mini"></div></div></div>';
+ function paint(){
+  $('inLenV').textContent=nInput+' 个';$('outLenV').textContent=nOutput+' 个';$('queueV').textContent=qTime+' ms';
+  $('pause3').disabled=nOutput<3; $('pause3').checked=stall&&nOutput>=3;
+  const fixed=40,prefill=nInput*2,first=fixed+qTime+prefill, extra=$('pause3').checked?100:0;
+  const intervals=Array.from({length:nOutput-1},(_,i)=>30+(i===1?extra:0));
+  const total=first+(nOutput-1)*30+extra;
+  const tpot=nOutput===1?'—':Number(((total-first)/(nOutput-1)).toFixed(1));
+  const spans=[['wait',fixed+qTime,'其他开销与排队'],['prep',prefill,'处理输入']];
+  if(nOutput>1)spans.push(['out',30,'第 2 个']);
+  if(extra)spans.push(['stall',extra,'额外停顿']);
+  if(nOutput>2)spans.push(['out',30*(nOutput-2),'后续输出']);
+  $('timeline').innerHTML=join(spans.map(([color,x])=>'<i class="'+color+'" style="width:'+x/total*100+'%"></i>'));
+  $('timeline').setAttribute('aria-label',spans.map(s=>s[2]+s[1]+'毫秒').join('，'));
+  $('axisEnd').textContent='收完 · '+total+' ms';
+  const labels=[['wait',fixed+qTime,'其他开销与排队'],['prep',prefill,'预填充'],['out',30*(nOutput-1),'后续生成'],['stall',extra,'额外停顿']];
+  $('legend').innerHTML=join(labels.filter(s=>s[1]).map(([c,n,k])=>'<span><i class="'+c+'"></i>'+k+' '+n+' ms</span>'));
+  $('delays').innerHTML=metrics([['首词元 TTFT',first,'ms'],['平均间隔 TPOT',tpot,tpot==='—'?'':'ms'],['总耗时',total,'ms']]);
+  $('timingInsight').textContent=nOutput===1?'只生成 1 个词元，收完它就结束了。没有相邻间隔，平均间隔不适用。':'共有 '+(nOutput-1)+' 个间隔，分别为 '+intervals.join('、')+' 毫秒。'+(extra?'最长的一次停了 130 毫秒，平均值却只有 '+tpot+' 毫秒。':nOutput===2?'至少输出 3 个词元才能试验中途停顿。':'勾选额外停顿，检查首词元延迟有没有变化。');
+  $('calc').textContent='本例假设网络等其他开销共 40 ms，排队 '+qTime+' ms，每个输入位置按 2 ms 估算。首词元在 40 + '+qTime+' + '+prefill+' = '+first+' ms 到达。'+(nOutput===1?'只输出一个词元。':'此后每步 30 ms。平均间隔为（'+total+' − '+first+'）÷ '+(nOutput-1)+' ≈ '+tpot+' ms。');
+ }
+ $('pause3').checked=stall;
+ for(const id of ['inLen','outLen','queue','pause3'])$(id).oninput=()=>{
+   nInput=+$('inLen').value;nOutput=+$('outLen').value;qTime=+$('queue').value;stall=$('pause3').checked&&nOutput>=3;paint();
+ };
+ $('defaultTimes').onclick=()=>{nInput=8;nOutput=4;qTime=40;stall=false;['inLen','outLen','queue'].forEach((id,i)=>$(id).value=[8,4,40][i]);paint()};paint();
+ note('1 秒等于 1000 毫秒（ms）。<b>先只拖动输入长度，再只改输出长度。</b>每次都用整条色带表示当前总时长，请对比数字。这个线性模型用来分清各段等待，真实耗时取决于模型、硬件和并发负载。','一次返回好几个词元，应该怎么算？','<p>本例假定服务每次立即返回一个词元，且不同计时段互不重叠。实际服务有时会把多个词元合在同一个数据块中，客户端只能直接观察到块的到达时刻。不同基准工具的口径会略有差异。</p><p>延迟说的是一个用户要等多久，吞吐量说的是单位时间内系统处理多少工作。例如 10 个用户在 1 秒内一共收到 200 个词元，系统在这段时间的输出吞吐量就是每秒 200 个词元。不能由此断定每个人都等得很短。</p>');
+}
+let separated=0, faster=0;
+function network(){
+ $('lesson').innerHTML='<div class="lab"><section class="pad stack"><div class="row space"><h3>实验 A　谁打断了你的回答？</h3><div class="switch">'+opt(['共用一组 GPU','P、D 分开'],'pd',separated)+'</div></div>'+
+ '<p>你的回答刚输出一个词元，下一步计算要 20 毫秒。此时另一份长文档到达，处理它要 80 毫秒。假设服务优先处理完整的长输入。</p><div id="pdArt"></div><div class="legend"><span><i class="prep"></i>别人的长输入 · 80 ms</span><span><i class="out"></i>你的下一步 · 20 ms</span></div><div id="pdWhy" class="hint" aria-live="polite"></div>'+
+ '<p>把处理输入的<b>预填充（P）</b>和续写的<b>解码（D）</b>交给不同设备，叫作 <b>PD 分离</b>。两端可以分别安排资源，但新请求要把 KV Cache 等信息交给解码端。</p></section>'+
+ '<section class="pad stack"><div class="row space"><h3>实验 B　新请求交接时在等谁？</h3><span class="tag hot">独立计时 · 从传输开始</span></div>'+
+ '<p>假设这份新文档的缓存分三路同时发送。每路传一份，三份全到，D 才能继续。先猜猜，给 A 或 C 哪一条提速更有用？</p>'+
+ '<div class="row space"><b>给一条流加倍带宽</b><div class="switch">'+opt(['原速','流 A','流 B','流 C'],'faster',faster)+'</div></div>'+
+ '<div id="lanes" class="stack"></div><div id="cct" class="hint" aria-live="polite"></div><p>单路传输可以看作一条<b>流（Flow）</b>。服务于同一项通信任务的一组相关流可以看作一个<b>协同流（Coflow）</b>。整组从就绪到全部传完的时间叫 <b>CCT</b>。这个例子里由最后到达的那份决定。</p></section></div>';
+ function row(label,offset,length,description){
+   return '<div class="lane"><b style="text-align:left">'+label+'</b><div class="timeline" role="img" aria-label="'+description+'">'+(offset?'<i style="width:'+offset+'%"></i>':'')+length+'</div><span class="mini">'+description+'</span></div>'
+ }
+ function pd(){
+  press('pd',separated);
+  $('pdArt').innerHTML='<div class="stack">'+(separated?row('P 组',0,'<i class="prep" style="width:80%"></i>','0–80 ms')+row('D 组',0,'<i class="out" style="width:20%"></i>','0–20 ms'):row('共用',0,'<i class="prep" style="width:80%"></i><i class="out" style="width:20%"></i>','0–100 ms'))+'</div>';
+  $('pdWhy').innerHTML=separated?'两组设备同时工作。你的下一步用 <b>20 ms</b> 就能算完。这只说明原有请求少等了多久，新请求的交接仍有成本。':'你的下一步先等 80 ms，再算 20 ms，共用 <b>100 ms</b>。试试把两种工作分开。';
+ }
+ function flows(){
+  press('faster',faster);
+  const v=[10,20,30].map((x,i)=>x/(faster===i+1?2:1)), slow=Math.max(...v), last=v.indexOf(slow);
+  $('lanes').innerHTML=join(v.map((d,i)=>'<div class="lane"><span>流 '+'ABC'[i]+'</span><div class="strip '+(i===last?'slow':'')+'"><i style="width:'+d/30*100+'%"></i></div><b>'+d+' ms</b></div>'));
+  $('cct').innerHTML='整组耗时 <b>'+slow+' ms</b>，最后到达的是流 <b>'+'ABC'[last]+'</b>。'+(faster===3?'C 只用 15 ms，但 B 仍要 20 ms，所以整组节省 10 ms。':faster?'这条流更早到达，D 仍要等 C。':'三条流同时出发，因此不用把三个时间相加。');
+ }
+ on('pd',i=>{separated=i;pd()});on('faster',i=>{faster=i;flows()});pd();flows();
+ note('实验 A 假设分开时两组都有可用资源。实验 B 假设各路独立、数据量固定，计算和传输没有重叠。<b>两组时间不能直接相加。</b>真实系统可以分块计算、边算边传，分离也可能让低负载的请求多等一次交接。','如果几组流争用同一个端口呢？','<p>多条流共用一个端口，就会争用有限的带宽。此时要看谁先发送、如何分配带宽、下游需要等哪几份。Coflow 是描述一组传输的方式，本身没有规定必须按什么顺序发送。</p><p>参考资料里有知识库原有的“KV Cache 多流调度”实验，可以继续比较不同排队方式。真实推理还要区分按层交接、请求间竞争以及其他通信，不能把所有 KV 传输都视为必须等齐的一组。</p>');
+}
+const introTests=[
+ ['发出问题时，系统通常在做什么？',['把你的问题永久写进模型权重','用已有权重处理这次输入','先把整个模型重新训练一遍'],1,['本轮消息可以放进上下文，普通推理不会因此直接改写权重。','模型用训练得到的规律处理新输入，这就是推理。','重新训练通常需要专门的数据和优化步骤。回答一次提问只需要推理。'],0],
+ ['“雨伞”在这节课的回答里算几个词元？',['固定是两个，因为有两个汉字','所有模型都把它算一个','本课算一个，换分词器可能不同'],2,['字和词元并不总是一一对应。','换一套词表，切分结果可能改变。','词元的边界由分词规则决定。'],1],
+ ['问题有 8 个词元。刚选出“带”，有完整 KV 缓存。生成“上”时，这一层需要为几个新位置计算 KV？',['1 个','8 个','9 个'],0,['前 8 个位置已有缓存，本轮处理新接入的“带”。','8 个是可以复用的位置数。','完整重算才会给这 9 个位置都重新计算 KV。'],4],
+ ['消息发出后，第 100、130、190 毫秒各收到一个词元。平均词元间隔是多少？',['约 63 毫秒','45 毫秒','100 毫秒'],1,['把 190 除以 3 也算进了首次等待，和这里的平均间隔口径不同。','两个间隔分别是 30 和 60 毫秒，平均为 45 毫秒。','100 毫秒是等待首词元的时间。'],5],
+ ['三份数据同时开始传，分别需要 4、9、12 毫秒，必须收齐。把第一份缩短到 2 毫秒，整组要多久？',['23 毫秒','10 毫秒','12 毫秒'],2,['并行传输有重叠，三段用时不直接相加。','第一份提前 2 毫秒，最后一份的到达时刻没有变化。','只要最晚那份仍需 12 毫秒，解码端就仍需等到那时。'],6]
+];
+const introReferences=[
+ ['第 1、3 节 · Google 机器学习速成课程（中文）','https://developers.google.com/machine-learning/crash-course/llm/transformers?hl=zh-CN','语言模型、下一词元预测、Transformer 与自注意力。'],
+ ['第 2 节 · Hugging Face 分词器课程','https://huggingface.co/learn/llm-course/zh-CN/chapter2/4','切分方式、词表、输入编号与还原文字。'],
+ ['第 3 节 · Hugging Face 生成策略','https://huggingface.co/docs/transformers/en/generation_strategies','比较贪心选择和按概率采样。'],
+ ['第 3 节 · Transformer Explainer','https://poloclub.github.io/transformer-explainer/','进阶互动演示。打开网页后可在浏览器运行 GPT-2，可能需要下载模型数据。'],
+ ['第 4、5 节 · NVIDIA 推理优化指南','https://developer.nvidia.com/blog/mastering-llm-techniques-inference-optimization/','GPU 处理输入和续写时的计算与访存特点。'],
+ ['第 5 节 · Hugging Face 缓存原理','https://huggingface.co/docs/transformers/en/cache_explanation','看键和值怎样保留下来，为什么旧位置可以复用。'],
+ ['第 6 节 · NVIDIA NIM 测量指标','https://docs.nvidia.com/nim/benchmarking/llm/metrics','首词元等待、流式响应与计时边界。'],
+ ['第 6 节 · Anyscale 延迟与吞吐','https://docs.anyscale.com/llm/serving/benchmarking/metrics','如何理解一次请求的延迟和整个系统的吞吐量。'],
+ ['第 7 节 · DistServe，OSDI 2024','https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin','了解分离的动机、带宽和资源分配，可看演讲幻灯片第 3 至 14 页。'],
+ ['第 7 节 · SGLang 的 PD 分离','https://docs.sglang.io/docs/advanced_features/pd_disaggregation','了解实现中的 KV 交接以及分块传输。'],
+ ['第 7 节 · Coflow，HotNets 2012','https://www.mosharaf.com/wp-content/uploads/coflow-hotnets2012.pdf','论文原文。了解为什么要把相关的传输作为一组来分析。'],
+ ['第 7 节 · Varys，SIGCOMM 2014','https://www.mosharaf.com/wp-content/uploads/varys-talk-sigcomm14-08212014.pdf#page=7','看第 7 至 12 页，比较按流和按组考虑的区别。'],
+ ['知识库实验 · KV Cache 多流调度','https://github.com/niuliuyu2000-source/ai-knowledge-base/tree/main/demos/kv-coflow','本课之后可以继续操作的独立实验。含离线网页、仿真代码和结果表。']
+];
+// Each chapter has seven experiments and one self-check.
+const books=[null], tests=[null], library=[null], lexicon=[];
+const R=(label,min,max,start,step=1,unit='')=>({label,min,max,start,step,unit});
+const C=(label,items,start=0)=>({label,items:items.split('|'),start});
+const L=(name,title,lead,task,fields,show,lesson,detail)=>({name,title,lead,task,fields,show,lesson,detail});
+const Q=(question,options,correct,why,link)=>[question,options.split('|'),correct,Array(3).fill(why),link-1];
+const F=(n,d=2)=>Number(n.toFixed(d));
+const pct=(x)=>F(x*100,1)+'%';
+const seq=n=>Array.from({length:n},(_,i)=>i);
+const total=a=>a.reduce((s,b)=>s+b,0);
+const mean=a=>total(a)/a.length;
+const dotted=(arr)=>arr.join('、');
+const fmt=(s)=>String(s).replace(/\*([^*]+)\*/g,'<b>$1</b>');
+const tail=(s)=>'<div class="mini">'+s+'</div>';
+const cap=(s)=>'<h3>'+s+'</h3>';
+const legend=(...names)=>'<div class="legend">'+join(names.map((n,i)=>'<span><i class="c'+i+'"></i>'+n+'</span>'))+'</div>';
+function chain(items,pick=-1){
+ return '<div class="diagram">'+join(items.map((it,i)=>'<span>'+(i?'<em aria-hidden="true">→</em>':'')+'<b class="'+(i===pick?'active':'')+'">'+it+'</b></span>'))+'</div>';
+}
+function blocks(arr,paint=()=>'',sub=()=>'',extra=''){
+ return '<div class="seats '+extra+'" style="--cols:'+Math.min(arr.length,10)+';--phone:'+Math.min(arr.length,arr.length===10?5:arr.length===9||arr.length===6?3:4)+'">'+join(arr.map((v,i)=>'<div class="block '+paint(i,v)+'">'+v+(sub(i,v)?'<small>'+sub(i,v)+'</small>':'')+'</div>'))+'</div>';
+}
+function table(head,rows,colors=()=>'',label='示例数据'){
+ const size=head.length;
+ return '<div role="table" aria-label="'+label+'">'+join([head,...rows].map((line,i)=>'<div role="row" class="matrix" style="grid-template-columns:minmax(44px,1.35fr) repeat('+(size-1)+',minmax(0,1fr));margin:4px 0">'+join(line.map((x,j)=>'<span role="'+(!i?'columnheader':!j?'rowheader':'cell')+'" class="'+(!i||!j?'axisCell':colors(i-1,j-1,x))+'">'+x+'</span>'))+'</div>'))+'</div>';
+}
+function bars(labels,values,unit='',maximum=0,colors=[]){
+ const m=Math.max(1e-9,maximum,...values);
+ return join(labels.map((l,i)=>'<div class="chartLine"><span>'+l+'</span><div class="strip"><i class="c'+(colors[i]??0)+'" style="width:'+values[i]/m*100+'%"></i></div><b>'+F(values[i],3)+' '+unit+'</b></div>'));
+}
+function band(name,lengths,base,desc,colors){
+ return '<div class="chartLine"><span>'+name+'</span><div class="lineband">'+join(lengths.map((n,i)=>'<i class="'+(colors?colors[i]:'c'+i)+'" style="width:'+100*n/base+'%"></i>'))+'</div><b>'+desc+'</b></div>';
+}
+function stepview(arr,i){
+ return chain(arr.map((v,k)=>'<small>0'+(k+1)+'</small>'+v[0]),i)+'<div class="formula">'+arr[i][1]+'</div>';
+}
+function division(labels,counts,unit,colors=['c0','c1','c2','c3']){
+ const sum=total(counts)||1;
+ return '<div class="lineband">'+join(counts.map((x,i)=>'<i class="'+colors[i]+'" style="width:'+x/sum*100+'%"></i>'))+'</div>'+legend(...labels.map((x,i)=>x+' '+F(counts[i],3)+' '+unit));
+}
+function pairs(left,right){return '<div class="panes"><div>'+left+'</div><div>'+right+'</div></div>'}
+const slots={};
+function experiment(k){
+ const act=books[chapter].labs[k], stateKey=chapter+'-'+k;
+ const values=slots[stateKey]??(slots[stateKey]=act.fields.map(f=>f.start));
+ const controls=join(act.fields.map((f,i)=>f.items?
+  '<div class="pick"><strong id="field'+i+'">'+f.label+'</strong><div class="switch" role="group" aria-labelledby="field'+i+'">'+opt(f.items,'pick'+i,values[i])+'</div></div>':
+  '<div class="range"><label for="slide'+i+'" class="row space">'+f.label+' <output id="val'+i+'"></output></label><input type="range" min="'+f.min+'" max="'+f.max+'" step="'+f.step+'" id="slide'+i+'" value="'+values[i]+'"></div>'));
+ $('lesson').innerHTML='<div class="lab"><section class="pad trial"><div class="prompt"><span class="tag">动手试试</span><span>'+act.task+'</span></div><div class="fields">'+controls+'</div><div id="experiment"></div><div class="row space"><small>教学模拟 · 可反复比较</small><button id="restore">恢复初始值</button></div></section><section class="pad textblock"><h3>理解这一步</h3>'+join(act.lesson.split('~').map(t=>'<p>'+fmt(t)+'</p>'))+'</section></div>';
+ function draw(){
+  act.fields.forEach((f,i)=>{
+   if(f.items)press('pick'+i,values[i]);
+   else{$('val'+i).textContent=values[i]+' '+f.unit;$('slide'+i).setAttribute('aria-valuetext',$('val'+i).textContent)}
+  });
+  const [diagram,stats,result,math]=act.show(...values);
+  $('experiment').innerHTML='<div class="fig">'+diagram+'</div>'+(stats?.length?'<div class="stats">'+metrics(stats)+'</div>':'')+'<div class="hint" role="status">'+fmt(result)+'</div>'+(math?'<div class="formula">'+fmt(math)+'</div>':'');
+ }
+ act.fields.forEach((f,i)=>{
+  if(f.items)on('pick'+i,j=>{values[i]=j;draw()});
+  else $('slide'+i).oninput=e=>{values[i]=e.target.valueAsNumber;draw()};
+ });
+ $('restore').onclick=()=>{act.fields.forEach((f,i)=>{values[i]=f.start;if(!f.items)$('slide'+i).value=f.start});draw()};
+ draw();
+ const [question,...rest]=act.detail.split('~');
+ $('note').innerHTML='<details><summary>'+question+'</summary>'+join(rest.map(s=>'<p>'+fmt(s)+'</p>'))+'</details>';
+}
+
+books[1]={title:"大模型推理入门",intro:"用一条雨天消息，走完从输入、计算到收到回答的过程。",key:"Token · KV Cache"};
+tests[1]=introTests;
+library[1]=introReferences;
+// 02 · One attention head, then a full layer
+books[2]={title:'注意力与上下文',intro:'“它”指谁？亲手算一遍模型如何从前文取信息。',key:'Transformer · QKV',labs:[
+L('上下文窗口','只看最后几个词，还知道“它”指谁吗？','小林把雨伞放进背包，因为它还在滴水。想判断“它”更可能指什么，先看模型能读到哪些线索。','缩短保留的历史，再切换结尾。',[R('保留最近的词元',2,9,9),C('句子结尾','还在滴水|有两个肩带')],(n,q)=>{
+ const words=['小林','把','雨伞','放进','背包','，','因为','它',q?'有两个肩带':'还在滴水'],start=9-n;
+ return [blocks(words,i=>i<start?'waiting':i===(q?4:2)?'active':'',i=>i<start?'移出':'可见'),[['可见线索',n,'个'],['已移出',start,'个']],start>(q?4:2)?'关键名词已在窗口之外。仅凭当前片段，原来的对象更难确认。':'读完整句话再回答时，“'+words[8]+'”让人更容易想到*'+words[q?4:2]+'*。绿色标出人工判断的线索。','本例只演示保留末尾的策略。实际服务也可能拒绝过长输入或先做摘要。']
+},'一次生成能直接利用的词元范围叫*上下文窗口*。输入、历史对话和继续生成的内容通常要共用这段空间。~词元在窗口里，代表它可以被参考。模型能否用好它，还要看训练和计算。这里人为把短语当成一个单位。','模型读到“它”时已经能看到结尾吗？~按从左到右生成的规则，当时还看不到。这里假设整句话都已经给出，然后再问一句“它指什么”。这两个时刻可以看到的内容不同。'),
+L('位置与遮罩','为什么能一起读，又不会偷看后文？','把“雨停了，出门吧”分成六个词元。每一行表示正在处理的位置，每一列表示它可能参考的内容。','选择一个位置，再切换遮罩。',[R('当前行',1,6,3),C('注意力范围','因果遮罩|双向可见')],(p,bi)=>{
+ const t=['雨','停','了','，','出门','吧'];
+ return [table(['位置',...t],t.map((w,i)=>[w,...t.map((_,j)=>bi||j<=i?'可见':'×')]),(i,j)=>!bi&&j>i?'miss':i===p-1?'focus':'a','位置可见性'),[['当前位置',t[p-1],''],['可见位置',bi?6:p,'个'],['全图可见配对',bi?36:21,'对']],bi?'每个位置能参考整句。适合某些理解任务，但直接套在下一词元训练里会泄露答案。':'第 '+p+' 行只看自己和前面。输入已经全部给出，所以可以一起算各行，再用遮罩限制访问。','长度 n 的标准因果注意力有 n × (n + 1) ÷ 2 个可见配对。实际内核运算数还取决于实现。']
+},'位置让“甲追乙”和“乙追甲”有区别。*位置编码*把顺序线索送进计算。*因果遮罩*限制每个位置可以看谁。这两件事分工不同。','RoPE 是怎样表示距离的？~它按位置旋转查询和键向量中的若干对数。两者做匹配时，旋转的角度差能反映相对位置。它没有替代因果遮罩。'),
+L('查询、键和值','同一句话里，去哪儿找答案？','“小林把雨伞放进背包。”我们给三个位置各放一张资料卡。先用问题找卡，再读取卡里的内容。','换一个问题，观察被选中的位置。',[C('想找的信息','谁放的|放了什么|放在哪里')],q=>{
+ const a=['小林','雨伞','背包'],k=['人物','物品','容器'],v=['执行者','防雨用具','存放地点'];
+ return [chain(['Q · 找'+k[q],'K · 匹配'+k[q],'V · 读出'+v[q]],1)+table(['位置','小林','雨伞','背包'],[['键 K',...k],['值 V',...v]],(_,j)=>j===q?'focus':''),[],'这次查询更关注“*'+a[q]+'*”。键决定相关程度，值提供能带走的信息。','这里用文字卡片帮助理解。真实的 Q、K、V 是三组数，可以同时参考多个位置。']
+},'*查询 Q*表示当前位置想找的线索，*键 K*用于匹配，*值 V*用于汇总。它们通常由当前层输入分别乘上三组学到的矩阵得到。~自注意力里的三者来自同一串输入。Q、K 和 V 都会随层和上下文改变。','矩阵是什么？~把数字排成行和列就是矩阵。模型把每个位置的一排数看作向量，批量乘一个权重矩阵，就能得到一批新的向量。这里用 Q = XWq、K = XWk、V = XWv 表示，省略偏置。'),
+L('点积与打分','怎样用两个数算出相关程度？','把查询写成 [a, b]。两排数字对应相乘，再把乘积相加，得到点积。分数可以是负的。','改变 a 和 b，试着让第二个键得分最高。',[R('查询 a',-2,3,2),R('查询 b',-2,3,1)],(a,b)=>{
+ const s=[a,b,a-b];
+ return [table(['键','第 1 项','第 2 项','点积'],[['[1, 0]',a,0,a],['[0, 1]',0,b,b],['[1, −1]',a,-b,a-b]],(i,j)=>j===2&&s[i]===Math.max(...s)?'focus':''),[],'最高分为 *'+Math.max(...s)+'*。同分可以并列。分数越高，经同一次 Softmax 转换后的权重越大。','第三行计算为 '+a+' × 1 + '+b+' × (−1) = '+(a-b)+'。标准缩放点积还会除以键维度的平方根，这里是 √2。']
+},'点积衡量两个向量在当前表示下的匹配程度。维度大时，原始分数的起伏可能变大，所以常用*缩放点积*控制分数范围。','点积高就一定含义相同吗？~向量长度也会影响点积。模型会学习适合任务的表示。某个头上的匹配分数无法单独说明整段回答的原因。'),
+L('权重与汇总','多个候选一起贡献多少？','给三个位置的值分别设成 2、8、5。把匹配分数转成总和为 1 的权重，再算加权平均。','调大第二项分数，然后提高温度，观察结果向哪里移动。',[R('第二项分数',-3,5,2),R('演示温度',0.5,3,1,0.5)],(b,t)=>{
+ const a=[1,b,0].map(x=>Math.exp(x/t)),w=a.map(x=>x/total(a)),v=[2,8,5],out=total(w.map((x,i)=>x*v[i]));
+ return [bars(['值 2','值 8','值 5'],w.map(x=>x*100),'%',100,[0,1,2]),[['权重合计',1,''],['输出',F(out,3),'']],'分数为 [1, '+b+', 0]。第二项分到 '+pct(w[1])+' 的权重。温度越高，同一组分数对应的权重通常越均匀。','Softmax 把每个分数除以温度后取指数，再除以所有指数之和。输出约为 '+w.map((x,i)=>F(x,3)+' × '+v[i]).join(' + ')+'。']
+},'用非负权重把各个 V 混合，得到这个头的结果。真实 V 有很多维，每一维都按同样的权重汇总。百分比显示时可能有舍入误差。','和聊天设置里的温度有什么关系？~数学上都可用缩放改变分布的集中程度。这里为讲解额外加入可调温度。聊天设置一般作用于最后的词表分数，并不直接改这一层的注意力。'),
+L('多头与分组','八个查询头要存几组 KV？','不同的头可以从不同角度组合信息。让一部分查询头共用一组键和值，可以减少缓存。','保持 8 个查询头不变，改变 KV 组数。',[C('组织方式','MHA · 8 组|GQA · 2 组|MQA · 1 组')],i=>{
+ const g=[8,2,1][i];
+ return [blocks(seq(8).map(n=>'Q'+(n+1)),j=>Math.floor(j*g/8)%2?'blue':'active',j=>'KV '+(Math.floor(j*g/8)+1))+bars(['常规多头','当前方案'],[8,g],'组',8,[1,0]),[['每组查询头',8/g,'个'],['KV 相对容量',pct(g/8),'']],g===8?'每个查询头独自使用一组 K 和 V。':'每 '+8/g+' 个查询头共享一组 K 和 V。改变的是需要保存的组数，查询头仍有 8 个。','层数、长度、每头维度和精度固定时，KV 字节数与 KV 头数成正比。']
+},'常规多头注意力叫 MHA，分组查询叫 GQA，所有查询共用一组 KV 叫 MQA。实际部署要遵循模型结构。~缓存减少能节省显存，但经过网络、算力和调度等环节后，整体速度并不会按同一比例提升。','能直接在已训练模型上随意切换吗？~三种结构的权重形状和训练方式可能不同。这里比较假设的架构，实际转换需要相应的模型支持与效果验证。'),
+L('层与长上下文','输入长度翻倍，哪里长得最快？','沿着一个常见的解码器结构走一遍。层内先交换信息，再对每个位置单独加工。','切换处理阶段。把序列从 128 增到 256，对比下方的两个增长倍数。',[C('观察位置','嵌入|注意力|前馈层|输出'),R('输入词元',128,1024,256,128)],(p,n)=>{
+ const a=n/128,b=n*(n+1)/(128*129);
+ return [stepview([['嵌入','把编号变成向量，并在模型中使用位置信息。'],['注意力','每个位置按权重参考可见位置。'],['前馈层','同一套小网络分别变换每个位置的表示。注意力与前馈层会反复堆叠。'],['输出','最后一个位置经过输出映射，得到词表分数，再按生成策略选下一个词元。']],p)+bars(['缓存位置','可见配对'],[a,b],'倍',0,[1,0]),[['因果配对',n*(n+1)/2,'对'],['每层缓存',n,'个位置']],'相对 128 个词元，缓存位置增至 '+a+' 倍，注意力配对增至约 '+F(b)+' 倍。','这里只数单头的可见配对。前馈网络、分块和硬件效率也影响用时。']
+},'典型 Transformer 层还会做归一化，并通过残差连接把旧表示加回来。预填充时，全长注意力的配对数接近平方增长。解码时，新位置参考 n 个历史位置的工作量随 n 增长。','FlashAttention 与 KV Cache 分别省在哪里？~FlashAttention 分块计算、在线汇总，减少大中间矩阵在显存与片上存储之间的读写。KV Cache 留下历史键和值，减少跨轮重算。两者可以配合。')
+]};
+tests[2]=[
+Q('因果注意力的第 3 行可以看哪些位置？','只有第 3 个|第 1 到 3 个|全部未来位置',1,'当前位置能看自己和前文，后文被遮住。',2),
+Q('匹配之后，按权重汇总的是谁？','V|K|Q',0,'查询 Q 和键 K 计算相关性，值 V 提供要汇总的内容。',3),
+Q('查询 [2, 1] 和键 [1, −1] 的原始点积是多少？','3|2|1',2,'对应相乘再求和，2 × 1 + 1 × (−1) = 1。',4),
+Q('三个可见位置同分，Softmax 会怎样分配？','只给第一个|各占三分之一|全为零',1,'指数相同，除以总和后每项相等。',5),
+Q('其他条件固定，KV 头数由 8 变 2，缓存变为多少？','四分之一|一半|不变',0,'每个位置保存的 KV 组数缩小至 2 ÷ 8。',6)];
+
+// 03 · Bytes, residency, and the roofline bound
+function kvBytes(tokens,heads=8,layers=32,width=128,bytes=2){return 2*layers*heads*width*bytes*tokens}
+const MiB=2**20,GiB=2**30;
+books[3]={title:'GPU、显存与算力',intro:'算一笔显存账，再看 GPU 究竟在算数还是在等数据。',key:'HBM · Roofline',labs:[
+L('比特与字节','一张卡能装下多大的模型？','先统一单位。一个比特只能取 0 或 1，8 个比特组成 1 字节。小写 b 和大写 B 相差 8 倍。','改变一个参数占的位数，估算 7B 模型的纯权重。这里 7B 的 B 指十亿。',[R('十亿个参数',1,70,7),C('每个参数','FP32 · 32 位|BF16 · 16 位|INT8 · 8 位|INT4 · 4 位',1)],(n,i)=>{
+ const bits=32/2**i,b=n*bits/8;
+ return [blocks(seq(8).map(k=>'位 '+(k+1)),k=>bits===4&&k>=4?'blue':'active')+tail(bits===4?'一个字节可紧凑存两个 4 位数。':'上图是一字节，保存一个当前精度的数需 '+bits/8+' 字节。')+bars(['32 位权重','当前权重'],[4*n,b],'GB',0,[1,0]),[['纯权重',b,'GB'],['二进制容量',F(b*1e9/GiB),'GiB']],'同一批字节，换成 GiB 的数字会小一些。两种写法描述的是同一份数据。','权重字节数 = 参数个数 × 每参数位数 ÷ 8。1 GB = 10⁹ 字节，1 GiB = 2³⁰ 字节。']
+},'FP32、FP16 和 BF16 都是浮点数格式。FP16 和 BF16 各占两字节，但表示范围和精度不同。*量化*用较少的位表示原来的数，通常还需保存缩放系数。','权重估算为什么常偏小？~真实文件可能有元数据、不同精度的层和量化参数。推理还要给缓存、临时空间和运行时留显存。低位宽也需要硬件与内核配合。'),
+L('显存分账','权重放得下，为什么还会显存不足？','同一份模型权重服务多条请求。每条活跃请求都可能需要自己的历史缓存，另外还要留工作空间。','给 24 GiB 的设备加入更多请求，找出第一次超出预算的位置。',[R('活跃请求',1,32,10),C('每条保留的长度','2K|4K|8K',1),R('临时与预留空间',1,6,3,1,'GiB')],(n,i,r)=>{
+ const w=14e9/GiB,s=kvBytes(2048*2**i)/GiB,used=w+n*s+r,rest=24-used;
+ return [division(['权重','全部 KV','预留','空余'],[w,n*s,r,Math.max(rest,0)],'GiB'),[['估算占用',F(used),'GiB'],[rest<0?'超出':'剩余',F(Math.abs(rest)),'GiB'],['最多容纳',Math.floor((24-r-w)/s),'条']],rest<0?'*超出预算。* 先缩短每条请求保留的长度，或减少同时驻留的请求。':'当前能放下。各请求共用一份 7B 的 16 位权重，每条另占 '+s+' GiB 缓存。','占用 = 权重 + 每条缓存 × 请求数 + 预留。色带显示各部分占比，超出时以所需总量为分母。']
+},'显存不足常称 OOM。训练还要保存梯度等内容，本节只估算推理。这里 1K 表示 1024 个词元，各请求等长，缓存格式见下一步。','为什么短请求也可能占很多显存？~调度器可以按最大长度预留，也可能给缓存池提前分配空间。工具显示的已分配容量和当前实际承载有效词元的容量可能不同。'),
+L('KV 容量计算','每多记一个词元，要存多少字节？','每层都要为这个位置留一份 K 和一份 V。每份包含若干个 KV 头，每个头又有一排数字。','从 8 个 KV 头切到 32 个，再改变上下文长度。',[R('保留词元',1024,32768,4096,1024),C('KV 头数','1|8|32',1),C('每个数占用','1 字节|2 字节',1)],(n,i,j)=>{
+ const g=[1,8,32][i],b=j+1,one=kvBytes(1,g,32,128,b);
+ return [chain(['1 个位置','32 层','K 和 V 各一份',g+' 头 × 128 维',b+' 字节/数'],3)+bars(['1 个头','当前方案','32 个头'],[1,g,32].map(x=>kvBytes(n,x,32,128,b)/MiB),'MiB',0,[1,0,3]),[['每词元',one/1024,'KiB'],['单条合计',F(one*n/GiB,4),'GiB']],'每多一个位置，增加 '+one/1024+' KiB。长度翻倍时，标准完整缓存也翻倍。','2 × 32 层 × '+g+' 个 KV 头 × 128 维 × '+b+' 字节 × '+n+' 个位置 = '+one*n/MiB+' MiB。']
+},'这是全层都使用同一结构、键和值维度相同的常见估算式。用的是 KV 头数。GQA 里填查询头数会高估。~KiB、MiB、GiB 之间每级相差 1024 倍。','计算多张卡的用量该怎么分？~上面是整份逻辑数据。按头或按层切分时，单卡只留一部分。复制、对齐、块尾空余和额外参数又可能让它变大。滑动窗口与压缩注意力要另算。'),
+L('芯片与存储层次','为什么数据离计算单元越近越好？','模型权重常驻高带宽显存。做一次运算，要把本次用到的一小块数据搬到芯片上。','沿数据路径逐站查看。',[C('观察部件','显存|共享内存|寄存器|计算单元')],i=>{
+ const a=[['显存 HBM','许多加速卡用 HBM 存权重与 KV。容量相对较大，多个计算单元共享带宽。'],['片上共享内存','同一线程块的线程可合作载入数据，局部复用，减少反复从显存读取。'],['寄存器','每个线程就近保存操作数和部分计算结果，空间有限。'],['计算单元','执行乘加等指令。部分矩阵运算能交给专门的 Tensor Core。']];
+ return [stepview(a,i)+blocks(['数据块 A','数据块 B','累加结果'],j=>j===2?'blue':'active',j=>j===2?'写回':'可复用'),[],['从显存读同一份权重 8 次，往往比读入后用 8 次搬得更多。','一个分块可以被不同线程使用多次。','寄存器需求过多会限制同时运行的线程数量。','只有数据跟得上，更多计算单元才有机会发挥作用。'][i],'这是一种分块矩阵乘法的简图。实际路径还可能经过 L1、L2 缓存，某些步骤可以跳过或重叠。']
+},'GPU 由许多能并行工作的处理单元组成。程序把工作拆成线程和线程块，交给多个流式多处理器（SM）运行。一个函数在 GPU 上执行的计算任务常称为内核（Kernel）。','什么是矩阵乘加？~把 A 的一行和 B 的一列做点积，得到结果矩阵的一个元素。不同输出位置常可一起计算。一次乘加通常按一次乘法加一次加法，计为 2 FLOP。'),
+L('带宽与耗时','哪怕只读一遍，也要等多久？','容量决定能存多少，带宽决定每秒最多搬多少。假设一次解码迭代必须从显存读完给定数据量。','先提高带宽，再降低实际利用率。',[R('读取量',2,32,14,2,'GB'),R('峰值带宽',1,5,2,0.5,'TB/s'),R('有效比例',20,100,70,5,'%')],(d,b,f)=>{
+ const t=d/b,a=t*100/f;
+ return [bars(['理想下界','按有效带宽'],[t,a],'ms',0,[1,0]),[['有效带宽',F(b*f/100),'TB/s'],['搬运时间',F(a),'ms']],'只要这一遍读取不可省，就至少要花 '+F(t)+' ms。实际还可能有额外读写和同步。','十进制单位下，'+d+' GB ÷ '+F(b*f/100)+' TB/s = '+F(a)+' ms。']
+},'带宽单位的斜线表示每秒。1 TB/s 等于 1000 GB/s。把同样的权重给同一批中的更多请求使用，有机会降低每个词元分摊的读取量。','显存带宽能直接用作两台机器间的传输带宽吗？~不能。显存接口和网络接口位于不同路径。跨机传输还经过互联、网卡和交换机，第 6 课会逐段计算。'),
+L('计算与访存瓶颈','换一颗算力更高的 GPU 就有用吗？','一个任务需要做一定量的运算，还要搬一定量的数据。即使两件事可以充分重叠，也无法比更慢的一项更早完成。','固定数据量，增加运算量，找出限制从带宽转向算力的位置。',[R('运算量',100,4000,500,100,'GFLOP'),R('读写量',1,20,8,1,'GB'),R('峰值算力',100,500,200,50,'TFLOP/s')],(g,d,p)=>{
+ const c=g/p,m=d/2,lo=Math.max(c,m);
+ return [bars(['计算下界','搬运下界'],[c,m],'ms',0,[1,0]),[['算术强度',F(g/d),'FLOP/B'],['分界点',p/2,'FLOP/B'],['时间下界',F(lo),'ms']],c===m?'两项恰好一样长。':c>m?'计算下界更高。单独增加显存带宽无法压低这一项。':'数据搬运下界更高。单独增加峰值算力无法压低这一项。','显存带宽固定为 2 TB/s。下界取 max('+F(c)+', '+F(m)+') ms。实际常更慢。']
+},'这种估算叫*屋顶线模型（Roofline）*。算术强度表示平均每搬一个字节做多少次浮点运算。分界点是峰值算力除以峰值带宽。','为什么预填充和逐步解码常卡在不同地方？~长输入可以让同一批权重参与许多位置的计算。小批量解码每轮只多出少数新位置，却常需要读取大量权重和 KV。长上下文、批量和实现都会改变结论。'),
+L('批量与权重复用','多服务几个人，每条都更快吗？','假设每轮共读 14 GB 权重，每条请求另读一份 KV。每轮每条生成一个词元。','增大批量，对比每轮总用时和平均每个词元分摊的字节。',[R('同轮请求',1,32,4),C('单条 KV 读取','0.25 GB|1 GB|4 GB',1)],(n,i)=>{
+ const d=[0.25,1,4][i],t=(14+n*d)/2;
+ return [division(['共享权重','各自 KV'],[14,n*d],'GB'),[['每轮读取',F(t),'ms'],['每词元分摊',F(14/n+d),'GB'],['带宽上限',F(1000*n/t,1),'词元/秒']],'把更多请求放进同一轮，权重的分摊成本会下降。但每条请求还要读自己的 KV，单轮等待可能变长。','仅按 2 TB/s 有效带宽、每轮权重读一次估算。总输出速率上限 = 每轮请求数 ÷ 每轮读取秒数。']
+},'整个系统每秒完成多少工作，与一个人的一次等待是两个指标。增加批量还要考虑计算、排队、显存占用和延迟目标。','下一课如何接上？~已经结束的请求会腾出位置。能否立刻让下一条请求进来，取决于调度器的批处理方式，以及显存是否能为它安排空间。')
+]};
+tests[3]=[
+Q('70 亿参数，每个参数 2 字节，纯权重约多大？','14 GB|7 GB|14 GiB 恰好',0,'用十进制 GB 计算，70 亿乘 2 是 140 亿字节。',1),
+Q('同一份模型中，再加一条独立请求通常直接增加什么？','另一整套共享权重|设备峰值带宽|这条请求自己的 KV',2,'不同历史通常需要各自的缓存，部分相同前缀可以另行共享。',2),
+Q('计算 GQA 的 KV 缓存要用哪种头数？','查询头数|KV 头数|设备数',1,'每个位置保存的是实际 K 和 V 的头。',3),
+Q('以 2 TB/s 读 10 GB 最少用多久？','5 ms|20 ms|5 秒',0,'10 ÷ 2000 秒就是 5 毫秒。',5),
+Q('计算至少 3 ms，搬运至少 7 ms，理想完全重叠的下界是多少？','3 ms|10 ms|7 ms',2,'较慢的一项必须完成，所以取最大值。',6)];
+
+// 04 · Iteration-level scheduling and paged storage
+function schedule(jobs,depth,dynamic){
+ const left=jobs.slice(), lanes=seq(depth).map(()=>-1),finished=[],trace=[];let cursor=0;
+ while(finished.filter(Boolean).length<jobs.length){
+  if(dynamic||lanes.every(x=>x<0))for(let j=0;j<depth&&cursor<jobs.length;j++)if(lanes[j]===-1)lanes[j]=cursor++;
+  trace.push(lanes.slice());
+  lanes.forEach((x,i)=>{if(x>=0&&--left[x]===0){finished[x]=trace.length;lanes[i]=-1}});
+ }
+ return {finished,trace};
+}
+books[4]={title:'批处理与缓存管理',intro:'把长短请求排进 GPU，观察空位、分页和前缀复用。',key:'Batching · PagedAttention',labs:[
+L('等待凑批','什么时候该发车？','四个请求依次在 0、2、5、9 毫秒到达。一次最多处理四条，先看看第一批什么时候开始。','调整最长等待和目标批量，比较第一条的等待与拼进来的请求数。',[R('最多等多久',0,10,5,1,'ms'),R('目标批量',1,4,4)],(w,n)=>{
+ const t=[0,2,5,9],start=Math.min(t[n-1],w),count=t.filter(x=>x<=start).length;
+ return [blocks(['A','B','C','D'],i=>i<count?'active':'waiting',i=>t[i]+' ms 到达'),[['第一批',count,'条'],['开始时刻',start,'ms'],['A 等待',start,'ms']],count===n?'已经凑够目标批量，提前或按时出发。':'等待上限到了。先计算已经就绪的请求，后到的进入下一批。','发车时刻取凑够人数和等待上限中较早的一个。恰在这个时刻到达的也计入。']
+},'把不同请求放进一轮计算叫*批处理*。共享权重和并行运算可能提高总吞吐，但为了凑批而等待会增加首词元延迟。','并发和批量一样吗？~并发描述同时在系统里的请求。有人排队，有人在传输，只有被调度进这一轮计算的才属于本轮批量。'),
+L('连续批处理','一个人先答完，空位给谁？','A、B、C、D 同时到达，依次需要若干轮才能结束。每一轮每人生成一个词元。','换成连续批处理，看看 C 第几轮进入。灰色格表示空位。',[C('调度规则','整批结束再换|每轮补空位'),R('A 的轮数',2,5,4),C('计算位置','2 个|3 个')],(p,a,k)=>{
+ const len=[a,1,2,2],d=k+2,{finished,trace}=schedule(len,d,p);
+ return [table(['轮次',...seq(d).map(x=>'位置 '+(x+1))],trace.map((r,i)=>[i+1,...r.map(x=>x<0?'空':'ABCD'[x])]),(i,j,x)=>x==='空'?'miss':x==='C'?'focus':x==='A'?'a':'b')+tail('分别需 '+len.join('、')+' 轮。C 用深色表示。'),[['总轮数',trace.length,'轮'],['平均完成',mean(finished),'轮'],['位置利用率',pct(total(len)/(trace.length*d)),'']],'A 到 D 分别在第 '+dotted(finished)+' 轮末完成。'+(p?'每轮末可以接纳新请求。':'一个批次里的长请求完成之前，空位保留。'),'位置利用率 = 实际工作格数 ÷ 所有格数。示例假设每轮等时、已完成预填充。']
+},'连续批处理也叫迭代级调度。真实引擎要在每轮决定哪些请求可以继续、哪些能进来、剩余的计算与缓存预算够不够。','空位利用率等于 GPU 利用率吗？~这里仅统计占了多少请求位置。实际 GPU 还受矩阵形状、读写、通信以及内核效率影响。'),
+L('分块预填充','怎样缩短一次很长的停顿？','一条回答正在逐步生成，新输入共有 16 个位置。让一个预填充块和一次解码交替执行。','减小每块长度，看老用户的单次等待和新输入的完成时刻。',[C('每块词元数','16|8|4|2'),R('每块调度开销',0,4,1,1,'ms')],(i,c)=>{
+ const size=16/2**i,n=16/size,p=2*size+c,d=4,t=n*(p+d);
+ return [cap('交替执行 · 从左向右')+band('顺序',seq(n).flatMap(()=>[p,d]),t,t+' ms',seq(n).flatMap(()=>['c0','c1']))+legend('预填充与调度','老请求解码'),[['块数',n,'块'],['老用户间隔',p+d,'ms'],['预填充完成',t-d,'ms']],'每块输入处理 '+p+' ms，再解码 4 ms。最后一块预填充结束时，新输入已经处理完。','预填充完成时刻 = 块数 × 每块耗时 +（块数 − 1）× 4 ms。']
+},'*分块预填充*让长输入不必一次占用设备到底。块太小会增加调度轮次。真实系统还能把预填充和解码放在同一批，图里用串行切换讲解。','怎样选择块大小？~先给老用户设一个能接受的输出间隔，再看新输入的首词元目标和整体吞吐。不同硬件、请求长度和并发下需要重新测量。'),
+L('分页与空余','增长中的 KV 应该预留多少？','把缓存当成一排有编号的位置。连续预留一次占 32 格，分页则按需申请整数个块。','让长度从 8 变成 9，再改变块大小。',[R('已用位置',1,32,9),C('每块容量','2|4|8|16',2)],(n,i)=>{
+ const b=2**(i+1),m=Math.ceil(n/b),alloc=m*b;
+ return [cap('按需申请的块')+join(seq(m).map(j=>'<div class="row"><small>块 '+(j+1)+'</small>'+blocks(seq(b).map(k=>j*b+k<n?j*b+k+1:'空'),k=>j*b+k<n?'active':'waiting')+'</div>'))+bars(['整段预留','分页分配'],[32,alloc],'格',32,[1,0]),[['块数',m,'块'],['尾块空余',alloc-n,'格'],['少预留',32-alloc,'格']],'分配到的最后一块里有 '+(alloc-n)+' 格还没写。跨过边界就需要再申请一块。','块数 = 向上取整（已用位置 ÷ 块大小）。分配容量 = 块数 × 块大小。']
+},'分页把逻辑上连续的 KV 拆成固定大小的块，物理空间可以分散。块内剩余叫*内部碎片*。分页不保证彻底消除空间浪费。','块越小越好吗？~小块可能减少最后一块的空余，却需要管理更多块，增加查表和调度成本。实际数据布局还要匹配注意力内核。'),
+L('块表寻址','不连续的显存，怎样按顺序读？','每 4 个词元占一块。第 0、1、2 个逻辑块分别放进物理块 5、1、3。编号从 0 开始。','拖动位置，找出它在哪个物理块的第几个偏移。',[R('逻辑位置',0,11,6)],n=>{
+ const map=[5,1,3],l=Math.floor(n/4),p=map[l],off=n%4;
+ return [cap('逻辑顺序')+blocks(map.map((_,i)=>'逻辑 '+i),i=>i===l?'active':'',i=>'映射到 '+map[i])+cap('物理存放顺序')+blocks(seq(6).map(i=>'块 '+i),i=>i===p?'active':map.includes(i)?'blue':'waiting',i=>map.includes(i)?'逻辑 '+map.indexOf(i):'空闲')+chain(['位置 '+n,'逻辑块 '+l,'物理块 '+p,'偏移 '+off],2),[],'先查块表，再在块内移动。第 '+n+' 号位置落在物理块 *'+p+'*，块内偏移 *'+off+'*。','逻辑块 = 位置整除 4。块内偏移 = 位置除以 4 的余数。']
+},'*PagedAttention* 让注意力计算按块表找到分散的 KV。逻辑顺序不变，请求增长时可以使用另一个空闲块。','和操作系统的分页一样吗？~都借用了地址映射的想法。这里管理的是推理引擎中的 KV 块，由引擎和注意力内核配合，不要求一次查询对应一次磁盘读写。'),
+L('前缀复用','两份文档开头相同，能省多少？','两条请求各有 16 个输入词元。模型和其他条件相同，只允许复用之前留存的完整前缀块。','把共同开头从 7 增到 8，比较命中的块数。',[R('相同开头',0,15,7),C('每块长度','2|4|8',1)],(n,i)=>{
+ const b=2**(i+1),h=Math.floor(n/b)*b;
+ return [blocks(seq(16).map(x=>x+1),j=>j<h?'active':j<n?'gold':'waiting')+tail('深绿为可复用，浅橙为相同但不满一块，灰色为后续输入。')+division(['可复用','仍需计算'],[h,16-h],'个'),[['完整命中',h/b,'块'],['新算位置',16-h,'个']],'相同的连续开头有 '+n+' 个词元。按 '+b+' 个一块，可直接复用 '+h+' 个位置。','可复用位置 = 向下取整（相同开头 ÷ 块长）× 块长。']
+},'在不同请求间重用共同开头叫*前缀缓存*。还要检查模型、词元、位置、适配器、隔离范围等是否匹配。复用主要省去部分预填充，不能跳过所有后续解码。','相同的一句话出现在文档中间，可以直接复用吗？~早先上下文变了，这句话各位置的隐藏表示也可能变。常规前缀缓存要求前面的上下文连续一致。共享块还可能涉及引用计数和写时复制。'),
+L('预算与抢占','明明有计算空位，为什么还得等？','A、B、C 已经占用 4、3、2 个缓存块。新来的 D 需要 4 块。把可用块数视作硬预算。','比较等待与暂停 C 两种办法，检查空闲块够不够。',[R('缓存池容量',9,16,11,1,'块'),C('不足时','让 D 等待|尝试暂停 C')],(n,i)=>{
+ const pre=i&&n<13&&n>=11,used=pre?7:9,ok=n-used>=4,a=used+(ok?4:0);
+ return [blocks(seq(n).map(k=>k<4?'A':k<7?'B':k<used?'C':k<a?'D':'空'),(k,s)=>s==='D'?'active':s==='空'?'waiting':s==='C'?'gold':'blue'),[['空余',n-a,'块'],['D',ok?'进入':'等待',''],['C',pre?'暂停':'保留','']],pre?'释放 C 的两块刚好足够。以后恢复 C，可能需要搬回或重算缓存。':ok?'预算本来就足够，无需暂停 C。':n<11?'即便释放 C 也放不下 D，本例选择保留 C。':'不释放其他请求的缓存，D 先等。','只看当前这一步。真实请求继续生成时，缓存还会增长。']
+},'暂停正在执行的请求以让资源给其他请求叫*抢占*。缓存可以换出到别处，也可以丢弃后重算。两者都可能延长等待。','为什么还需要公平性？~总把短请求排在前面，长请求可能等很久。可以结合等待时长提高其优先级，再检查尾延迟和吞吐。')
+]};
+tests[4]=[
+Q('等待凑批可能直接增加什么？','每个参数的位数|模型层数|第一条请求的排队时间',2,'为了等待其他请求，已到达的请求可能延后开始。',1),
+Q('短请求刚结束，连续批处理可以怎样做？','下一轮补入新请求|一定要等最长的结束|重新训练模型',0,'资源足够时，每一轮都可以调整成员。',2),
+Q('9 个位置，每块装 4 个，至少需要几块？','2|3|4',1,'两块只能装 8 个，第 9 个需要第三块。',4),
+Q('位置 6，块长 4，块表 [5,1,3]，物理块号是多少？','5|3|1',2,'从 0 开始，6 整除 4 得 1，表中下标 1 的值为 1。',5),
+Q('前 7 个词元共同，每块 4 个，只复用完整块，可复用多少？','4|7|8',0,'只有一个完整的公共前缀块。',6)];
+
+// 05 · Disaggregated serving
+books[5]={title:'深入理解 PD 分离',intro:'从一次停顿追到 KV 交接，用同一组设备比较部署方案。',key:'Prefill · Decode · P2D',labs:[
+L('干扰从哪来','你的回答为什么突然停了？','你的下一次解码需要 10 ms。新来的长输入默认要 80 ms 预填充。只观察从上一个词元到下一个词元这段时间。','试试整段执行、切块和分开执行。',[C('策略','整段优先|分 4 块|PD 分离'),R('长输入耗时',20,160,80,20,'ms')],(i,t)=>{
+ const wait=[t,t/4,0][i],end=wait+10;
+ return [legend('新输入','你的解码')+band('原设备',[wait,10],t+10,end+' ms')+(i===2?band('另一组',[t],t+10,t+' ms'):'')+tail('同一横轴，范围 0 到 '+(t+10)+' ms。只画出与首次停顿相关的工作。'),[['本次间隔',end,'ms'],['其中等待',wait,'ms']],['整段预填充占住设备。','一小块结束就能轮到解码，余下三块还需要处理。','假定有另一组空闲设备，旧请求可继续。新请求后面仍要交接。'][i],'本次间隔 = 前面排着的计算 + 10 ms。']
+},'预填充处理已知输入，常有较大的并行计算量。解码要轮流处理新位置，等候长输入会放大某一次输出间隔。PD 分离可以让两类工作各自排队、各自组批。','是不是多用一组 GPU 就证明分离更快？~这里只隔离干扰。公平比较要固定设备数量、硬件、负载和服务质量要求。分离后两边常要各存一份完整模型，某一边空闲时资源也可能难以借给另一边。'),
+L('一次交接','P 做完以后，D 拿到了什么？','预填充端和解码端都运行模型。它们完成的是同一请求在不同时间的工作。','点选交接环节，注意第一个词元和下一轮输入的关系。',[C('请求进度','路由|预填充|交接|解码')],i=>{
+ const a=[['路由','入口选择 P 和 D 的实例，检查容量并协调缓存位置。'],['P 计算','P 跑过模型层，得到输入的各层 KV，并在本例中选出首词元“带”。'],['传 KV','把所需缓存及首词元、位置和请求标识交给 D。本例中收到完整数据后才继续。'],['D 续写','D 读取历史 KV，把“带”作为新输入，算出“上”。后续通常在 D 追加缓存。']];
+ return [stepview(a,i)+table(['位置','输入 KV','首词元','下一步'],[['P',...([['未算','待定','处理'],['就绪','带','交接'],['发送','带','确认'],['可回收','已交接','新请求']][i])],['D',...([['预留','等待','接收'],['等待','等待','接收'],['接收','带','核对'],['就绪','带','算出上']][i])]],r=>r===(i>=2?1:0)?'a':''),[],'交接时必须让新位置、模型和对应的缓存匹配。通常无须为每条请求重传整套模型权重。','第一个词元何时发给用户取决于服务实现。第 5 步专门比较两种返回方式。']
+},'从预填充端到解码端的传输叫 P2D。数据可以通过同机互联或跨机网络移动。缓存是这条请求的中间结果，权重则可以长期留在两端。','为什么不直接把问题文本发给 D？~文本通常小得多，但 D 要重新计算输入才能得到相同的历史状态。如果接收端已有可复用前缀，可以只搬缺失的部分。'),
+L('传输开销','半个 GiB 的缓存要搬多久？','沿用第 3 课的 32 层、8 个 KV 头、每头 128 维、每数 2 字节。每个词元对应 128 KiB。','改变输入长度、可复用比例和网络速率。',[R('输入长度',1024,16384,4096,1024,'词元'),C('链路速率','100 Gb/s|200 Gb/s|400 Gb/s'),R('D 已有比例',0,100,0,25,'%')],(n,i,h)=>{
+ const bytes=kvBytes(n),need=bytes*(1-h/100),rate=100*2**i,gb=rate/8*.8,t=need/1e6/gb;
+ return [bars(['完整 KV','本次需传'],[bytes/MiB,need/MiB],'MiB',bytes/MiB,[1,0]),[['有效速率',gb,'GB/s'],['传输时间',F(t),'ms']],'按标称速率的 80% 估算。'+(h===100?'数据都已命中，仍可能需要元数据和同步。':'先把位换成字节，再把二进制容量换成十进制字节。'),'有效 GB/s = '+rate+' ÷ 8 × 0.8。传输毫秒 = '+F(need/1e6,4)+' MB ÷ '+gb+' GB/s。']
+},'假设命中的缓存连续且可直接复用，忽略固定开销、其他请求抢带宽和数据重排。带宽翻倍时，只有随数据量变化的部分有机会减半。','能否靠压缩继续减少传输？~如果格式允许，减少每个数占的位数能减少字节数。要同时评估压缩、还原、精度变化和两边实现的兼容性。'),
+L('重叠计算与传输','一边算，一边发，能省多少？','把计算和传输各分成 n 份。算好第一份就开始发，同时计算下一份。发送通道每次只能发一份。','分别让计算、传输成为较慢的一步，观察最后还剩多少等待。',[C('分片数','1|2|4|8',2),R('总计算',20,120,80,10,'ms'),R('总传输',20,120,40,10,'ms')],(i,c,t)=>{
+ const n=2**i,x=c/n,y=t/n,to=x+y+(n-1)*Math.max(x,y),scale=c+t;
+ const send=[],colors=[];let prev=0;
+ for(let j=0;j<n;j++){const start=Math.max(prev,(j+1)*x);send.push(start-prev,y);colors.push('blank',j%2?'c1':'c0');prev=start+y}
+ return [band('依次做',[c,t],scale,scale+' ms',['c3','c2'])+band('计算',seq(n).map(()=>x),scale,c+' ms',seq(n).map(j=>j%2?'c1':'c0'))+band('发送',send,scale,F(to)+' ms',colors)+tail('下两行共用起点。相邻分片用深绿和蓝色区分，浅灰为空闲。'),[['节省',F(scale-to),'ms'],['计算后等',F(to-c),'ms']],'第一份要先算后发，之后每推进一份，受较慢的一段限制。','每份计算 '+x+' ms，发送 '+y+' ms。总时间 = '+x+' + '+y+' + '+(n-1)+' × max('+x+', '+y+') = '+to+' ms。']
+},'这叫流水线重叠。只有相互独立的工作才有机会并行。每一份仍要等自己的计算完成，最后一份也必须发完。','分得越细越好吗？~实际每份都有提交、通知和同步成本，计算和发送还可能争用显存带宽。这里不计这些成本，不能用结果选择生产分片大小。'),
+L('首词元与第二个词元','交接慢，会在哪儿表现出来？','假设 60 ms 时 P 已算出第一个词元。之后传 KV，再用 20 ms 算出第二个词元。忽略其他开销。','切换首词元发给用户的时刻。',[C('首词元返回','P 算完立即发|交接结束再发'),R('交接等待',0,120,40,10,'ms')],(i,t)=>{
+ const f=60+i*t,e=80+t;
+ return [band('首词元',[f],e,f+' ms')+band('第二个',[f,e-f],e,e+' ms')+legend('等待首词元','再等下一词元'),[['TTFT',f,'ms'],['第一次间隔',e-f,'ms']],i?'用户先等得久一点，看到首词元后只需再等 20 ms。':'第一段出现得早，但传输开销会落在第一个间隔里。','第二个词元到达时刻始终为 60 + '+t+' + 20 = '+e+' ms。']
+},'计时口径决定你看到的曲线。真实系统还会合并输出块，或让 KV 传输早于首词元生成。分析时要同时记录服务器内部和客户端收到消息的时间。','只优化 TTFT 有什么风险？~早发一个词元可以让 TTFT 变小，却可能留下很长的第二次等待。还应看首个间隔、后续间隔分布和完整响应时间。'),
+L('设备怎么分','八张卡应该留几张给 P？','假设每张卡都能独立承载模型，八张卡分给两个阶段。每条请求都要通过 P 和 D 两道工序。','切换文档摘要和长文生成，调整 P 卡数，找出最大可持续速率。',[C('负载','文档摘要|长文生成|输入输出均衡'),R('P 卡数',1,7,4),R('网络容量',5,60,50,5,'请求/秒')],(i,p,b)=>{
+ const x=[4,12,6][i],y=[12,4,6][i],arr=[p*x,(8-p)*y,b],m=Math.min(...arr),best=Math.max(...seq(7).map(j=>Math.min((j+1)*x,(7-j)*y,b)));
+ return [blocks(seq(8).map(j=>j<p?'P':'D'),j=>j<p?'active':'blue')+bars(['P 处理','D 处理','网络交接'],arr,'条/秒',0,[0,1,2]),[['整机上限',m,'条/秒'],['当前最优上限',best,'条/秒']],'受 '+['P','D','网络'].filter((_,j)=>arr[j]===m).join('、')+' 限制。'+(best===m?'当前分配已达此模型下的最大值，可能有多组解。':'试着给算得慢的阶段多分一张卡。'),'每张 P 每秒 '+x+' 条，每张 D 每秒 '+y+' 条。系统上限取三个容量的最小值。']
+},'这里把网络按固定平均请求大小换算成每秒能交接多少条。这个估算忽略排队、波动和批处理的非线性。生产系统往往按一组 GPU 为一个实例。','如何判断哪边需要扩容？~分别观察 P 队列、D 活跃请求、可用缓存和链路等待。如果网络已经最慢，再给两端加卡也不会抬高这个上限。'),
+L('部署决策','少排队的收益能抵消交接吗？','同一工作量下，先测共置和分离的排队，再加上没被计算遮住的交接时间。以下只比较一条示例请求。','把交接拖到刚好抵消排队收益的位置。',[R('共置排队',0,140,80,10,'ms'),R('分离排队',0,140,20,10,'ms'),R('额外交接',0,140,30,10,'ms')],(a,b,t)=>{
+ const co=100+a,sp=100+b+t,delta=co-sp,m=Math.max(co,sp);
+ return [legend('共同计算','排队','额外交接')+band('共置',[100,a],m,co+' ms')+band('分离',[100,b,t],m,sp+' ms'),[],delta===0?'两种方案在这个例子里用时相同。':(delta>0?'分离':'共置')+'少等 '+Math.abs(delta)+' ms。'+(a<b?'分离后排队已经更长。':'本次能抵消的额外交接最多是 '+(a-b)+' ms。'),'分离节省 = 共置排队 − 分离排队 − 额外交接。固定计算均为 100 ms。']
+},'部署比较要统一设备预算、模型精度、到达记录和输出长度。还要看同时满足首词元与后续输出目标的请求数，以及每张卡的成本。','为什么研究里有时会出现不同结论？~总输出吞吐、单条延迟、达标请求速率衡量不同方面。隔离干扰可能改善达标率，同时增加传输量。第 8 课用一组请求比较这些指标。')
+]};
+tests[5]=[
+Q('PD 分离主要把哪两项工作分开？','模型的前后两半|训练和推理|处理输入和逐步续写',2,'两端按推理阶段分工，通常各自执行完整模型。',1),
+Q('D 没有任何前缀时，接着生成通常需要什么？','只要请求编号|所需历史 KV 和接续信息|重新发送全部权重',1,'D 要知道前面的上下文状态、接续词元和位置等。',2),
+Q('有效速率 10 GB/s，发送 500 MB 的数据部分需多久？','50 ms|5 ms|500 ms',0,'500 MB 是 0.5 GB，除以 10 得 0.05 秒。',3),
+Q('两份各计算 10 ms、发送 5 ms，能理想重叠。全部结束要多久？','15 ms|20 ms|25 ms',2,'第一份 10 到 15 ms 发送，第二份 20 到 25 ms 发送。',4),
+Q('P、D、网络容量分别为 30、20、12 条每秒，上限是多少？','62|12|20',1,'每条都要经过三者，所以取最小值。',6)];
+
+// 06 · Networks and collectives
+books[6]={title:'设备间通信',intro:'跟随一份 KV，从一张卡的显存走到另一台服务器。',key:'NVLink · RDMA · RoCE',labs:[
+L('找到数据路径','两张卡之间，数据走哪条路？','先定位发送和接收设备。节点通常指一台服务器，里面可以放多张 GPU 和网卡。设备的接线方式称为拓扑。','选择一种连接方式，找出中间多经过了哪些部件。',[C('传输场景','同机直连|同机 PCIe|跨机直达|跨机中转')],i=>{
+ const paths=[['GPU A','NVLink','GPU B'],['GPU A','PCIe 交换芯片','GPU B'],['GPU A','网卡 A','交换机','网卡 B','GPU B'],['GPU A','主机内存 A','网卡 A','交换机','网卡 B','主机内存 B','GPU B']];
+ return [chain(paths[i],1),[],['如果硬件支持，GPU 可以通过 NVLink 互联，也可经过 NVSwitch。','同一个 PCIe 结构中的设备，有时可以直接做对等传输。','示例假设两端支持 GPUDirect RDMA，网卡能通过设备互联访问显存。','普通中转示例多了两次在显存与主机内存之间的搬运。'][i],'路径图只保留关键部件。跨机的 GPU 和本机网卡之间通常还会经过 PCIe 等互联。']
+},'*PCIe* 是连接处理器与各类设备的通用互联。*NVLink* 是高速互联技术。*网卡 NIC* 负责把数据送入或接出网络。物理连接和软件支持共同决定能走哪条路径。','多卡都在一台机器上，速度就一样吗？~有的卡共用一个上行接口，有的卡跨 CPU 插槽，有的通过独立互联连接。测量时需要记录源卡、目标卡、网卡和路径。'),
+L('带宽与延迟','发很多小块和一大块差多少？','链路每秒能传多少是带宽。每次提交、传播和接收还可能带来固定延迟。这里假设所有块严格串行。','固定总量，把一笔拆成多笔。再改变每笔固定时间。',[C('总数据量','1 MB|100 MB|1 GB',1),C('分成几笔','1|10|100|1000',1),R('每笔固定开销',1,50,10,1,'μs')],(i,j,u)=>{
+ const mb=[1,100,1000][i],n=10**j,wire=mb/12.5,over=n*u/1000,t=wire+over;
+ return [division(['线上搬运','串行开销'],[wire,over],'ms'),[['合计',F(t,3),'ms'],['有效吞吐',F(mb/t,3),'GB/s']],'标称 100 Gb/s 等于 12.5 GB/s。固定开销占 '+pct(over/t)+'。即使带宽很高，小消息也会受固定延迟影响。','时间 = '+mb+' MB ÷ 12.5 GB/s + '+n+' × '+u+' μs。1000 μs = 1 ms。']
+},'这里用十进制 MB 和 GB，忽略协议头。软件的一笔传输和网络上的一个包常常大小不同。一笔很大的传输会拆成许多包。','并行提交能消除固定开销吗？~可以让一笔的等待和另一笔的数据移动重叠，但链路和队列仍有容量限制。不要把这里只适用于串行的公式直接用在异步系统。'),
+L('在途数据与窗口','发完才等回音，链路会闲多久？','如果一批数据发出后还要等待确认，发送端可以先发其他数据。已发出但还没确认的总量叫在途数据。','提高在途上限，直到不再受窗口限制。',[C('线路','100 Gb/s|200 Gb/s|400 Gb/s'),R('往返时间 RTT',10,200,80,10,'μs'),R('在途上限',0.25,10,0.5,0.25,'MB')],(i,r,w)=>{
+ const b=100*2**i,bdp=b*r/8000,rate=Math.min(b,w*8000/r);
+ return [bars(['带宽时延积','在途上限'],[bdp,w],'MB',0,[1,0]),[['速率上界',F(rate),'Gb/s'],['利用率上限',pct(rate/b),'']],w<bdp?'窗口小，必须先等确认，理论上也无法占满线路。':'窗口已覆盖一个往返所需的数据量。继续加大不会提高这个理想上限。','带宽时延积 BDP = 线路字节速率 × RTT。这里是 '+b+' × '+r+' ÷ 8000 = '+F(bdp,4)+' MB。']
+},'往返时延 RTT 包含一趟去和一趟回。理想稳定流的速率上界取物理带宽和“发送窗口 ÷ RTT”中较小的一项。这里把窗口当字节预算。','这个窗口等于网卡队列深度吗？~不直接相等。队列深度常以请求条数计量，大小不同的请求占用的在途字节数也不同。拥塞和接收方处理同样可能降低有效速率。'),
+L('RDMA 怎样工作','CPU 交代完工作，谁搬数据？','RDMA 是远程直接内存访问。应用提前准备允许访问的缓冲区与通信资源，网卡执行数据搬运。','沿一次写入或读取操作逐步查看。',[C('操作','远程写入|远程读取'),C('阶段','准备|提交|传输|完成')],(i,p)=>{
+ const seqs=[['准备','双方准备受许可的内存区域与队列。应用交换本次传输所需的信息。'],['提交','发起端把工作请求放入发送队列，说明要搬什么、搬到哪里。'],['传输',i?'发起端网卡请求读取，远端数据返回本地缓冲区。':'发起端网卡把本地数据写入指定的远端缓冲区。'],['完成','有完成通知的操作会产生完成记录。应用检查状态，再按协议协调下一步。']];
+ return [stepview(seqs,p)+chain(i?['远端缓冲区','远端网卡','本地网卡','本地缓冲区']:['本地缓冲区','本地网卡','远端网卡','远端缓冲区'],p===2?2:-1),[],i?'读操作由本地发起，主要数据从远端回到本地。':'写操作由本地发起，主要数据向远端前进。','网卡可以承担数据路径中的工作。CPU 通常仍处理资源准备、控制和完成逻辑。']
+},'常见的通信资源包括内存区 MR、队列对 QP 和完成队列 CQ。QP 包含发送与接收队列。*单边读写*通常无需远端 CPU 为每次操作逐笔执行数据复制。','看到完成记录，代表对方已经开始解码吗？~不能这样推断。具体完成语义取决于操作和实现。应用消费、设备可见性、缓冲区复用和对端通知仍要由双方正确协调。'),
+L('网络与拥塞','多台机器一起发，数据堆在哪里？','一条输出链路每毫秒能发送 10 MB。上游几台机器同时把数据发来，超过出口能力的部分只能暂时排队。','增加同时发送的机器数，再调整持续时间。观察缓存何时装满。',[R('发送机器数',1,6,3),R('每台每毫秒发送',1,8,5,1,'MB'),R('持续时间',1,10,4,1,'ms')],(n,t,d)=>{
+ const excess=Math.max(0,n*t-10)*d,buffer=Math.min(excess,32),lost=excess-buffer;
+ return [chain([n+' 台发送端',n*t+' MB/ms 输入','交换机','10 MB/ms 出口'],2)+bars(['已排队','缓存上限'],[buffer,32],'MB',32,[2,3]),[['等待数据',buffer,'MB'],['超出容量',lost,'MB'],['排空需时',F(buffer/10),'ms']],lost?'示例不设流控，多出来的数据无法进入这块缓存。真实网络可能降速、暂停或丢包。':excess?'开始排队。即使一个包也没有丢，用户也可能感到变慢。':'输入没有超过出口能力。这个流体模型里不会积压。','初始队列为空。持续积压 = max(0, 总输入速率 − 出口速率) × 持续时间，缓存最多留 32 MB。']
+},'*InfiniBand* 是一种高性能互联体系。*RoCE* 在以太网上承载 RDMA，v2 使用 UDP/IP，可跨三层网络。多发一收的突发流量常叫 Incast。','ECN 和 PFC 有什么区别？~ECN 可以标记遇到拥塞的数据包，由端点机制反馈并调整发送速率。PFC 可以让相邻设备暂停某一优先级的流量。它也可能把排队影响向上游传播。两者都不会凭空增加出口带宽。'),
+L('集合通信','多张卡怎样拿到同一个结果？','四张 GPU 分别保存 1、2、3、4。需要拼接数据还是把数字相加，决定了该选哪种通信操作。','切换集合通信，比较四张卡最后各拿到什么。',[C('操作','广播|汇集到每张卡|求和到每张卡|求和到根卡')],i=>{
+ const names=['Broadcast','AllGather','AllReduce','Reduce'],out=[['1','1','1','1'],Array(4).fill('[1,2,3,4]'),Array(4).fill(10),[10,'—','—','—']][i];
+ return [table(['设备','起始值','操作后结果'],seq(4).map(k=>['卡 '+k,k+1,out[k]]),(k,j)=>j===1&&out[k]!=='—'?'focus':''),[],['根卡 0 将自己的值发给所有参与者。','把各卡数据按编号拼接，每张卡都拿一份。','先做加法归约，所有参与者都得到 10。','做同样的加法，但只要求根卡 0 拿到结果。'][i],'当前操作为 '+names[i]+'。横线表示不要求该卡提供有效输出。']
+},'*集合通信*描述一组设备协作完成的操作。NCCL 是常用实现库。参与者的逻辑编号称为 Rank。单独两端之间的发送与接收则称为点对点通信。','ReduceScatter 和 AllToAll 又做什么？~ReduceScatter 先按元素归约，再让每张卡保留结果的不同分片。AllToAll 让每张卡把不同部分发给不同同伴，常见于专家模型的词元分发。'),
+L('模型怎样分到多卡','为什么不同并行方式产生不同流量？','四张卡可以各自服务不同请求，也可以协作执行同一份计算。图里一次只展示一种策略。','切换分工方式，关注哪些信息必须跨设备。',[C('策略','数据并行|张量并行|流水线并行|专家并行')],i=>{
+ const a=[['DP','请求','完整副本','各自处理一组请求，推理时通常无需在每个模型层同步激活。'],['TP','列块','同一层','一次矩阵运算拆开做，层内常要汇集或归约结果。'],['PP','阶段','连续层','前一段输出的激活送到下一段。微批次不足时会有空等。'],['EP','专家','专家网络','路由把词元分给不同专家，再汇回结果。分配不均可能让少数卡很忙。']][i];
+ return [blocks(seq(4).map(j=>'GPU '+j),j=>j%2?'blue':'active',j=>a[1]+' '+(j+1))+chain(i===2?['层 1–4','层 5–8','层 9–12','层 13–16']:i===0?['分配请求','独立推理','各自回复']:i===1?['切分张量','并行计算','同步结果']:['选专家','分发词元','收回输出'],1),[],'*'+a[0]+'*　'+a[3],'每张卡负责不同的'+a[1]+'。图中假设模型和设备支持所示划分。']
+},'这些方式还可以组合。PD 分离决定在哪个资源池做输入处理和续写，池内部仍可使用 TP、PP 等并行策略。~选择部署方案要同时看显存容量、卡间带宽和请求负载。','为什么不能只看网卡的标称速率？~同一组通信可能穿过不同链路，共享某个出口，或必须先后发生。下一课将从单条流转到一组流共同等待的时间。')
+]};
+tests[6]=[
+Q('100 Gb/s 的理想十进制字节速率是多少？','100 GB/s|12.5 GB/s|800 GB/s',1,'8 比特等于 1 字节。',2),
+Q('100 Gb/s，RTT 为 80 微秒，带宽时延积约多少？','1 MB|80 MB|1 GB',0,'12.5 × 10⁹ 字节每秒乘以 0.00008 秒等于 100 万字节。',3),
+Q('谁主要负责 RDMA 数据路径上的搬运？','用户手动复制|显示器|支持 RDMA 的网卡',2,'应用与 CPU 仍可负责准备和协调。',4),
+Q('每毫秒输入 15 MB、输出 10 MB，4 毫秒积压多少？','5 MB|20 MB|60 MB',1,'每毫秒多 5 MB，乘以 4。',5),
+Q('四张卡都要相同的求和结果，哪种操作最直接？','AllReduce|AllGather|Broadcast',0,'AllReduce 做归约并让所有参与者拿到结果。',6)];
+
+// 07 · Single port and a two-by-two switch
+function onePort(size,mode){
+ const remain=size.slice(),finish=[0,0,0,0],order=[];
+ while(remain.some(n=>n>0)){
+  const ready=[0,1,2,3].filter(i=>remain[i]>0);
+  if(mode===1)ready.sort((x,y)=>remain[x]-remain[y]);
+  if(mode===2){const budget=[remain[0]+remain[1],remain[2]+remain[3]];ready.sort((x,y)=>budget[Math.floor(x/2)]-budget[Math.floor(y/2)])}
+  const j=mode===3?[2,3,0,1].find(k=>remain[k]):ready[0];
+  order.push(j);remain[j]--;finish[j]=order.length;
+ }
+ return {order,finish,cct:[Math.max(finish[0],finish[1]),Math.max(finish[2],finish[3])]};
+}
+books[7]={title:'Flow 与 Coflow 调度',intro:'同样的带宽，为什么换个发送顺序就能少等？',key:'FCT · CCT · Varys',labs:[
+L('谁在等谁','给最快的一条流提速，有用吗？','一个应用阶段需要 A、B、C 三份数据。它们从相互独立的路径同时出发，所有时间从 0 开始。','改变 C 的用时，再切换下游真正需要的数据。',[R('C 用时',5,50,30,5,'ms'),C('依赖','要 A、B、C|只要 A、B|只要 A')],(c,k)=>{
+ const a=[10,20,c],needed=a.slice(0,3-k),last=Math.max(...needed);
+ return [bars(['流 A','流 B','流 C'],a,'ms',50,a.map((x,i)=>i>=needed.length?3:x===last?2:0))+tail('橙色为最后到达的必需流，灰色流不在这个等待组内。'),[['所需流数',needed.length,'条'],['组完成时间',last,'ms'],['三条全完成',Math.max(...a),'ms']],'当前等待的是 '+['A','B','C'].filter((x,i)=>needed[i]===last).join('、')+'。只有影响这个等待条件的改变，才可能让下游更早开始。','CCT = 组内最后完成的时刻 − 组就绪时刻。此处组在 0 ms 就绪。']
+},'一条逻辑传输称为*流（Flow）*。服务于同一通信阶段的一组相关流称为*Coflow*，常译协同流或集合流。组的边界来自应用的依赖关系。','FCT 和 CCT 有什么区别？~FCT 衡量单条流从自身就绪到完成的时间。CCT 从整组就绪算起。如果流在不同时间才就绪，不能直接取各自 FCT 的最大值。'),
+L('不同的起点','只花 4 ms 的流，为什么最后才到？','两条流都属于 0 ms 就绪的组。A 立即开始并传 12 ms。B 的上游准备要花一段时间，真正传输只需 4 ms。','让 B 晚一点就绪，看看何时由它决定完成时间。',[R('B 的准备时间',0,20,10,1,'ms')],d=>{
+ const t=d+4,m=Math.max(12,t);
+ return [legend('A 传输','B 传输','上游准备')+band('A',[12],24,'12 ms')+band('B',[d,4],24,t+' ms',['c2','c1'])+tail('共用 0 至 24 ms 时间轴，浅灰表示没有工作。'),[['A 的 FCT',12,'ms'],['B 的 FCT',4,'ms'],['整组 CCT',m,'ms']],t>12?'B 传得快，但出发更晚。':t===12?'两条恰好同时完成。':'A 决定组完成时间。','本例以通信阶段被释放作为组起点，以各自数据就绪作为流起点。CCT = max(12, '+d+' + 4)。']
+},'开始计时前先约定事件。提交时间、首次上网时间、最后一字节到达和应用可用，是四个不同的时刻。这里假设流一就绪就能独立发送。','哪些系统需要特别小心这个区别？~按层传 KV 时，后面各层要等计算完成才有数据。流各自很短，整个交接仍可能很长。'),
+L('共享一个出口','十个块要过同一个端口，先给谁？','每毫秒发 1 块，A 需要两条流共 6 块，B 需要两条流共 4 块。两组同时就绪，发送端始终有数据。','切换发送顺序。把 A 的第一条流变短，保持 A 的总量不变。',[C('调度方式','先 A|最短流优先|最短组优先|先 B'),R('A1 块数',1,5,1)],(m,n)=>{
+ const s=[n,6-n,2,2],r=onePort(s,m),id=['A1','A2','B1','B2'];
+ return [cap('发送次序 · 每格 1 ms')+blocks(r.order.map(k=>id[k]),i=>r.order[i]<2?'active':'blue',i=>(i+1)+' ms')+table(['流',...id],[['块数',...s],['传完时刻',...r.finish]],(_,j)=>j<2?'a':'b'),[['A 完成',r.cct[0],'ms'],['B 完成',r.cct[1],'ms'],['平均 CCT',mean(r.cct),'ms']],'平均单流完成时间为 '+mean(r.finish)+' ms。端口一直忙，最后都在 10 ms 发完，但两组平均等待会改变。','按剩余块数比较，数量相同按 A1、A2、B1、B2 顺序打破平局。完成时刻按格子的右端计。']
+},'先完成很小的一条流，所属任务可能还要等另一条很大的流。按整个组的剩余量选，可以避免把带宽先分给短期内做不完的组。这里只比较单端口、同时就绪的例子。','为什么会和原有实验里的数字不同？~本课每块 1 ms。改成原实验的 8 微秒一块，A1 设为 1 时，最短流优先平均 7.5 格即 60 微秒，最短组优先平均 7 格即 56 微秒。'),
+L('并行端口配对','发得一样快，哪组能先开工？','两个发送端和两个接收端。每个端口同一时刻只能承担一份满速流。四条流各需 8 ms 满速传输。','先比较平分和配对，再改成接收端各自等齐。',[C('端口分配','四条平分|先发对角线'),C('完成条件','按 A、B 分组|按接收端分组')],(m,k)=>{
+ const f=m?[8,16,16,8]:[16,16,16,16],g=k?[[0,2],[1,3]]:[[0,3],[1,2]],ends=g.map(a=>Math.max(...a.map(i=>f[i])));
+ return [table(['源端','目标 D0','目标 D1'],[['S0','A1 · '+f[0]+' ms','B1 · '+f[1]+' ms'],['S1','B2 · '+f[2]+' ms','A2 · '+f[3]+' ms']],(i,j)=>(k?j===0:i===j)?'focus':'b')+tail('同色单元属于同一个等待组。数字是传完的时刻。')+bars(k?['D0','D1']:['A','B'],ends,'ms',16,[0,1]),[['平均等待',mean(ends),'ms'],['全体结束',16,'ms']],k?'每列都需要一个早到和一个晚到的块，改顺序无法缩短这两个接收端的等待。':m?'对角线两条流同时占用不同端口，A 在第 8 ms 就能开工。':'每条流分到一半速率，两个组都要等到第 16 ms。','平分时每个端口服务两条半速流。配对时每个端口只服务一条全速流。']
+},'配对时选出的发送端和接收端都不能重复，这叫匹配。只看总带宽，会漏掉“哪些数据必须一起到”的约束。','如果对角线共享一条内部链路呢？~会多出一项容量限制。这张图假设交换网络内部不阻塞，只限制入口和出口。'),
+L('瓶颈端口','看总字节数能猜出最早完成时间吗？','两发两收，每个端口每秒最多处理 10 MB。固定总量 20 MB，只改目的端分布。','把数据从 D1 移到 D0，观察最忙端口。',[R('每个发送端给 D0',0,10,8,1,'MB')],x=>{
+ const v=[10,10,2*x,20-2*x],m=Math.max(...v);
+ return [table(['MB','D0','D1','行合计'],[['S0',x,10-x,10],['S1',x,10-x,10],['列合计',2*x,20-2*x,20]],(i,j)=>i===2||j===2?'a':'')+bars(['S0 发','S1 发','D0 收','D1 收'],v,'MB',20,v.map(n=>n===m?2:0)),[['总量',20,'MB'],['最早完成下界',m/10,'秒']],'最忙端口需要处理 '+m+' MB。只要它还没做完，整组就无法结束。','下界 = 所有端口中最大的（该端口总量 ÷ 该端口速率）。分母不同要逐端口计算。']
+},'最忙的入口或出口给出一个不可突破的时间下界。Varys 等研究据此估计瓶颈并安排组的优先级。最大的一条流与最忙端口可能不同。','Varys 怎样利用这条线索？~SEBF 优先考虑估算瓶颈时间短的组。MADD 尝试让组内流按共同目标时刻完成，让不急的流少占带宽。这里只演示下界，没有完整实现论文调度器。'),
+L('截止时间与公平','最短组优先一定合适吗？','端口每毫秒传一块。大组 A 有 6 块，小组 B 有 2 块。两者同时就绪，各有承诺时间。','切换平均等待优先和较早截止优先，再改 A 的截止时间。',[C('优先级','最短组|最早截止'),R('A 截止',5,10,6,1,'ms'),R('B 截止',3,12,9,1,'ms')],(p,a,b)=>{
+ const first=p&&a<=b,ends=first?[6,8]:[8,2],dead=[a,b],ok=ends.map((v,i)=>v<=dead[i]);
+ return [blocks(seq(8).map(i=>(first?i<6:i>=2)?'A':'B'),(i,v)=>v==='A'?'active':'blue',i=>(i+1)+' ms')+table(['组','完成','截止','结果'],['A','B'].map((x,i)=>[x,ends[i],dead[i],ok[i]?'按时':'超时']),(i,j)=>j===2?(ok[i]?'a':'alert'):''),[['按时组数',ok.filter(Boolean).length,'/ 2'],['平均 CCT',mean(ends),'ms']],first?'先满足 A 的紧迫性，B 会多等。':'先发完短组能降低这个例子的平均等待，但 A 可能错过期限。','每次发送完整一组，最早截止策略平局时先 A。按时定义为完成时刻不晚于截止时刻。']
+},'最小平均等待、最少违约、避免饥饿是不同目标。连续到达的小任务可能一直把长任务往后推。可以考虑等待年龄、带宽保底和抢占成本。','不知道流多大怎么办？~真实系统未必事先知道输出长度和流量。可以按已经发送的数量分级，结合反馈调整优先级。估计误差与重新调度也有成本。'),
+L('推理中的依赖','所有 KV 都要等齐才能解码吗？','两层模型，第 1 层和第 2 层解码各算 10 ms。两份 KV 分别在 10 ms 和稍后到达。','把整组等齐换成逐层使用。移动第 2 份的到达时间。',[C('消费规则','等齐再算|每层按需'),R('第 2 份到达',10,50,25,5,'ms')],(p,t)=>{
+ const first=p?10:t,second=Math.max(first+10,t),end=second+10;
+ return [band('第 1 份',[10],70,'10 ms')+band('第 2 份',[t],70,t+' ms')+band('解码',[first,10,second-first-10,10],70,end+' ms',['blank','c1','c2','c1'])+legend('传输至到达','分层计算','层间等待'),[['两份收齐',t,'ms'],['解码结束',end,'ms'],['较整组提前',t+20-end,'ms']],'两种方式的最后一份数据到达时刻相同。'+(p?'第 1 层可以在 10 ms 开始，第二层缺数据时才停下来。':'等到最后一份才开始第 1 层。'),'第 2 层开始 = max(第 1 层算完，第 2 份 KV 到达)。本例假设传输和计算可以并行。']
+},'当下游按层使用结果时，一个整组的完成时间不一定能说明整个任务耗时。要把先后关系和可以重叠的部分画出来。','真实部署还差什么？~还要考虑跨卡同步、内存布局、是否支持按层可见、控制消息和不同请求对链路的竞争。这里演示依赖关系，不保证任一框架默认这样执行。')
+]};
+tests[7]=[
+Q('组从 0 ms 开始，最后一份在 15 ms 到达，CCT 是多少？','15 ms|所有流用时相加|只看最短的',0,'组等待到最后一份，减去组就绪时刻。',1),
+Q('B 到 10 ms 才就绪，独立发送 4 ms。它何时完成？','4 ms|10 ms|14 ms',2,'自身用时 4 ms，绝对结束时刻为 14 ms。',2),
+Q('同一个出口一直忙，改顺序还可能改善什么？','物理线速|平均组等待|总数据量',1,'顺序可以让某些组提前到齐。',3),
+Q('两条流都要同一个满速入口，能同时各跑满吗？','可以|看名字决定|不能',2,'两条流共享这个端口的容量。',4),
+Q('第 1 层在 20 ms 算完，第 2 层数据 25 ms 才到，何时能开始第 2 层？','25 ms|20 ms|45 ms',0,'两项条件都要满足，取较晚时刻。',7)];
+
+// 08 · Measure the same traffic under multiple policies
+function percentile(data,p){return data.slice().sort((a,b)=>a-b)[Math.ceil(data.length*p/100)-1]}
+function replay(load,policy,net,limit,gap){
+ // 100 deterministic arrivals. Separate devices are modelled as FIFO resources.
+ let avail=0,pFree=0,dFree=0,linkFree=0,rows=[];
+ for(let i=0;i<100;i++){
+  const arrive=i*load, doc=i%5===0, p=doc?80:10, out=i%4===1?9:5, step=5, d=(out-1)*step, tx=doc?net:net/4;
+  let first,end;
+  if(policy===0){
+   first=Math.max(avail,arrive)+p;end=first+d;avail=end;
+  }else if(policy===1){
+   first=Math.max(pFree,arrive)+p;pFree=first;
+   linkFree=Math.max(first,linkFree)+tx;
+   end=Math.max(linkFree,dFree)+d;dFree=end;
+  }else{
+   const start=Math.max(arrive,Math.min(pFree,dFree));
+   first=start+p;end=first+d;
+   if(pFree<=dFree)pFree=end;else dFree=end;
+  }
+  const ttft=first-arrive,itl=end-first-d+step;
+  rows.push({ttft,itl,end,out,doc,good:ttft<=limit&&itl<=gap});
+ }
+ const span=Math.max(...rows.map(x=>x.end));
+ return {rows,span,tps:total(rows.map(x=>x.out))*1000/span,rps:100000/span,good:rows.filter(x=>x.good).length,
+  tail:percentile(rows.map(x=>x.ttft),95),stall:percentile(rows.map(x=>x.itl),95)};
+}
+books[8]={title:'系统测量与优化',intro:'从用户等待到服务成本，重放 100 条请求做一次部署选择。',key:'P99 · SLO · Goodput',labs:[
+L('请求时间线','用户说慢，先查哪一步？','把发送到收完的过程拆开。本例立即返回首词元，剩下 4 个词元各用 15 ms，交接发生在第 1、2 个词元之间。','改变排队或交接时间，看首词元和完整回答各慢多少。',[R('排队',0,200,40,10,'ms'),R('预填充',10,150,60,10,'ms'),R('额外交接',0,100,30,5,'ms')],(q,p,t)=>{
+ const first=20+q+p,end=first+t+60;
+ return [division(['网络与排队','预填充','交接','续写'],[20+q,p,t,60],'ms'),[['TTFT',first,'ms'],['首次间隔',15+t,'ms'],['总耗时',end,'ms']],'首词元包含固定开销 20 ms、排队和预填充。交接只延长这里的第一次间隔，后续三个间隔各 15 ms。','平均生成间隔 = ('+end+' − '+first+') ÷ 4 = '+F((end-first)/4)+' ms。']
+},'诊断时先统一计时起止点。客户端记发送、首次内容和每次到达，服务端记排队、执行和交接。用请求标识把两边记录关联起来。','各台机器的时间戳可以直接相减吗？~跨机器时钟可能有偏差。优先在同一时钟上算持续时间，跨节点分析要考虑时钟同步和误差。计算、网络重叠时不能把所有跨度简单相加。'),
+L('平均值与长尾','大多数人很快，就够了吗？','100 条请求中，普通请求耗时 100 ms，其余请求更慢。先按从快到慢排好。','把慢请求从 1 条改成 2 条，再改成 6 条。看 P99 和 P95 何时变化。',[R('慢请求数',0,15,2),R('慢请求耗时',200,2000,1000,100,'ms')],(k,t)=>{
+ const a=seq(100).map(i=>i<100-k?100:t),p=[50,95,99].map(x=>percentile(a,x));
+ return [division(['普通请求','慢请求'],[100-k,k],'条')+bars(['平均','P50','P95','P99','最大'],[mean(a),...p,a[99]],'ms',0,[3,0,1,2,3]),[],'用从 1 起数的最近秩法，第 99 个耗时为 '+p[2]+' ms。'+(k===1?'只有最末一条很慢，P99 仍看不到它。':'对照最大值，看看被忽略的那部分请求。'),'第 p 百分位取排序后第 ⌈p ÷ 100 × 样本数⌉ 项。⌈ ⌉ 表示向上取整。']
+},'平均值反映整体水平，P95、P99 关注较慢的那一端，称为尾延迟。P99 并不等于最慢 1% 的平均值。','为什么两个工具给出不同 P99？~它们可能采用不同分位算法、插值或直方图近似。小样本的高分位很不稳定，应同时记录样本量、时间范围和分组口径。'),
+L('吞吐与达标','处理得多，用户就一定满意吗？','观察同样的 10 秒。每条请求输出 20 个词元。要求首词元与后续间隔两项都达标。','改变两种超时的重叠程度。两项都超时的请求只能扣一次。',[C('完成请求数','80|100|120',1),R('首词元超时',10,40,30,5,'条'),R('两项都超时',0,10,5,1,'条')],(k,s,both)=>{
+ const n=80+20*k,good=n-s-10+both;
+ return [division(['达标','仅首词元超时','两项超时','仅间隔超时'],[good,s-both,both,10-both],'条'),[['输出吞吐',2*n,'词元/秒'],['达标率',pct(good/n),''],['有效速率',good/10,'条/秒']],'本例固定 10 条间隔超时。去重后有 '+(n-good)+' 条至少违反一项。','达标数 = '+n+' − '+s+' − 10 + '+both+'。此处有效速率指窗口内达标完成数 ÷ 10 秒。']
+},'*SLI* 是测量的服务指标，*SLO* 是希望达到的水平。这里给每条请求设两项门槛，再统计符合条件的比例。~不同文献的 Goodput 口径有区别。本课计算观测到的达标请求速率。','和 DistServe 的论文指标有什么区别？~论文关注在满足指定达标率时每张卡可承载的最大请求速率。要得到它，需要扫过多个到达率，检查约束，再按设备数归一化。'),
+L('排队与饱和','为什么只增加一点流量，等待就不断变长？','单个服务台先到先服务，每条请求都要 50 ms。连续送入 10 条，第一条在 0 ms 到达。','将到达间隔从 60 减至 50，再降至 40 ms。',[R('相邻到达间隔',20,80,40,5,'ms')],gap=>{
+ let free=0;const waits=seq(10).map(i=>{const start=Math.max(i*gap,free);free=start+50;return start-i*gap});
+ return [blocks(waits.map(w=>w+' ms'),i=>waits[i]?'gold':'active',i=>'请求 '+(i+1))+tail('每格为一条请求在执行前的排队时间。'),[['到达速率',F(1000/gap),'条/秒'],['服务能力',20,'条/秒'],['平均排队',mean(waits),'ms']],gap<50?'每过一条，积压多 '+(50-gap)+' ms。若这种负载无限持续，队列无法稳定。':gap===50?'在完全等间隔的理想例子里刚好接得住，没有余量吸收抖动。':'前一条处理完还有空闲。本例不会排队。','开始时刻 = max(本条到达，上一条结束)。排队 = 开始 − 到达。']
+},'用固定时间间隔送请求，能看到处理不完时队列怎样增长。如果客户端必须等上一条完成再提交，负载会被响应时间反过来限制。','怎样估算稳定系统的平均在途数？~在稳定、口径一致的条件下，Little 定律给出平均在系统内的请求数 = 长期平均完成速率 × 平均停留时间。排队和执行是否都算入，前后必须一致。'),
+L('关键路径','算子变快一倍，为什么整条请求没变快？','前置工作 20 ms 后，同时发起计算和传输，两项都完成才能进入最终 10 ms 的工作。','把较短的分支提速，再加速较长的一支。',[R('计算耗时',10,120,80,10,'ms'),R('传输耗时',10,120,50,10,'ms'),C('改动','原速|计算两倍速|传输两倍速')],(a,b,k)=>{
+ const x=k===1?a/2:a,y=k===2?b/2:b,t=30+Math.max(x,y),base=30+Math.max(a,b);
+ return [legend('前置','计算','传输','收尾')+band('计算支路',[20,x],base,(20+x)+' ms')+band('传输支路',[20,y],base,(20+y)+' ms',['c0','c2'])+band('完整请求',[20,Math.max(x,y),10],base,t+' ms',['c0',x>=y?'c1':'c2','c3']),[['优化之前',base,'ms'],['优化之后',t,'ms'],['整体加速',F(base/t),'倍']],x===y?'两条支路同样长，下一步只优化其中一条无法再缩短总时间。':'现在由'+(x>y?'计算':'传输')+'决定何时能收尾。能影响整体结束时刻的最长依赖路径叫关键路径。','总时间 = 20 + max('+x+', '+y+') + 10 ms。']
+},'每次优化后都要重新确定瓶颈。单项速度提升不会自动等比例反映到端到端。若两条支路共享资源，实测并行时间还可能更长。','完全串行时如何估算？~假设一项占总时间 60%，把这项变为两倍速，剩余 40% 不动。新总时间为原来的 40% + 60% ÷ 2 = 70%，整体约快 1.43 倍。这是 Amdahl 定律的一个例子。'),
+L('同一负载重放','两张卡，共置还是分开？','给两种部署重放同样的 100 条请求。方案甲让两张卡各自完成整条请求，方案乙一张卡做 P、一张做 D，中间有一条传输链路。','先固定到达间隔，改变交接时间。再把到达间隔从 60 降到 25 ms。',[R('相邻到达间隔',15,80,30,5,'ms'),R('长输入的交接',0,60,20,5,'ms'),R('首词元门槛',80,400,150,10,'ms'),R('最大间隔门槛',10,100,40,5,'ms')],(gap,tx,limit,itl)=>{
+ const x=replay(gap,2,tx,limit,itl),y=replay(gap,1,tx,limit,itl),a=[x,y];
+ return [table(['指标','两卡共置','1P + 1D'],[['首词元 P95',x.tail,y.tail],['间隔 P95',x.stall,y.stall],['达标条数',x.good,y.good],['总耗时',x.span,y.span],['词元/秒',F(x.tps),F(y.tps)]],(i,j)=>i===2?'a':'')+tail('所有时间为毫秒。间隔先取每条请求的最大值，再对 100 条取 P95。')+cap('每秒达标完成数')+bars(['共置','分离'],a.map(z=>z.good*1000/z.span),'条/秒',0,[1,0]),[],'这组门槛下，甲有 '+x.good+' 条达标，乙有 '+y.good+' 条达标。分离可以让 P 更早接新工作，D 或链路排队却可能拉长第二个词元的等待。','从第一条到达计时，直到最后一条完成。每条请求同时满足 TTFT ≤ '+limit+' ms 和最大 ITL ≤ '+itl+' ms 才达标。']
+},'序号从 0 起，每 5 条的第一条为长输入，预填充 80 ms，其余 10 ms。短输入传输时间是长输入的四分之一。序号除以 4 余 1 时输出 9 个词元，其余输出 5 个，首词元后每步 5 ms。~两方案都即时返回首词元，按到达顺序处理，不组批、不抢占。共置选最早空闲的卡。分离时 P、链路、D 可同时服务不同请求，各自一次只做一条。','为什么结果不能直接作为采购建议？~这是确定性的教学队列，假设每张卡都装得下模型，没有模拟连续批处理、缓存复用、真实带宽争用和随机到达。先画出可能影响结果的路径，再用目标设备验证。'),
+L('成本与选择','怎样选出便宜又达标的方案？','假设三套部署跑了同样的 60 秒负载。目标是在达标率达到门槛的选项中，找到每千条达标请求 GPU 成本最低的方案。','提高达标率门槛，检查推荐选项如何变化。',[R('最低达标率',85,100,95,1,'%'),R('单卡每小时费用',1,12,4,1,'元')],(limit,cost)=>{
+ const n=[2,3,4],good=[900,960,990],fees=n.map((v,i)=>cost*v/60*1000/good[i]),ok=good.map(x=>x/10>=limit),best=Math.min(...fees.filter((_,i)=>ok[i]));
+ return [table(['方案','卡数','达标率','元/千条'],n.map((v,i)=>['甲乙丙'[i],v,good[i]/10+'%',F(fees[i],3)]),(i,j)=>!ok[i]?'miss':fees[i]===best?'focus':'a')+tail('每个方案均完成 1000 条。灰色未达标，深色为合格中成本最低者。'),[],Number.isFinite(best)?'在给定假设下选*方案'+'甲乙丙'[fees.indexOf(best)]+'*。若目标或负载改变，需要重新比较。':'三者都不满足要求。应调整系统或重新评估可实现的目标。','每千条达标成本 = 卡数 × 单卡小时价 × (60 ÷ 3600) × 1000 ÷ 达标条数。']
+},'先固定任务质量与服务目标，再比较成本。这里使用独立虚构数据，只计算 GPU 时间费用。真实成本还包括主机、网络、存储和空闲容量。~实际复测要固定模型和硬件，保留输入输出长度分布与到达间隔，做预热、重复测量，记录失败与超时，最后比较各类请求的尾延迟。','遇到“模型慢”，按什么顺序查？~先分开首词元慢与后续停顿，再查看排队、算力、显存和网络。改动一个因素，在相同负载下复测达标率、吞吐与成本，最后记录仍未覆盖的情况。')
+]};
+tests[8]=[
+Q('首词元只要 50 ms，第二个词元却等了 300 ms。先看什么？','只看总吞吐|首个词元间隔与交接记录|模型文件名',1,'首词元不慢，重点是它之后的等待。',1),
+Q('100 个样本从小到大排序，按本课方法 P99 取哪项？','第 99 项|第 100 项|平均值',0,'采用从 1 起数的最近秩。',2),
+Q('100 条中，20 条首词元超时、10 条间隔超时，其中 5 条两项都超时。多少条达标？','70|80|75',2,'违约并集为 20 + 10 − 5 = 25 条。',3),
+Q('两条可并行分支用时 80 与 50 ms，只把后者减到 25 ms，等齐时间是多少？','55 ms|80 ms|105 ms',1,'共同开始，并在两支完成后才能继续。',5),
+Q('哪种测试更适合比较共置和分离？','固定卡数与到达记录，比较相同目标|只比较一次最快结果|一边用短输入，一边用长输入',0,'对齐模型、资源、负载和计时边界才能解释差异。',6)];
+
+const termSheet=`11|大语言模型|LLM · Large Language Model|通过训练学习语言规律、能根据上下文预测后续词元的模型。模型规模常用参数个数表示。
+11|模型参数|Parameter|训练时学习的数字。7B 参数表示约 70 亿个数，精度决定每个数占多少空间。
+11|权重|Weights|模型用于变换输入的已学习数值。普通生成过程中，同一模型的许多请求会共用权重。
+11|训练|Training|用样本衡量预测误差，再更新参数。预训练、微调属于训练阶段。
+11|推理|Inference|用学到的参数处理新输入。本课程关心预测、计算和服务耗时，英文 Reasoning 则常指解决问题的思考过程。
+11|推理服务|LLM Serving|把接收请求、调度计算、管理缓存和返回结果组织成可供用户调用的服务。
+11|请求|Request|提交给服务的一次任务，通常有标识、输入和生成设置。可据请求标识追踪各阶段。
+11|提示词|Prompt|模型实际接收的输入内容，可包含指令、历史对话、参考资料和用户问题。
+11|系统指令|System Prompt|由应用放进上下文的规则或角色说明，也可能占用输入词元预算。
+11|流式输出|Streaming|内容生成一部分就返回一部分。界面收到的一块数据可能包含多个词元。
+11|客户端与服务端|Client / Server|发请求的一方和接收并处理请求的一方。两方测到的耗时可能相差网络与排队时间。
+11|接口|API · Application Programming Interface|应用间约定的请求和返回方式。同一模型可通过不同接口提供服务。
+12|词元|Token · 令牌|模型处理的基本单位。一个词元可以是词、字、标点、空格或更小的片段。
+12|分词器|Tokenizer|按既定规则在文本和编号序列间转换。比较长度时先确认分词器和版本。
+12|词表|Vocabulary|模型可识别的词元及其编号集合。词表大小决定常见输出层的候选维度。
+12|词元编号|Token ID|词元在词表里的整数标识。编号接近不表示意思接近。
+12|字节对编码|BPE · Byte Pair Encoding|一种常见的子词切分方法，按学到的合并规则把较小单元拼成词元。
+12|子词|Subword|介于字符和完整词之间的片段，让有限词表也能表示较少见的词。
+12|反分词|Detokenization|将输出编号序列还原成可读文本。某些编号需要等后续片段才能完整显示。
+12|词嵌入|Embedding|把编号映射成一排数字，作为后续计算的起点。它是输入表示，还要结合上下文。
+13|前向计算|Forward Pass|从给定输入经模型各层算出输出的过程。一次完整生成通常要多次前向计算。
+13|自回归|Autoregressive Generation|把已经选出的词元接入上下文，再预测下一个。单条序列有前后依赖。
+13|原始分数|Logits|模型给词表候选项的未归一化分数。可以为负，不要求总和为 1。
+13|概率|Probability|在给定条件下选中某项的可能性。生成概率高也可能编出错误事实。
+13|贪心解码|Greedy Decoding|每一步挑当前分数最高的候选项，不保证整段序列的概率最大。
+13|采样|Sampling|从候选概率分布中随机选择下一项，重复运行可能给出不同答案。
+13|温度|Temperature|把分数除以一个正数再归一化。温度较大时通常更分散，部分接口用 0 表示贪心策略。
+13|前 K 采样|Top-k|只在得分最高的 K 个候选中重新分配概率并采样。K 表示候选个数。
+13|核采样|Top-p · Nucleus Sampling|按概率降序保留累计概率达到阈值的一小组候选，保留的数量可以变化。
+13|序列结束词元|EOS · End of Sequence|代表序列结束的特殊标识。是否停止还取决于应用设置。
+13|输出长度上限|Max New Tokens|本次最多新生成多少词元。生成可以因遇到停止条件而提前结束。
+14|服务器节点|Node / Host|一台具备处理器、内存和网络资源的计算机。一个节点可以包含多张加速卡。
+14|中央处理器|CPU · Central Processing Unit|通用处理器。常负责运行服务程序、组织请求和提交加速计算。
+14|图形处理器|GPU · Graphics Processing Unit|擅长大规模并行数值运算的处理器。在推理中常做矩阵计算和注意力运算。
+14|主机内存|RAM · Host Memory|CPU 通常直接使用的工作空间。独立 GPU 的显存和主机内存一般是不同的存储位置。
+15|预填充|Prefill · P|处理输入，建立初始历史状态，得到预测第一个输出词元所需的结果。
+15|解码|Decode · D|本课特指首词元之后，模型基于已有内容逐步预测后续词元的阶段。
+15|键值缓存|KV Cache · Key Value Cache|保存各层已处理位置的键和值。复用可减少重复计算，但仍要读取历史信息并占用显存。
+16|毫秒与微秒|ms / μs / us|1 秒 = 1000 毫秒，1 毫秒 = 1000 微秒。单次网络操作与整条回答常用不同时间单位。
+16|首词元延迟|TTFT · Time to First Token|从发送请求到收到首个有效输出词元。通常包括网络、排队、分词和预填充。
+16|词元间隔|ITL / TBT · Inter-Token Latency|相邻两次词元到达的时间差。每次只收到一个词元时可以直接用时间戳相减。
+16|平均生成间隔|TPOT · Time per Output Token|本课按首词元之后各间隔的平均值计算。只有一个输出词元时没有可平均的间隔。
+16|端到端延迟|E2E Latency|端到端耗时。本课起点是客户端发送，终点是收完最后一个词元。
+21|上下文|Context|本轮可参考的信息，通常包括输入、历史消息以及已生成部分。
+21|上下文窗口|Context Window|模型或服务允许利用的词元范围。输入和继续生成常共用同一长度预算。
+21|截断|Truncation|超过允许长度时丢弃一部分输入。保留头部还是尾部会影响能够参考的线索。
+21|滑动窗口注意力|SWA · Sliding Window Attention|每个位置只关注局部范围内的历史，常可限制每层缓存长度。混合架构中部分层仍看全局。
+21|序列长度|Sequence Length|一条序列的位置数。在本课文字模型里按词元计，和字符数可能不同。
+22|位置编码|Positional Encoding|把顺序或相对距离纳入计算，让相同词元在不同位置具有可区分的信息。
+22|旋转位置编码|RoPE · Rotary Position Embedding|对查询、键的成对维度按位置做旋转，让相对位置信息进入匹配分数。
+22|掩码、遮罩|Mask|规定哪些位置允许参与计算。常见做法是把禁用位置的注意力分数设成负无穷后再归一化。
+22|因果注意力|Causal Attention|当前位置只能看自己和前文。预测下一个词元时不能提前获得后文答案。
+22|双向注意力|Bidirectional Attention|允许向前和向后参考输入中的可见位置。常用于读取整段已知文本的任务。
+22|填充|Padding / PAD|为凑齐不同长度的序列而补的占位项。计算时常用遮罩排除它们的影响。
+23|注意力|Attention|依据查询与键的关联程度，汇总相应的值。注意力权重只反映这一步的混合比例。
+23|自注意力|Self-Attention|查询、键和值来自同一序列的表示。每个位置能有不同的参考对象。
+23|交叉注意力|Cross-Attention|查询来自一组表示，键和值来自另一组。例如生成时读取编码器给出的表示。
+23|查询|Q · Query|当前要寻找什么信息的向量表示。注意力计算中的查询不同于用户完整问题。
+23|键|K · Key|用于和查询匹配的向量。一个位置可以在不同注意力头里有不同的键。
+23|值|V · Value|按注意力权重聚合的内容向量。键影响分配多少权重，值提供混合的具体内容。
+23|线性投影|Linear Projection|通过矩阵乘法等操作把输入变到另一组坐标。Q、K、V 通常分别使用不同投影。
+24|标量|Scalar|单个数。例如一次匹配得到的分数。
+24|向量|Vector|有顺序的一排数。例如一个 128 维的键由 128 个数表示。
+24|矩阵|Matrix|按行和列组织的一组数字。矩阵的行数和列数决定可进行哪些乘法。
+24|张量|Tensor|按若干轴排列的数字集合。形状可以写成批量、头数、长度、每头维度。
+24|维度与形状|Dimension / Shape|向量的维度常指元素数量。张量的形状列出每个轴的长度，要确认轴的顺序。
+24|点积|Dot Product|两个等长向量对应相乘再相加，得到一个数。注意力用它衡量查询和键的匹配。
+24|缩放点积|Scaled Dot-Product Attention|常把点积除以键维度的平方根，再应用遮罩与 Softmax，最后汇总 V。
+25|归一化指数函数|Softmax|把一组分数转成和为 1 的非负权重。各项同时加同一个常数不改变结果。
+25|加权和|Weighted Sum|把每项乘以自己的系数后相加。若系数非负且和为 1，也就是加权平均。
+26|注意力头|Attention Head|独立计算一组匹配与汇总的分支。多个头可以学习不同的关系。
+26|多头注意力|MHA · Multi-Head Attention|常规结构中每个查询头具有对应的键头和值头，多个头的结果再组合。
+26|分组查询注意力|GQA · Grouped-Query Attention|若干查询头共用一组键和值。KV 头数减少时通常能省缓存。
+26|多查询注意力|MQA · Multi-Query Attention|全部查询头共享一组键和值。查询头仍可以各自计算不同的匹配。
+27|变换器架构|Transformer|以注意力和前馈网络等组件为基础的分层模型。许多生成模型只使用解码器堆叠。
+27|隐藏状态|Hidden State|模型某一层某一位置的中间表示，已融合来自前面层的信息。
+27|前馈网络|FFN / MLP · Feed-Forward Network|在每个位置上分别进行线性变换和非线性处理，进一步加工表示。
+27|残差连接|Residual Connection|将某个模块的输入与其变换结果相加，帮助信息跨层传递。
+27|层归一化|LayerNorm / RMSNorm|按特征统计调节激活的尺度。LayerNorm 会减去均值，RMSNorm 通常只按均方根缩放。
+27|输出层|LM Head|把隐藏表示映射到词表分数。它和注意力头是不同的部件。
+27|分块注意力计算|FlashAttention|用分块和在线归一化等方法减少大中间矩阵的读写，保持标准注意力的数学目标，数值舍入可能有差异。
+31|比特、位|bit · b|最基本的二进制信息单位，可取 0 或 1。网卡速率常用每秒多少比特表示。
+31|字节|Byte · B|8 比特组成 1 字节。内存容量和数据量常按字节计算。
+31|十进制容量|KB / MB / GB / TB|每级相差 1000 倍。1 GB 等于十亿字节。参数量里的 1B 则表示十亿个参数。
+31|二进制容量|KiB / MiB / GiB / TiB|每级相差 1024 倍。1 GiB = 1,073,741,824 字节，约 1.074 GB。
+31|数据类型|Dtype · Data Type|一个数的存储格式，影响占用、可表示范围、精度以及可使用的计算指令。
+31|单精度浮点|FP32|每个数通常占 4 字节，常用作数值精度比较的一个参考。
+31|半精度浮点|FP16 / Half|每个数 2 字节。相较 BF16，常规 FP16 有更多小数有效位，但指数范围较小。
+31|脑浮点格式|BF16 · BFloat16|每个数 2 字节，指数位数和 FP32 相同，但小数有效位更少。
+31|低精度格式|FP8 / INT8 / INT4|分别是 8 位浮点、8 位整数和 4 位整数。压缩后的实际容量还取决于分组和元数据。
+31|量化|Quantization|用更少的位近似表示原值，通常还需要缩放系数，有时使用零点。应检查质量与真实速度。
+32|显存|VRAM · Device Memory|加速卡上的工作空间，容纳权重、缓存、激活和临时缓冲区等。
+32|显存不足|OOM · Out of Memory|一次内存申请无法满足。总空余不足、碎片和临时峰值都可能造成失败。
+32|激活值|Activations|模型处理数据时产生的中间数值。与长期保存的权重不同，会随输入变化。
+32|工作空间|Workspace / Scratch Space|计算库和运行时在执行期间使用的临时存储。容量规划应考虑最高同时占用。
+33|键值头数|KV Heads|每层实际存储键和值的头组数量。GQA 的查询头数可以大于 KV 头数。
+33|每头维度|Head Dimension|单个头中一份向量的元素数。估算缓存时可能需要分别处理键和值的不同维度。
+33|缓存占用|KV Footprint|实际保存的各层键和值的总字节数。应说明是整份模型、单个请求，还是单张卡的分片。
+34|高带宽内存|HBM · High Bandwidth Memory|常见于高性能加速卡的堆叠式内存技术。并非所有 GPU 都使用 HBM。
+34|静态随机存储器|SRAM|芯片上常用的高速存储技术，适合制作缓存与片上共享内存等。
+34|缓存层级|L1 / L2 Cache|硬件用来加快数据访问的存储层级。这里和模型逻辑上的 KV Cache 分属不同层面。
+34|共享内存|Shared Memory|在 CUDA 中常指同一线程块内可共同读写的快速片上存储。
+34|寄存器|Register|处理单元附近保存操作数与中间结果的存储。程序对寄存器的需求会限制并发执行数量。
+34|流式多处理器|SM · Streaming Multiprocessor|NVIDIA GPU 上执行线程组的硬件单元，包含运算资源与片上存储等。
+34|矩阵计算单元|Tensor Core|部分 GPU 上加速矩阵乘加的专用硬件，支持的形状和数据类型随架构而变。
+34|计算内核|Kernel|在 GPU 上并行执行的一段程序，例如矩阵乘法或注意力计算内核。
+34|线程与线程块|Thread / Thread Block|线程执行一份工作。同一线程块中的线程可以协作以及使用共享内存。
+34|线程束|Warp|在 NVIDIA CUDA 编程模型中常指 32 个一起调度的线程。分支和访存方式会影响效率。
+34|通用矩阵乘法|GEMM · General Matrix Multiplication|把两个矩阵相乘并可组合已有矩阵。线性层中很常见，矩阵形状会影响效率。
+35|带宽|Bandwidth|一条路径每单位时间能搬的数据量。要说明是理论还是实测、单向还是双向。
+35|有效带宽|Effective Bandwidth|对当前任务有用的数据量除以实际耗时。计算时应交代读和写是否都计入。
+36|浮点运算量|FLOP · Floating Point Operation|运算工作量。一次浮点乘加按常见口径算两次运算。
+36|浮点算力|FLOP/s · FLOPS / TFLOPS|每秒能做多少浮点运算。1 TFLOP/s 为每秒一万亿次，比较要统一精度。
+36|算术强度|Arithmetic Intensity|每搬一字节所做的运算量，常用 FLOP/B。要注明统计哪一级存储的流量。
+36|屋顶线模型|Roofline Model|用峰值算力和带宽乘算术强度中较小的一项估算性能上限。
+36|计算受限|Compute-bound|计算资源更可能限制速度。若数据等待才是主要瓶颈，只增加峰值算力收益有限。
+36|访存受限|Memory-bound|数据访问成为主要限制。内存带宽和访问延迟都可能影响执行。
+37|数据复用|Data Reuse|已读入的数据参与多次计算，降低每单位工作的搬运量。批处理中常复用模型权重。
+41|并发|Concurrency|系统中同时处于处理过程的任务数，可包括等待资源的请求。与每秒到达多少请求不同。
+41|批处理|Batching|把多条请求的工作合到一次计算中，以便共享开销或提高并行度。
+41|批量大小|Batch Size|一个批次包含多少个样本或序列。推理还常单独限制本轮的词元总量。
+41|动态凑批|Dynamic Batching|根据到达时间、批量上限、等待窗口等决定什么时候发出一批任务。
+41|排队延迟|Queueing Delay|任务就绪后等待资源的时间。没有开始实际计算也会增加延迟。
+42|静态批处理|Static Batching|组批后成员固定，直到这一批结束。先完成的序列可能造成位置空闲。
+42|连续批处理|Continuous / In-flight Batching|以生成迭代为粒度移走已完成请求、补入新请求，减少长短不齐带来的空等。
+42|迭代级调度|Iteration-Level Scheduling|把一次模型迭代作为重新做调度决策的机会，是连续批处理的基础。
+42|调度器|Scheduler|决定谁先运行、能否接纳新任务、给多少计算和缓存资源的组件。
+42|队头阻塞|HOL Blocking · Head-of-Line Blocking|排在前面的任务暂时无法继续，让后面本可处理的任务也被迫等待。
+43|分块预填充|Chunked Prefill|把长输入拆成较小的计算块，为其他请求穿插执行留出机会。
+43|每轮词元预算|Token Budget|一次调度最多安排多少词元工作。许多解码请求和一段预填充可能共用这份预算。
+43|微批次|Microbatch|从较大的一批中再拆出的较小单位。常用来组织流水线或降低临时空间需求。
+44|块与页|Block / Page|引擎管理 KV 时使用的固定容量单位。这里的块大小按可保存的词元位置数量表示。
+44|内部碎片|Internal Fragmentation|已分配块内尚未使用的容量。最后一块只写入少量词元时很常见。
+44|外部碎片|External Fragmentation|空闲空间分散，合计够大却找不到所需的连续区域。分页可以缓解对连续空间的要求。
+44|内存池|Memory Pool|提前准备可复用的存储空间，用于快速分配和回收，已预留的容量不一定都有有效内容。
+45|分页注意力|PagedAttention|按块表读取不连续的 KV 块，使不同位置的历史状态能灵活分配和共享。
+45|逻辑块与物理块|Logical / Physical Block|前者表示序列里的顺序，后者表示实际存放的位置。二者通过块表关联。
+45|块表|Block Table|记录每个逻辑块当前映射到哪个物理块。不同请求可以拥有自己的映射关系。
+45|块内偏移|Offset|从块首位置数起的距离。编号从 0 开始时等于逻辑位置对块长取余数。
+46|前缀缓存|APC · Automatic Prefix Caching|让新请求利用相同开头已经计算好的历史 KV。有效范围受块粒度和缓存条件限制。
+46|缓存命中率|Cache Hit Rate|命中数量除以查询总量。按请求、块或词元统计得到的结果可以不同。
+46|写时复制|CoW · Copy-on-Write|多个使用者先共享未修改的数据，某一方需要独立修改时再复制相关部分。
+46|引用计数|Reference Count|记录还有多少使用者依赖某块资源。归零后才可能安全回收，还需考虑未完成操作。
+46|缓存淘汰|Eviction / LRU|空间不足时选择可移除内容。LRU 是优先移除最近最少使用的内容的一种策略。
+47|抢占|Preemption|让运行中的任务暂停或交回部分资源，以便其他任务先执行。
+47|换出和卸载|Swapping / Offloading|把暂时不在 GPU 上使用的数据搬到其他存储层。下次使用时要考虑取回成本。
+47|重计算|Recomputation|放弃部分中间结果，后续从保留的输入重新计算。节省占用但增加工作量。
+47|投机解码|Speculative Decoding|用较便宜的方法提出多个候选词元，再由目标模型验证。收益取决于接受率与验证成本。
+47|接纳控制|Admission Control|依据当前容量和服务目标决定新请求能否进入系统，避免过量工作拖累已经接纳的请求。
+51|共置部署|Colocation / Aggregated Serving|同一组推理资源承担预填充和解码，通常能就地复用历史缓存。
+51|预填充与解码分离|PD 分离 · P/D Disaggregation|让两组资源分别处理输入与续写，减少阶段干扰，同时付出状态交接的代价。
+51|阶段干扰|Prefill–Decode Interference|某个阶段占用资源时改变另一阶段的等待或执行时间，例如长输入让已有回答突然停顿。
+51|资源池|Resource Pool|可向一类任务分配的设备或实例集合。分池后各池有自己的繁忙与空闲情况。
+52|推理实例|Instance / Worker|一份可处理请求的模型执行服务，可能使用一张卡，也可能横跨多张卡。
+52|模型副本|Replica|能够完整执行模型的一份部署。可以分散在多张卡上，不一定是一张卡一份。
+52|路由|Router / Routing|决定请求应交给哪个实例处理，可以参考负载、缓存命中和设备位置。
+52|缓存感知路由|Cache-aware Routing|选择已有相同历史前缀的实例，以减少重复计算。还要权衡该实例的排队时间。
+52|预填充到解码传输|P2D · Prefill to Decode|把解码端需要的历史 KV 和接续信息从预填充侧交给解码侧。
+52|元数据|Metadata|说明内容如何使用的信息，例如块编号、位置、长度和请求标识。它通常比实际 KV 数据小。
+52|握手|Handshake|双方协调身份、资源就绪和通信步骤的过程。握手耗时有时能与计算重叠。
+52|控制面与数据面|Control Plane / Data Plane|前者协调谁做什么，后者执行实际数据搬运。例如缓存地址协调和 KV 字节传输。
+52|缓冲区|Buffer|为接收、发送或处理中的数据准备的存储区域。未用完前不能随意覆盖。
+53|缓存连接器|KV Connector|推理引擎与缓存传输或外部存储机制衔接的组件。具体接口依赖框架。
+53|布局转换|Resharding / Redistribution|数据在两端分片方式不同时，将其重新组织到目标设备。可能增加复制和通信。
+53|本地性|Locality|请求需要的数据离执行设备有多近。可复用本地数据时常能避免远端搬运。
+54|计算通信重叠|Compute–Communication Overlap|一部分数据在传输时，设备同时处理不依赖它的工作，减少串行等待。
+54|流水线|Pipeline|不同阶段同时处理不同分片或任务。第一份要经过完整路径，最后一份还需排空。
+54|流水线气泡|Pipeline Bubble|阶段因为上游没交付或下游接不住而暂时空闲的时间。
+54|分片粒度|Chunk Size / Granularity|一次独立处理或传输的单位大小。更细能更早交付，也会引入更多调度开销。
+55|第二词元等待|Time to Second Token|可能表示发送到第二个词元的时间，也有工具指首个词元到第二个的间隔。使用前先核对起点。
+55|未被遮住的开销|Exposed Latency|重叠后仍直接延长完成时刻的那段等待。整笔传输时间未必都反映在端到端时延里。
+56|负载特征|Workload Mix|输入长度、输出长度、到达间隔、共享前缀等共同刻画请求集合。
+56|资源配比|P:D Ratio|分给两个阶段的资源比例。使用时要确认计量单位是卡、实例还是节点。
+56|扩容|Scale Out / Scale Up|前者增加更多节点或实例，后者增强单个节点能力。若瓶颈在网络，单独加卡可能无效。
+57|服务容量|Serving Capacity|在给定负载和服务要求下可持续承受的工作速率，不能只看单轮峰值。
+57|基线|Baseline|比较优化效果时使用的参照方案。模型、负载、资源和计时口径应尽量一致。
+61|拓扑|Topology|设备与链路怎样连接。同样的 GPU 和网卡数量，连接方式不同也会产生不同瓶颈。
+61|外设互联|PCIe · Peripheral Component Interconnect Express|常用于连接主机、GPU、网卡等设备，链路代际、通道数与共享结构影响可用带宽。
+61|高速互联|NVLink|NVIDIA 的高速互联技术，可用于支持设备之间的数据交换。具体连接范围看硬件拓扑。
+61|互联交换芯片|NVSwitch|在支持的平台上连接多条 NVLink，为加速卡间通信提供交换路径。
+61|网络接口卡|NIC · Network Interface Card|把设备接入网络并收发数据。支持 RDMA 的网卡常称 RNIC。
+61|直接内存访问|DMA · Direct Memory Access|硬件根据程序准备的描述执行数据移动，减少 CPU 逐字节复制的工作。
+61|对等访问|P2P · Peer-to-Peer|支持的设备可经互联直接访问或交换数据。是否可用与硬件、拓扑和运行环境有关。
+61|显存直接网络访问|GPUDirect RDMA / GDR|让兼容的网卡等设备直接与 GPU 显存进行 DMA，减少主机内存中转。CPU 仍可负责协调。
+61|交换机|Switch|在多个网络端口之间转发数据。很多发送方挤向同一出口时可能产生排队。
+62|线速|Line Rate|链路标称传输速率。协议头、空闲时间和重传等会降低应用有效吞吐。
+62|千兆比特每秒|Gb/s / Gbps|每秒十亿比特。100 Gb/s 理论相当于 12.5 GB/s，换成字节要除以 8。
+62|千兆字节每秒|GB/s|每秒十亿字节。和以二进制换算的 GiB/s 有差异。
+62|带宽与延迟|Bandwidth / Latency|带宽表示单位时间能搬多少，延迟表示等一次需要多久。小消息常对固定开销更敏感。
+62|序列化延迟|Serialization Delay|把给定数量的比特送上链路所用的时间，等于比特数除以比特速率。
+62|数据包|Packet|通过网络传送的一个数据单元。一笔软件传输可以拆成许多包。
+62|最大传输单元|MTU · Maximum Transmission Unit|某接口或路径允许的单个传输单元大小限制。它和一次应用请求大小不同。
+63|往返时延|RTT · Round-Trip Time|从发出到收到相应响应的往返时间。包含传播、处理与排队等影响。
+63|带宽时延积|BDP · Bandwidth-Delay Product|带宽乘往返时间，可估计持续利用链路所需的在途数据量。
+63|在途量|In-flight Data|已经发出而尚未收到相应确认的数据量。有些系统按已提交但未完成的操作统计。
+63|发送窗口|Window|允许同时在途的数据量或操作量上限。要确认单位是字节、包还是请求个数。
+64|远程直接内存访问|RDMA · Remote Direct Memory Access|网卡在已授权、已准备好的内存范围间搬运数据，减少数据路径中的 CPU 参与。
+64|内存区|MR · Memory Region|向通信设备登记并设置访问范围的一段内存。应用需管理其生命周期和访问权限。
+64|队列对|QP · Queue Pair|一组发送和接收工作队列。程序把要执行的操作交给设备。
+64|工作请求|WR · Work Request|描述一次要提交的通信操作。队列内描述该工作的条目常称 WQE。
+64|完成队列|CQ · Completion Queue|接收设备产生的操作完成记录。单个完成条目称 CQE，应核对状态与操作语义。
+64|远程读写|RDMA Read / Write|读操作把远端数据取回本地，写操作把本地数据送到远端已授权区域。
+64|双边收发|Send / Receive|一方发送，另一方准备接收资源。和直接指定远端内存的单边读写在协调方式上不同。
+65|以太网|Ethernet|常用的网络链路技术。RoCE 是在以太网基础上传输 RDMA 的方式之一。
+65|高速互联网络|IB · InfiniBand|支持低延迟和 RDMA 的互联体系，在高性能计算与 AI 集群中常见。
+65|融合以太网上的 RDMA|RoCE · RDMA over Converged Ethernet|用以太网承载 RDMA。v1 工作在二层，v2 使用 UDP/IP，可以经过三层路由。
+65|多对一突发|Incast|很多发送方短时间内同时把数据送向一个接收端，容易让出口队列快速增长。
+65|拥塞|Congestion|到达某一资源的工作超过它一时能处理的量，造成排队、降速或丢包。
+65|显式拥塞通知|ECN · Explicit Congestion Notification|支持的网络设备可对数据包标记拥塞，由端点反馈与响应。标记本身不会增加可用带宽。
+65|优先级流控|PFC · Priority-based Flow Control|让相邻设备针对某个优先级暂停发送的链路级机制。也可能传播阻塞。
+65|流量控制|Flow Control|避免发送方超出接收端或局部缓冲的处理能力。拥塞控制更关注共享网络的负载。
+66|集合通信|Collective Communication|多个参与者协作完成同一通信操作，例如广播、汇集和归约。
+66|通信参与者编号|Rank|一个通信组中的逻辑编号。它和主机编号、卡槽号不一定相同。
+66|集合通信库|NCCL · NVIDIA Collective Communications Library|提供多 GPU 集合通信和点对点通信的常用库。
+66|广播|Broadcast|一个根参与者把同一份数据发送给组中各方。
+66|归约|Reduce|将多个参与者的对应元素求和、求最大值等，结果送到指定位置。
+66|全归约|AllReduce / All-Reduce|归约后让每个参与者都得到完整结果。
+66|全汇集|AllGather / All-Gather|把各方数据按约定顺序拼起来，每个参与者都得到完整集合。
+66|归约分散|ReduceScatter / Reduce-Scatter|归约之后，每个参与者只接收属于自己的那一部分结果。
+66|全互发|AllToAll / All-to-All|各方分别把不同数据片段交给各个目标，在专家并行中很常见。
+67|数据并行|DP · Data Parallelism|不同副本处理不同数据或请求。在推理中常用于提高可并发处理的总量。
+67|张量并行|TP · Tensor Parallelism|把同一层的张量或运算切给多个设备，经常要在层内通信。
+67|流水线并行|PP · Pipeline Parallelism|把不同模型层交给不同阶段，将激活传给下一个阶段。
+67|专家并行|EP · Expert Parallelism|把不同专家网络放在不同设备上，按路由把词元分到对应专家。
+67|混合专家|MoE · Mixture of Experts|模型含多个专家模块，路由通常为每个词元选择部分专家。总参数量与每步激活参数量可能不同。
+71|数据流|Flow|一条逻辑传输或一组相关网络数据包。本课把一份独立的数据搬运视为一条流。
+71|协同流、集合流|Coflow|共同服务于一项通信任务的一组相关流。组由应用需求决定，可横跨多个端点。
+71|流完成时间|FCT · Flow Completion Time|从一条流就绪到它完成的时间。不同论文可能选择到达、发出或其他起点。
+71|协同流完成时间|CCT · Coflow Completion Time|从组就绪到最后一条必需流完成。只在起点一致时才等于各流 FCT 的最大值。
+71|同步屏障|Barrier|后续工作必须等指定的一组前置任务全部完成才能进入的同步条件。
+71|拖尾任务|Straggler|相对其他并行任务更晚完成的一项。在等齐条件下可能决定整体结束时刻。
+72|释放时间|Release Time|工作达到可被调度状态的时刻。某层 KV 可能要等计算完成才具备发送条件。
+72|完成时刻|Completion Timestamp|在统一时间轴上标出的结束点。用结束点减起始点才是持续时间。
+72|数据可用时间|Ready-to-Consume Time|接收端满足同步和数据一致性条件，可以实际消费结果的时刻。
+73|共享出口|Shared Egress|多条流必须共同使用的输出端口，同一时刻分配的总速率不能超过端口容量。
+73|先到先服务|FIFO / FCFS|按进入队列的顺序服务。容易理解，但较长的任务可能挡住后来者。
+73|轮转|RR · Round Robin|在就绪的流之间轮流分配发送机会，效果也取决于每次发送多少。
+73|最短剩余处理时间优先|SRPT|优先服务剩余工作最少的任务，必要时可抢占。注意任务单位是流还是组。
+73|最短组优先|Smallest Coflow First|按组总数据量或剩余量排序的一类策略。多端口下总量不足以描述真实瓶颈。
+73|平均协同流完成时间|Mean CCT / Average CCT|各组完成时间的算术平均。它与所有工作结束的时间可以有不同变化。
+73|全部完工时间|Makespan|从约定的整体起点到最后一个任务结束的总跨度。固定总量不代表平均等待固定。
+74|传输矩阵|Traffic Matrix / Demand Matrix|行代表发送端，列代表接收端，单元格代表对应方向的数据需求。
+74|端口匹配|Matching|一组不重复占用同一发送端或同一接收端的传输配对。适用于特定交换模型。
+74|无内部阻塞模型|Non-blocking Fabric|将交换网络内部视为容量足够，主要限制来自发送和接收端口。实际拓扑须另验。
+75|瓶颈|Bottleneck|对当前目标起主要限制作用的资源或环节。改变负载后瓶颈也可能转移。
+75|端口时间下界|Port Load Lower Bound|每个端口总工作量除以该端口速率，再取最大值。低于这个时间无法全部传完。
+75|最小有效瓶颈优先|SEBF · Smallest-Effective-Bottleneck-First|Varys 的启发式排序方法，估算可用带宽条件下各组的瓶颈时间。
+75|按目标时长分配|MADD · Minimum-Allocation-for-Desired-Duration|Varys 的分配思路。按目标持续时间给各流分配所需速率，为其他工作留下带宽。
+75|协同流调度系统|Varys|在已知或可估计流量需求的前提下，一起考虑组优先级和组内带宽分配的研究系统。
+76|截止时间|Deadline|承诺最晚完成的时刻。与从开始到结束的持续时间不同。
+76|最早截止优先|EDF · Earliest Deadline First|先处理截止时间最早的就绪任务。在复杂网络下未必能保证所有期限。
+76|公平与饥饿|Fairness / Starvation|公平性关注资源怎样在任务间分配。一个任务长期得不到服务称为饥饿。
+76|优先级老化|Aging|随等待时间提高任务优先级，减少长期等待的风险。
+76|未知大小调度|Non-clairvoyant Scheduling|调度时还不知道任务最终大小，可利用已传数据量和反馈调整优先级。
+77|依赖图|DAG · Directed Acyclic Graph|用有向边表示谁必须等谁，图中没有沿箭头回到自身的循环。
+77|逐层交接|Layer-wise Transfer|某一层的缓存就绪就开始发送或消费，不必总是等待整个模型的缓存一起到达。
+81|时间戳|Timestamp|记录某个事件何时发生。跨机器比较前要确认时钟同步与时间单位。
+81|调用追踪|Trace / Span|按请求标识连接多个阶段的记录。一个 Span 常描述一个带起止时刻的操作。
+81|服务时间|Service Time|任务占用某个服务资源处理的时长。排队时间通常另算。
+81|响应块|Chunk|流式接口一次送达的一小段响应。块大小和模型词元个数并不一定一一对应。
+81|首个输出间隔|First Inter-Token Gap|第一个和第二个输出之间的时间差。在先发首词元的 PD 系统中可能包含交接等待。
+82|分位数|Percentile / Quantile|按大小排序后位于指定比例附近的值。不同插值或直方图算法会给出不同近似。
+82|中位数|P50 / Median|排在分布中间附近的值。偶数个样本如何取值取决于统计约定。
+82|尾延迟|Tail Latency · P95 / P99|较慢一端的耗时表现。P99 是一个阈值，并非最慢 1% 的平均耗时。
+82|最近秩法|Nearest Rank|先从小到大排序。把百分位比例乘以样本数，向上取整得到从 1 开始的排名。
+82|抖动|Jitter|多次延迟或间隔的变化。平均值相近时，输出抖动仍会影响阅读体验。
+83|吞吐量|Throughput|单位时间完成的工作量，应说明是请求数、输入词元、输出词元还是二者合计。
+83|每秒请求数|RPS / QPS|按秒统计请求或查询的速率。要区分送入系统、接纳和最终完成的数量。
+83|每秒词元数|TPS · Tokens per Second|单位时间内处理的词元数量。单用户的生成速度与整个服务的输出速度不同。
+83|服务水平指标|SLI · Service Level Indicator|实际测量的服务表现，例如 95% 请求的首词元延迟不超过哪个值。
+83|服务水平目标|SLO · Service Level Objective|为指标规定的可验证目标，应说明门槛、统计对象和时间窗口。
+83|服务水平协议|SLA · Service Level Agreement|包含服务承诺以及未满足时如何处理等内容的协议。内部 SLO 可以更严格。
+83|达标率|SLO Attainment|满足规定条件的请求数除以纳入统计的请求总数。应说明失败、取消和超时是否计入。
+83|有效吞吐|Goodput|本课指单位时间内满足全部条件的完成请求数。有研究测的是达到规定达标率时可支持的最大负载。
+84|到达率|Arrival Rate · λ|单位时间到达系统的请求数。平均速率一样的两组流量也可能有不同突发性。
+84|饱和|Saturation|负载逼近或超过当前资源的可持续服务能力，继续施压主要造成积压和延迟。
+84|利用率|Utilization|某项资源忙碌时间或已用容量的比例。端口忙碌、显存占用和计算单元利用率并不等价。
+84|利特尔定律|Little's Law|在稳定且统计口径相同的系统里，平均在系统内的数量等于长期平均速率乘平均停留时间。
+84|开环与闭环负载|Open / Closed Loop|开环按给定到达规律发请求。闭环常在完成后补发，慢响应可能使实际到达率下降。
+85|关键路径|Critical Path|在给定依赖和时长下，决定整体最早完工时间的最长依赖路径。可以同时存在多条。
+85|加速比|Speedup|原耗时除以新耗时。原耗时 100 ms、新耗时 50 ms，加速比是 2。
+85|阿姆达尔定律|Amdahl's Law|固定工作量下，整体加速受未被优化部分限制。适用前要核对串行与重叠假设。
+86|负载重放|Trace Replay|用同一组到达时间、输入输出长度等条件重复运行不同方案，减少无关差异。
+86|预热与冷启动|Warm-up / Cold Start|冷启动可包含加载模型和准备内核的等待。预热后测量更接近日常稳定服务，两类结果要区分。
+86|基准测试|Benchmark|在约定条件下重复测量系统。至少记录模型版本、硬件、输入输出长度、并发、错误率与统计口径。
+86|消融实验|Ablation Study|有控制地移除或改变某个因素，观察结果变化，帮助区分不同改动的贡献。
+87|单位达标成本|Cost per Successful Request|同一统计窗口的总成本除以达标请求数。达标数为零时不能计算有限的单位成本。
+87|容量规划|Capacity Planning|根据负载、增长、服务目标和故障余量决定网络、设备与实例数，并通过压测验证。`;
+termSheet.split('\n').forEach(row=>{const [at,zh,en,definition]=row.split('|');lexicon.push({c:+at[0],p:+at[1],zh,en,definition})});
+library[2]=[
+ ['第 1–5 节 · Attention Is All You Need','https://arxiv.org/abs/1706.03762','看图 1、图 2 和第 3.2 节。完整论文包含编码器和解码器，本课集中讲因果自注意力。'],
+ ['第 2 节 · RoFormer','https://arxiv.org/abs/2104.09864','旋转位置表示与相对距离。'],
+ ['第 3–5 节 · Transformer Explainer','https://poloclub.github.io/transformer-explainer/','外部交互教学工具。浏览器可能下载模型。'],
+ ['第 6 节 · GQA','https://arxiv.org/abs/2305.13245','比较多头、分组查询和多查询。'],
+ ['第 7 节 · FlashAttention','https://arxiv.org/abs/2205.14135','分块计算如何减少中间读写。'],
+ ['数学进阶 · Transformer Math','https://jax-ml.github.io/scaling-book/transformers/','张量形状、层结构和计算量。']
+];
+library[3]=[
+ ['第 1 节 · NIST 计量单位','https://pml.nist.gov/cuu/Units/binary.html','十进制和二进制前缀换算。'],
+ ['第 1 节 · Hugging Face 量化概览','https://huggingface.co/docs/transformers/en/quantization/overview','不同数字表示和部署权衡。'],
+ ['第 2–3 节 · Transformer Inference','https://jax-ml.github.io/scaling-book/inference/','缓存、权重和推理建模。'],
+ ['第 4 节 · CUDA 编程模型','https://docs.nvidia.com/cuda/cuda-programming-guide/01-introduction/programming-model.html','线程块、线程束与硬件分工。'],
+ ['第 4–5 节 · How to Think About GPUs','https://jax-ml.github.io/scaling-book/gpus/','GPU 上如何组织计算与存储。'],
+ ['第 6–7 节 · Rooflines','https://jax-ml.github.io/scaling-book/roofline/','按计算和带宽推导性能上限。']
+];
+library[4]=[
+ ['第 1–2 节 · Orca，OSDI 2022','https://www.usenix.org/conference/osdi22/presentation/yu','迭代级调度如何适应不同生成长度。'],
+ ['第 3 节 · Sarathi-Serve，OSDI 2024','https://www.usenix.org/conference/osdi24/presentation/agrawal','分块预填充与解码调度。'],
+ ['第 4–5 节 · PagedAttention','https://arxiv.org/abs/2309.06180','逻辑块、物理块及共享。'],
+ ['第 6 节 · vLLM 前缀缓存','https://docs.vllm.ai/en/stable/features/automatic_prefix_caching/','相同前缀的适用范围。'],
+ ['第 7 节 · vLLM 优化指南','https://docs.vllm.ai/en/stable/configuration/optimization/','调度预算和抢占。'],
+ ['延伸 · 投机解码','https://arxiv.org/abs/2211.17192','候选生成和批量验证。']
+];
+library[5]=[
+ ['第 1、6、7 节 · DistServe','https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin','分离部署的动机、资源分配与服务目标。'],
+ ['第 1 节 · DistServe 演讲图示','https://www.usenix.org/system/files/osdi24_slides-zhong-yinmin.pdf#page=8','先看第 8 到 14 页的共置与分离示意。'],
+ ['第 2–5 节 · SGLang PD 分离','https://docs.sglang.io/docs/advanced_features/pd_disaggregation','交接、预留和传输重叠。'],
+ ['第 2、5 节 · vLLM 分离式预填充','https://docs.vllm.ai/en/stable/features/disagg_prefill/','连接器以及首词元和输出间隔的调优目标。'],
+ ['第 3 节 · Hugging Face 缓存原理','https://huggingface.co/docs/transformers/en/cache_explanation','传给下一阶段的数据是什么。']
+];
+library[6]=[
+ ['第 1 节 · NVIDIA NVLink','https://www.nvidia.com/en-us/data-center/nvlink/','辨认互联与交换设备。'],
+ ['第 1、4 节 · GPUDirect RDMA','https://docs.nvidia.com/cuda/gpudirect-rdma/','直接访问 GPU 显存的工作方式与限制。'],
+ ['第 2–4 节 · NVIDIA RDMA 编程手册','https://docs.nvidia.com/rdma-aware-networks-programming-user-manual-1-7.pdf','先看概念、队列对和工作请求。'],
+ ['第 5 节 · NVIDIA RoCE','https://docs.nvidia.com/doca/sdk/rdma-over-converged-ethernet.pdf','RoCE 两个版本的网络层次。'],
+ ['第 5 节 · 拥塞与流量控制','https://docs.nvidia.com/networking-ethernet-software/cumulus-linux-41/Network-Solutions/RDMA-over-Converged-Ethernet-RoCE/','理解 PFC 和 ECN 的不同作用，配置依设备而异。'],
+ ['第 6 节 · NCCL 集合通信','https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/usage/collectives.html','查看每一种操作的数据移动图。'],
+ ['第 7 节 · Sharded Matrices','https://jax-ml.github.io/scaling-book/sharding/','并行切分与通信之间的关系。']
+];
+library[7]=[
+ ['第 1–2 节 · Coflow 原始论文','https://www.mosharaf.com/wp-content/uploads/coflow-hotnets2012.pdf','从应用通信需求定义成组的流。'],
+ ['第 3–5 节 · Varys 演讲','https://www.mosharaf.com/wp-content/uploads/varys-talk-sigcomm14-08212014.pdf#page=7','图示单流与整组调度的差别。'],
+ ['第 5–6 节 · Varys 论文','https://www.mosharaf.com/wp-content/uploads/varys-sigcomm14.pdf','第 5 节介绍 SEBF 与 MADD。'],
+ ['第 6 节 · Aalo 论文','https://www.mosharaf.com/wp-content/uploads/aalo-sigcomm15.pdf','流量未知时的调度。'],
+ ['第 7 节 · 分阶段通信调度研究','https://arxiv.org/abs/2603.17456','研究预印本，讨论推理中跨阶段依赖与争用。'],
+ ['配套实验 · KV Cache 多流调度','https://github.com/niuliuyu2000-source/ai-knowledge-base/tree/main/demos/kv-coflow','用 48 组仿真进一步比较端口和等待时间。']
+];
+library[8]=[
+ ['第 1 节 · NVIDIA NIM 指标','https://docs.nvidia.com/nim/benchmarking/llm/metrics','计时事件、首词元和流式结果。'],
+ ['第 2 节 · The Tail at Scale','https://research.google/pubs/the-tail-at-scale/','为什么要检查长尾。'],
+ ['第 3、7 节 · Google SRE','https://sre.google/sre-book/service-level-objectives/','服务水平指标、目标与协议。'],
+ ['第 4 节 · MIT 排队论讲义','https://ocw.mit.edu/courses/15-760a-operations-management-spring-2002/e6c66bef8fc37c9f4928ea8f816895ab_lecture8_feb22.pdf#page=9','队列与 Little 定律。'],
+ ['第 5 节 · Rooflines','https://jax-ml.github.io/scaling-book/roofline/','计算与搬运在理想重叠下的用时估算。'],
+ ['第 6 节 · DistServe','https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin','论文如何定义服务目标和每卡有效吞吐。'],
+ ['第 7 节 · Anyscale 性能指标','https://docs.anyscale.com/llm/serving/benchmarking/metrics','延迟、吞吐与负载条件。']
+];
+library[1].push(['第 2 节 · BPE 分词算法','https://huggingface.co/learn/llm-course/zh-CN/chapter6/5','子词怎样由较小片段组合而来。']);
+// A searchable landing page and in-lesson reader
+const formulaSheet=`16|首词元延迟 TTFT|首个有效词元到达时刻 − 请求发出时刻|发送时刻为 0 ms，首词元在 96 ms 到达，TTFT 为 96 ms。
+16|平均生成间隔 TPOT|（最后到达 − 首次到达）÷（输出词元数 − 1）|第 1 个在 96 ms、第 4 个在 186 ms 到达，平均 30 ms。只有一个词元时不计算。
+24|点积|同位置的数相乘，再把乘积相加|[2, 1] 与 [1, −1] 的点积为 2 × 1 + 1 × (−1) = 1。
+25|Softmax 权重|每个分数取指数，再除以所有项的指数之和|三个分数相同，各占 1/3。用温度时先将分数除以正温度。
+25|值的加权和|各位置的权重乘以对应的值，再相加|权重为 0.75、0.25，值为 2、8，结果为 3.5。
+27|因果注意力配对|n × (n + 1) ÷ 2|6 个位置含自身共 21 对。这只是允许查看的配对数。
+31|权重字节数|参数个数 × 每个参数位数 ÷ 8|70 亿 × 16 ÷ 8 = 140 亿字节，约 13.04 GiB。忽略额外参数和存储开销。
+32|能放下几条请求|向下取整（扣除权重和预留后的空间 ÷ 每条缓存）|只剩 3.8 GiB，每条 0.5 GiB，只能完整放下 7 条。假设等长且无共享。
+33|单条 KV 缓存字节数|2 × 层数 × KV 头数 × 每头维度 × 每数的字节数 × 位置数|2 × 32 × 8 × 128 × 2 × 4096 字节 = 512 MiB。假设全层等宽、完整缓存。
+35|搬运时间|数据量 ÷ 有效带宽|以 2 TB/s 读取 14 GB，理论时间 7 ms。
+36|算术强度|浮点运算量 ÷ 数据读写量|500 GFLOP ÷ 8 GB = 62.5 FLOP/B。分母和带宽要对应同一级存储。
+36|屋顶线时间下界|计算量 ÷ 峰值算力 与 搬运量 ÷ 峰值带宽，取较大者|两项分别 2.5 ms 与 4 ms，理想重叠下至少要 4 ms。
+44|分页块数与尾块空余|块数向上取整（长度 ÷ 块长）。空余 = 块数 × 块长 − 长度|9 个位置，每块 4 个，需要 3 块，余 3 格。
+45|逻辑块和块内偏移|位置整除块长得到块号，余数为偏移|从 0 开始，位置 6 在长度 4 的逻辑块 1 中，偏移 2。物理块还要查表。
+53|缓存传输时间|本次需传的字节数 ÷ 有效字节速率|512 MiB ÷ 10 GB/s 约为 53.69 ms，忽略控制消息和启动时间。
+54|流水线交接|每份算时 + 每份传时 +（份数 − 1）× 两者中较长的时间|等长 4 份，每份算 20 ms、传 10 ms，理想重叠为 90 ms，串行为 120 ms。
+56|分池速率上限|取 P、D、网络三种容量中最小的一个|若每秒分别能处理 30、20、12 条，上限为 12 条。必须按相同的请求分布换算。
+62|串行传输|总字节数 ÷ 有效字节速率 + 笔数 × 每笔固定时间|100 MB 在 12.5 GB/s 下用 8 ms。若分 10 笔且每笔另耗 10 μs，共用 8.1 ms。
+63|带宽时延积 BDP|带宽 × 往返时间 RTT|100 Gb/s ÷ 8 × 80 μs = 1 MB。带宽若用比特每秒，结果也先是比特。
+71|协同流完成时间 CCT|所有必需流最晚的完成时刻 − 整组就绪时刻|组在 3 ms 就绪，最后一份在 13 ms 到达，耗时 10 ms。
+75|端口时间下界|逐端口计算总工作量 ÷ 速率，取最大值|最忙端口传 16 MB，速率 10 MB/s，整组至少需要 1.6 秒。
+82|最近秩分位数|升序排列，比例 × 样本数向上取整，从 1 起取对应项|100 条中 98 条为 100 ms、2 条为 1 秒。P95 为 100 ms，P99 为 1 秒。
+83|观测达标速率|观察窗口内满足全部目标的完成请求数 ÷ 窗口秒数|10 秒完成 100 条，其中 65 条达标，有效吞吐为每秒 6.5 条。
+84|稳定系统的平均在途量|平均速率 × 平均停留时间|稳定到达每秒 40 条，平均停留 0.25 秒，平均有 10 条在系统内。
+85|整体加速比|原用时 ÷ 新用时|原用时 100 ms，新用时 70 ms，加速约 1.43 倍。耗时降低 30%。
+87|单位达标成本|同一窗口的总成本 ÷ 达标请求数|60 秒花 0.20 元，达标 960 条，每千条约 0.208 元。零条达标时不除以零。`;
+const formulas=formulaSheet.split('\n').map(r=>r.split('|'));
+const ids=seq(8).map(i=>i+1);
+const srcTitle='AI 基础设施入门 · 全 8 课';
+const partRows=[null,introSections,...books.slice(2).map(b=>[...b.labs.map(l=>[l.name,l.title,l.lead]),['课后挑战','用五道题巩固这一课','先选自己的答案，再看解析。可以回到对应实验，改一个条件后再试。']])];
+const miniPaths=[
+'M8 12h28v20H22l-8 7v-7H8zM14 19h16m-16 6h10',
+'M11 13h7v7h-7zM11 28h7v7h-7zM31 13h7v7h-7zM31 28h7v7h-7zM18 17l13 14m-13 0 13-14',
+'M11 11h26v26H11zM17 17h14v14H17zM16 7v4m8-4v4m8-4v4M16 37v4m8-4v4m8-4v4M7 16h4m-4 8h4m-4 8h4m26-16h4m-4 8h4m-4 8h4',
+'M9 10h30v7H9zM9 21h18v7H9zM31 21h8v7h-8zM9 32h8v7H9zM21 32h18v7H21z',
+'M6 15h13v18H6zM29 15h13v18H29zM19 24h10m-4-4 4 4-4 4M10 20h5m18 8h5',
+'M7 11h13v9H7zM28 11h13v9H28zM17 31h14v8H17zM13 20v5h22v-5M24 25v6',
+'M7 12h12l12 24h10M7 36h12l12-24h10M7 24h34M37 8l4 4-4 4M37 32l4 4-4 4',
+'M8 8v31h33M13 29l8-10 8 5 10-14m-8 0h8v8M15 34h5m5 0h5m5 0h5'
+];
+const mini=c=>'<svg viewBox="0 0 48 48" class="miniArt" aria-hidden="true"><rect width="48" height="48" rx="13" fill="'+(c%3===2?'#dae9f5':c%3===0?'#f7e8d0':'#d9eee0')+'"/><path d="'+miniPaths[c-1]+'" stroke="'+(c%3===2?'#275578':c%3===0?'#855026':'#126554')+'" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function hero(){
+ const chip=join(seq(4).map(i=>join(seq(6).map(j=>'<rect x="'+(142+18*j)+'" y="'+(68+18*i)+'" width="14" height="14" rx="2" fill="'+((i+j)%4?'#8dc5a6':'#d8f6a2')+'"/>'))));
+ const pins=join(seq(7).map(i=>'<path d="M'+(151+i*15)+' 40v12m0 103v12M111 '+(63+i*14)+'h12m130 0h12" stroke="#c6e6c6" stroke-width="4"/>'));
+ const word=(x,y,t,w=50)=>'<g transform="translate('+x+' '+y+')"><rect width="'+w+'" height="32" rx="8" fill="#edf8e9"/><text x="'+w/2+'" y="22" text-anchor="middle" fill="#184f44" font-size="16" font-weight="600">'+t+'</text></g>';
+ return '<svg class="heroArt" viewBox="0 0 437 215" role="img" aria-label="从下雨的线索到雨伞的回答，输入与缓存通过处理器进行计算"><defs><pattern id="mesh" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.2" fill="#507d6c"/></pattern></defs><rect x="8" y="5" width="421" height="205" rx="20" fill="url(#mesh)"/>'+
+ '<path d="M50 53h48v39h40M42 108h89M42 159h52v-40h35M248 96h58V52h68M249 124h51v32h64" fill="none" stroke="#a2d4ba" stroke-width="2" stroke-dasharray="5 5"/>'+
+ '<g transform="translate(12 -5)">'+pins+'<rect x="121" y="52" width="145" height="108" rx="9" fill="#8abb9b"/><rect x="121" y="46" width="145" height="108" rx="9" fill="#d3ebcc" stroke="#eff9eb" stroke-width="2"/><rect x="131" y="56" width="125" height="88" rx="5" fill="#1b5248"/>'+chip+'</g>'+
+ word(11,37,'下雨')+word(11,92,'出门')+word(11,145,'带什么',68)+
+ '<g transform="translate(348 20)"><path d="M0 50Q2 10 37 10Q70 10 74 50Q61 39 49 50Q37 39 24 50Q13 39 0 50" fill="#c9ef95"/><path d="M37 10Q25 20 24 50M37 10Q48 21 49 50" stroke="#598763" stroke-width="1.8" fill="none"/><path d="M37 3V10M37 46v37q0 17-13 15-8-1-8-11" stroke="#f2f9db" stroke-width="4" fill="none" stroke-linecap="round"/></g>'+
+ word(333,142,'带上雨伞',97)+'<text x="205" y="194" fill="#d6f4c3" font-size="15" text-anchor="middle" letter-spacing="2">GPU</text></svg>';
+}
+const linkTo=(c,p=1)=>'#c'+c+'-'+p;
+function chapterList(){
+ return join(ids.map(c=>'<a href="'+linkTo(c)+'" class="chapter">'+mini(c)+'<div><b>第 '+num(c)+' 课　'+books[c].key+'</b><h3>'+books[c].title+'</h3><p>'+books[c].intro+'</p></div>'+icon('next')+'</a>'));
+}
+function plain(s){return s.toLowerCase().replace(/[\s·.／/()_—-]/g,'')}
+const jump=(c,p)=>'<a href="'+linkTo(c,p)+'">第 '+c+' 课 · '+p+'　'+partRows[c][p-1][0]+icon('next')+'</a>';
+function searchInto(el,input,restrict=0,emptyAll=false){
+ const key=plain(input);
+ if(!key&&!emptyAll){el.innerHTML='';return}
+ const hits=lexicon.map(t=>{
+   const n=plain(t.zh),e=plain(t.en),a=t.en.toLowerCase().split(/[ ·/]+/).map(plain);
+   let rank=key===''?1:(n===key||a.includes(key)||e===key)?5:n.startsWith(key)||e.startsWith(key)?4:n.includes(key)||e.includes(key)?3:plain(t.definition).includes(key)?1:0;
+   if(input.trim()&&t.en.split(' · ')[0].split(' / ').includes(input.trim()))rank+=2;return {t,rank};
+ }).filter(x=>x.rank>0&&(!restrict||x.t.c===restrict)).sort((a,b)=>b.rank-a.rank);
+ const matches=key?ids.flatMap(c=>restrict&&c!==restrict?[]:partRows[c].slice(0,7).flatMap((v,j)=>plain(v.join(' ')).includes(key)?[jump(c,j+1)]:[])):[];
+ el.innerHTML='<div class="foundHeader"><b>'+hits.length+' 个词条</b><small>'+(matches.length?'另有 '+matches.length+' 个相关小节':'点词条下的链接可回到实验')+'</small></div>'+
+ (matches.length?'<div class="resultsLinks">'+join(matches)+'</div>':'')+
+ join(hits.map(({t})=>'<article class="hit"><h3>'+t.zh+'<small>'+t.en+'</small></h3><p>'+t.definition+'</p>'+jump(t.c,t.p)+'</article>'))+
+ (!hits.length&&!matches.length?'<p>试试更短的词，或换成英文缩写。也可以把筛选切换到全部课程。</p>':'');
+}
+function landing(){
+ const h=$('hub');
+ h.innerHTML='<section class="hero"><div><div class="eyebrow">AI 基础设施　/　零基础互动课</div><h1>大模型推理与网络调度</h1><p>跟着一句“下雨了，出门带什么？”，看模型怎样选词、显卡怎样分工，数据怎样穿过网络。</p><div class="row"><a class="action" href="#c1-1">从第 1 课开始 '+icon('next')+'</a><button id="openTerms">查 '+lexicon.length+' 个词条</button></div></div>'+hero()+'</section>'+
+ '<div id="lookupLine"><div><h2>全部 8 课</h2><small>每课 7 个互动小节和 5 道自测题</small></div><label><span class="sr">查找基础概念或课程</span><input type="search" id="hubQuery" placeholder="查词或找实验，如 显存、RDMA"></label></div><div id="findings" class="entries"></div><div id="topics">'+chapterList()+'</div>'+
+ '<p class="mini" style="margin-top:19px">课件独立运行，无需安装模型。示例数值用于讲解，打开外部参考资料时才需联网。可将带小节编号的网址保存为浏览器书签，答题记录保留到本页刷新或关闭。</p>';
+ $('openTerms').onclick=()=>openReader('glossary');
+ $('hubQuery').oninput=e=>{const q=e.target.value;$('topics').hidden=!!plain(q);searchInto($('findings'),q)};
+}
+const outline=()=>join(sections.map((v,i)=>'<a href="'+linkTo(chapter,i+1)+'" '+(current===i?'aria-current="step"':'')+'><span class="mono">'+num(i+1)+'</span>'+v[0]+'</a>'));
+function showEquations(){
+  $('terms').innerHTML='<div class="foundHeader"><b>'+formulas.length+' 条算式</b><small>字节按 B 计，比特按 b 计。示例单位见各条说明。</small></div>'+join(formulas.map(([at,name,expr,example])=>'<article class="hit"><h3>'+name+'</h3><p class="formula">'+expr+'</p><p>'+example+'</p>'+jump(+at[0],+at[1])+'</article>'));
+}
+function openReader(mode,initial=''){
+ if(timer&&chapter===1&&current===0)$('run').click();
+ const body=$('modalBody');
+ $('modalTitle').textContent={map:'全部课程',sources:chapter?'第 '+chapter+' 课 · 参考资料':'分课参考资料',glossary:'基础知识速查',menu:'本课目录'}[mode];
+ if(mode==='menu'){
+  body.innerHTML=chapter?'<nav class="outline" aria-label="本课目录">'+outline()+'</nav>':chapterList();
+ }else if(mode==='map'){
+  body.innerHTML=chapterList();
+ }else if(mode==='sources'){
+  body.innerHTML='<p>课程依据公开资料编写。教学中的参数、概率和耗时均为模拟值。链接在新标签页打开，需要联网。</p>'+join((chapter?[chapter]:ids).map(c=>'<h3>第 '+c+' 课　'+books[c].title+'</h3><dl>'+join(library[c].map(([k,url,reason])=>'<dt><a href="'+url+'" target="_blank" rel="noopener noreferrer">'+k+' ↗</a></dt><dd>'+reason+'</dd>'))+'</dl>'));
+ }else{
+  body.innerHTML='<div class="switch" aria-label="速查类型"><button id="wordsTab" aria-pressed="true">词汇 '+lexicon.length+'</button><button id="mathTab" aria-pressed="false">常用公式 '+formulas.length+'</button></div><div class="searchTools" id="wordTools"><input type="search" id="dictionary" aria-label="术语搜索" placeholder="中文、英文或缩写"><select id="courseFilter" aria-label="筛选课程"><option value="0">全部课程</option>'+join(ids.map(i=>'<option value="'+i+'">第 '+i+' 课</option>'))+'</select></div><div id="terms" class="entries"></div>';
+  $('dictionary').value=initial;
+  const refresh=()=>searchInto($('terms'),$('dictionary').value,+$('courseFilter').value,true);
+  $('dictionary').oninput=refresh;$('courseFilter').onchange=refresh;
+  function toggle(math){
+   $('wordsTab').setAttribute('aria-pressed',String(!math));$('mathTab').setAttribute('aria-pressed',String(math));
+   $('wordTools').hidden=math;
+   if(math)showEquations();else refresh();
+   $('reader').scrollTop=0;
+  }
+  $('wordsTab').onclick=()=>toggle(false);$('mathTab').onclick=()=>toggle(true);
+  refresh();
+ }
+ $('reader').showModal();$('reader').scrollTop=0;
+ if(mode==='glossary')$('dictionary').focus({preventScroll:true});
+}
+const quizState={};
+let chapter=0,sections=[],problems=[],qIndex=0,selected=[],firstTry=[];
+function go(i){if(i===current){$('lessonTitle').focus();return}location.hash=linkTo(chapter,i+1)}
+function render(){
+ clearInterval(timer);timer=0;
+ if($('reader').open)$('reader').close();
+ if(chapter)quizState[chapter]={qIndex,selected,firstTry,reviewing};
+ const m=location.hash.match(/^#c([1-8])-([1-8])$/);
+ chapter=m?+m[1]:0;
+ const i=m?+m[2]-1:-1;
+ const moved=current!==-1;current=i;
+ document.querySelector('.frame').hidden=!chapter;
+ $('hub').hidden=!!chapter;
+ $('menu').style.display=chapter?'':'none';
+ const mapButton=document.querySelector('[data-open="map"]');
+ mapButton.hidden=!chapter;
+ if(!chapter){
+  document.title=srcTitle;
+  landing();window.scrollTo(0,0);return;
+ }
+ $('hub').innerHTML='';
+ sections=partRows[chapter];problems=tests[chapter];
+ const q=quizState[chapter];qIndex=q?.qIndex??0;selected=q?.selected??Array(problems.length).fill(-1);firstTry=q?.firstTry??Array(problems.length).fill(-1);
+ reviewing=i!==7&&(q?.reviewing??false);
+ document.title=sections[i][0]+' · 第 '+chapter+' 课 · AI 基础设施';
+ $('chapterNo').textContent='第 '+num(chapter)+' 课';
+ document.querySelector('aside h2').textContent=books[chapter].title;
+ document.querySelector('aside p').textContent='共 8 步 · 约 '+(chapter===1?15:20)+' 分钟';
+ $('outline').innerHTML=outline();
+ document.querySelector('.track').innerHTML=join(sections.map((_,j)=>'<i class="'+(j<i?'done':j===i?'now':'')+'"></i>'));
+ $('position').innerHTML='第 '+num(chapter)+' 课　/　'+sections[i][0]+' <span class="mono">'+num(i+1)+' / 08</span>';
+ $('lessonTitle').textContent=sections[i][1];$('lead').textContent=sections[i][2];
+ $('back').innerHTML=icon('back')+(i?'上一步':'课程首页');
+ $('back').onclick=()=>{if(i)go(i-1);else location.hash='home'};
+ $('footLabel').textContent='第 '+(i+1)+' 步，共 8 步';
+ $('next').innerHTML=(i===7?(chapter===8?'返回课程首页':'进入第 '+(chapter+1)+' 课'):sections[i+1][0])+icon('next');
+ $('next').onclick=()=>{if(i<7)go(i+1);else location.hash=chapter<8?linkTo(chapter+1):'home'};
+ $('returnRow').hidden=!reviewing;
+ $('returnQuiz').innerHTML=icon('back')+(qIndex===problems.length?'返回测验结果':'返回第 '+(qIndex+1)+' 题');
+ $('returnQuiz').onclick=()=>go(7);
+ if(i===7)quiz();else if(chapter===1)[journey,tokenLesson,predict,hardware,cacheLab,latency,network][i]();else experiment(i);
+ const group=lexicon.filter(t=>chapter===1&&i===6?['预填充与解码分离','数据流','协同流、集合流','协同流完成时间'].includes(t.zh):t.c===chapter&&t.p===i+1);
+ $('related').innerHTML=group.length?'<small>本节查词</small>'+join(group.map((t,j)=>'<button data-quick="'+j+'">'+t.zh+'</button>')):'';
+ on('quick',j=>openReader('glossary',group[j].zh));
+ if(moved)$('lessonTitle').focus({preventScroll:true});
+ window.scrollTo(0,0);
+}
+function quiz(){
+ const count=problems.length;
+ $('lesson').innerHTML='<div id="quizBox" class="lab"></div>';
+ function paint(focus=false){
+  const box=$('quizBox');
+  if(qIndex===count){
+   const missed=problems.map((p,i)=>p[2]===firstTry[i]?-1:i).filter(x=>x>=0);
+   box.innerHTML='<div class="pad stack"><span class="eyebrow">第 '+num(chapter)+' 课 · 已完成</span><h2 tabindex="-1" id="qHead">首次答对 '+(count-missed.length)+' / '+count+' 题</h2><p>'+(missed.length?'你已经把错题改对了。带着下面的解释回看相关实验，再试一次。':'五题都答对了。可以试着把其中一个例子讲给别人听。')+'</p>'+
+   join(problems.map((q,i)=>'<div><span class="tag '+(missed.includes(i)?'hot':'')+'">第 '+(i+1)+' 题'+(missed.includes(i)?' · 已订正':'')+'</span>　<b>'+q[1][q[2]]+'</b><p>'+q[3][q[2]]+'</p><button class="clear" data-review="'+q[4]+'">回看'+sections[q[4]][0]+icon('next')+'</button></div>'))+
+   '<div class="row"><button id="retry">再做一次</button><button class="primary" id="plan">查看全部课程</button></div></div>';
+   on('review',i=>{reviewing=true;go(i)});
+   $('retry').onclick=()=>{qIndex=0;selected.fill(-1);firstTry.fill(-1);paint(true)};
+   $('plan').onclick=()=>openReader('map');
+  }else{
+   const [stem,options,correct,feedback,review]=problems[qIndex],choice=selected[qIndex],ok=choice===correct;
+   box.innerHTML='<div class="pad stack"><div class="row space"><span class="tag">第 '+(qIndex+1)+' 题 / 共 '+count+' 题</span><span class="mini">可重试 · 记录第一次选择</span></div><h2 id="qHead" tabindex="-1">'+stem+'</h2><div class="answers">'+opt(options.map((x,i)=>'<strong>'+'ABC'[i]+'</strong>'+x),'option',choice)+'</div><div id="fb" class="feedback '+(choice<0?'':ok?'correct':'incorrect')+'" role="status">'+(choice<0?'选出你认为正确的答案。':'<b>'+(ok?'答对了。':'再试一次。')+'</b>'+feedback[choice])+'</div><div class="actions"><button id="review">回看实验</button><button id="qNext" class="primary" '+(ok?'':'disabled')+'>'+(qIndex===count-1?'查看结果':'下一题')+icon('next')+'</button></div></div>';
+   if(choice!==-1&&!ok)box.querySelectorAll('[data-option]')[choice].classList.add('wrong');
+   on('option',i=>{if(firstTry[qIndex]===-1)firstTry[qIndex]=i;selected[qIndex]=i;paint();box.querySelectorAll('[data-option]')[i].focus({preventScroll:true})});
+   $('review').onclick=()=>{reviewing=true;go(review)};
+   $('qNext').onclick=()=>{if(ok){qIndex++;paint(true)}};
+  }
+  if(focus)$('qHead').focus();
+ }
+ paint();
+ note('分数只记录每题第一次选择。答错后可以再试，也可以点“回看实验”，再点页首的返回按钮。刷新或关闭页面会清空答题记录。');
+}
+$('allChapters').onclick=()=>location.hash='home';
+$('modalBody').addEventListener('click',e=>{if(e.target.closest('a[href^="#"]'))$('reader').close()});
+window.addEventListener('keydown',e=>{
+ if($('reader').open||e.ctrlKey||e.metaKey||e.altKey||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+ if(e.key==='/'){e.preventDefault();openReader('glossary')}
+});
+$('close').innerHTML=icon('close');$('close').onclick=()=>$('reader').close();
+const toolIcons={menu:'map',map:'map',glossary:'book',sources:'source'};
+document.querySelectorAll('[data-open]').forEach(button=>{
+ const key=button.dataset.open;button.innerHTML=icon(toolIcons[key])+button.textContent;
+ button.onclick=()=>openReader(key);
+});
+window.addEventListener('hashchange',render);
+render();
+</script>
+</body>
+</html>

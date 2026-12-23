@@ -2,13 +2,14 @@
 
 用中文记录 AI 技术调研、代码示例和实验。每篇笔记从一个具体问题出发，列出参考来源、验证方法和仍然存在的疑问。
 
-**快速入口**　[每日调研](daily/) · [专题研究](research/) · [代码示例](examples/) · [学习资料](resources/)
+**快速入口**　[AI 基础设施互动课](courses/ai-infra/) · [基础知识速查](courses/ai-infra/reference.md) · [每日调研](daily/) · [专题研究](research/) · [代码示例](examples/) · [学习资料](resources/)
 
 ## 从一个问题开始
 
 | 我想了解 | 阅读入口 |
 | --- | --- |
-| 按下发送后，AI 怎样回答？ | [AI 基础设施入门 · 第 1 课（离线互动）](courses/ai-infra/) |
+| 从一条提问到多卡推理，GPU 和网络怎样协作？ | [大模型推理与网络调度 · 8 课离线互动](courses/ai-infra/) |
+| 在哪里查 KV Cache、PD 分离、RDMA 和 Coflow？ | [288 个中英文词条](courses/ai-infra/reference.md) · [26 条公式与算例](courses/ai-infra/reference.md#equations) |
 | 哪些任务适合让模型自己决定下一步？ | [AI Agent · 智能体](research/AI-Agent/) |
 | 怎样判断一个回答有可靠的原文依据？ | [RAG · 检索增强生成](research/RAG/) |
 | AI 应用怎样发现和调用外部工具？ | [MCP · 模型上下文协议](research/MCP/) |

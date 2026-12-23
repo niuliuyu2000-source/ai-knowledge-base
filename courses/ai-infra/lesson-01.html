@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>按下发送后，AI 怎样回答？ · AI 基础设施第一课</title>
+<style>
+*{box-sizing:border-box}
+:root{--paper:#f7f8f4;--ink:#172e2c;--muted:#526a65;--line:#d9e3dd;--teal:#096554;--soft:#e2f3e9;--lime:#caee95;--amber:#874111;--warm:#fff0d9;--blue:#305a85;--ice:#e8f1fb;--body:"Segoe UI","Microsoft YaHei UI","PingFang SC","Noto Sans CJK SC",sans-serif}
+body{font:16px/1.7 var(--body);color:var(--ink);margin:0;background:var(--paper);overflow-wrap:anywhere}
+button,input,select{font:inherit;color:inherit}
+button,select,summary,a,input[type=range]{cursor:pointer}
+button{border:1px solid var(--line);background:white;min-height:42px;border-radius:11px;padding:8px 16px;font-size:14px;font-weight:600;line-height:1.45;display:inline-flex;gap:7px;align-items:center;justify-content:center}
+button:hover:not(:disabled),select:hover{border-color:var(--teal);color:var(--teal)}
+button:disabled{cursor:default;opacity:.46}
+:focus-visible{outline:3px solid #b47724;outline-offset:3px}
+button.primary{background:var(--teal);border-color:var(--teal);color:white}
+button.primary:hover:not(:disabled){background:#054b3f;color:white}
+button[aria-pressed=true]{background:var(--soft);color:#084e42;border-color:var(--teal)}
+button.clear{border-color:transparent;background:transparent}
+p,h1,h2,h3,ol,ul,dl,dd{margin:0}
+a{color:var(--teal);text-underline-offset:4px}
+b,strong{font-weight:650}
+h1{font-size:clamp(26px,2.5vw,36px);letter-spacing:-.035em;line-height:1.32;margin:8px 0 10px;font-weight:720}
+h2{font-size:21px;line-height:1.45}
+h3{font-size:17px;line-height:1.6}
+.mini,small{font-size:13px;line-height:1.65;color:var(--muted)}
+.mono,.num,.tag,output{font-variant-numeric:tabular-nums}
+.mono{font-family:Consolas,monospace;letter-spacing:.04em}
+.row{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+.space{justify-content:space-between}
+.stack{display:grid;gap:15px}
+.top{background:#fff;border-bottom:1px solid var(--line)}
+.topin{max-width:1300px;margin:auto;padding:0 4%;min-height:71px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:12px;font-size:17px;font-weight:700;white-space:nowrap}
+.brand em{font-style:normal;color:var(--muted);font-weight:400;font-size:14px;padding-left:15px;border-left:1px solid var(--line)}
+.icon{width:18px;height:18px;flex-shrink:0}
+.tools{display:flex;gap:4px}
+.tools button{padding:6px 11px}
+#menu{display:none}
+.frame{max-width:1300px;margin:auto;padding:36px 4% 45px;display:grid;grid-template-columns:210px minmax(0,1fr);gap:clamp(32px,4.6vw,72px)}
+aside{align-self:start;position:sticky;top:24px}
+.eyebrow{color:var(--teal);display:flex;align-items:center;gap:10px;font-size:13px;font-weight:650;letter-spacing:.03em}
+.eyebrow:before{content:"";width:22px;height:3px;background:#289079}
+aside h2{margin:8px 0 4px}
+.track{display:flex;gap:4px;margin:18px 0 25px}
+.track i{height:5px;background:#dde5df;flex:auto;border-radius:2px}
+.track .done{background:var(--teal)}
+.track .now{background:#67bda1}
+.outline{display:grid;gap:5px}
+.outline a{display:flex;align-items:center;gap:14px;color:var(--muted);font-size:15px;line-height:1.4;text-decoration:none;padding:13px 11px;border-radius:10px}
+.outline a:hover{background:#e6eee8}
+.outline a[aria-current=step]{background:var(--teal);color:white;font-weight:600}
+.outline span{font-size:13px;color:inherit}
+.outline a[aria-current=step] span{color:var(--lime)}
+.sidefoot{margin-top:24px;border-top:1px solid var(--line);padding:15px 5px;max-width:28em}
+main{min-width:0}
+main header{margin-bottom:20px}
+main header>p{color:var(--muted);line-height:1.75;max-width:50em}
+main header .eyebrow{justify-content:flex-start}
+main header .eyebrow>span{font-weight:400;color:var(--muted)}
+.lab{background:#fff;border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.pad{padding:clamp(16px,2.25vw,28px)}
+.pad+.pad{border-top:1px solid var(--line)}
+.hint{color:var(--teal);background:var(--soft);padding:14px 18px;border-radius:12px;font-size:15px;line-height:1.7}
+.tag{font-size:13px;border-radius:7px;background:var(--soft);color:var(--teal);padding:3px 9px;display:inline-block;line-height:1.5;font-weight:600}
+.tag.hot,.hot{background:var(--warm);color:var(--amber)}
+.tag.cool{color:var(--blue);background:var(--ice)}
+.lesson-note{display:flex;gap:12px;margin:19px 0;color:#34534e;font-size:15px}
+.lesson-note .icon{flex:none;margin-top:5px;stroke:var(--teal)}
+details{font-size:15px;border-top:1px solid var(--line);padding:12px 0}
+summary{font-weight:600;color:var(--teal)}
+details p{padding:9px 0 0}
+details p+p{padding-top:10px}
+.foot{display:flex;gap:12px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);margin-top:15px;padding-top:18px}
+.foot button{min-height:46px}
+.foot small{flex:1;text-align:center}
+.foot button.clear{padding-inline:6px}
+#lessonTitle:focus{outline:none}
+.scene{background:#e9f3ec;position:relative;padding:17px 5% 18px}
+.art{display:block;width:100%;max-height:225px;overflow:visible}
+.scene .sceneheads{display:flex;justify-content:space-between;padding:0 2%;font-size:13px;color:#38635b}
+.cap{display:flex;gap:8px;align-items:center}
+.dot{background:#14765f;width:7px;height:7px;display:inline-block;border-radius:50%}
+.convo{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px 16px;margin-top:4px}
+.speech{font-size:16px;display:flex;align-items:center;gap:11px;flex-wrap:wrap;line-height:1.5}
+.speech b{background:white;border:1px solid #cddfd3;padding:9px 16px;border-radius:4px 15px 15px 15px}
+.speech label,.speech .sender{font-size:13px;color:#39675b;font-weight:600}
+.reply{background:#154f45;color:#fff;border-radius:15px 15px 4px;padding:9px 16px;min-width:142px;display:flex;align-items:center;gap:3px;justify-content:center;font-weight:600}
+.reply.idle{background:#d5e9dd;color:#42665e;font-weight:400;font-size:14px}
+.cursor{width:2px;height:1em;background:var(--lime);margin-left:3px;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.25}}
+.journey{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.journey button{position:relative;padding:9px 2px;background:#f6f8f6;border-color:transparent;gap:8px}
+.journey button[aria-pressed=true]{background:var(--soft);border-color:#74a492}
+.journey .num{color:var(--teal);font-size:12px}
+.live{min-height:3.5em;font-size:15px}
+#returnRow{margin-bottom:12px}
+#pieces button{flex-direction:column;min-width:54px;gap:2px;padding:9px 13px}
+#pieces kbd{font-family:Consolas,monospace;font-weight:400;font-size:13px;color:var(--muted)}
+.gpu g{cursor:pointer}
+.gpu g:hover>rect:first-child{stroke:#278569;stroke-width:2}
+@media(min-width:981px) and (max-height:820px){.frame{padding-top:21px}.art{max-height:172px}.scene{padding-block:13px}.live{min-height:3.2em}.lab .pad{padding-block:20px}}
+.livename{color:var(--teal);font-weight:700}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.actions .mini{margin-left:auto}
+.actions button{min-height:44px}
+.switch{display:flex;flex-wrap:wrap;gap:7px}
+.switch button{padding:7px 14px}
+.chips{display:flex;align-items:stretch;gap:7px;flex-wrap:wrap}
+.piece{min-width:44px;border-radius:9px;display:inline-grid;line-height:1.5;text-align:center;place-items:center;padding:8px 11px;gap:6px;background:#f0f4f1;color:var(--ink)}
+.piece kbd{display:block;color:var(--muted);font:13px Consolas,monospace}
+.piece[aria-pressed=true] kbd{color:var(--teal)}
+.flowline{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:14px;line-height:1.7}
+.flowline b{background:var(--soft);color:var(--teal);padding:6px 12px;border-radius:8px}
+.question{font-size:clamp(18px,2vw,22px);font-weight:600;line-height:1.8}
+.question mark{background:#cfedab;color:#194e3a;border-radius:6px;padding:2px 4px}
+.bars{display:grid;gap:12px}
+.bars>div{display:grid;grid-template-columns:4em 1fr 3em;align-items:center;gap:10px;font-size:15px}
+.bars b{text-align:right}
+.strip{height:16px;background:#eff3f0;overflow:hidden;border-radius:5px}
+.strip i{height:100%;background:#96c9ba;display:block;border-radius:4px;transition:width .3s}
+.bars>div:first-child i{background:var(--teal)}
+.duo{display:grid;gap:24px;grid-template-columns:1fr 1fr;align-items:center}
+.gpu{width:100%;display:block;max-height:270px}
+.textblock p{font-size:15px;color:#344f49;margin-top:10px}
+.textblock h3{font-size:20px}
+.kvrow{display:flex;gap:4px;flex-wrap:wrap}
+.kvrow span{display:grid;flex:1;min-width:38px;max-width:80px;text-align:center;place-items:center;padding:9px 1px;border-radius:7px;font-size:14px;font-weight:600;background:#f2f5f3}
+.kvrow .read{background:var(--ice);color:var(--blue)}
+.kvrow .new{background:var(--soft);color:var(--teal)}
+.kvrow small{font-size:11px;color:inherit}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 14px}
+.stats>div{border-top:1px solid var(--line);padding-top:10px}
+.stats b{display:block;font-size:clamp(20px,2vw,25px);font-variant-numeric:tabular-nums;font-weight:650;color:var(--teal)}
+.stats label{font-size:14px}
+.sliders{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}
+.sliders label{font-size:14px}
+input[type=range]{display:block;accent-color:var(--teal);width:100%;margin:5px 0 0;height:26px}
+output{font-weight:650;color:var(--teal)}
+.axis{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.timeline{display:flex;height:34px;gap:0;border-radius:7px;overflow:hidden;background:#f2f5f3}
+.timeline i{display:block;min-width:0;height:100%;transition:width .25s}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--muted)}
+.legend span{display:flex;gap:6px;align-items:center}
+.legend i{height:10px;width:10px;border-radius:2px}
+.wait{background:#b4bfc0}.prep{background:#107962}.out{background:#5489bb}.stall{background:#dc8e42}
+label.check{display:flex;align-items:center;gap:7px;font-size:14px;cursor:pointer}
+input[type=checkbox]{width:17px;height:17px;accent-color:var(--teal)}
+.lane{display:grid;grid-template-columns:5em 1fr 4.4em;gap:8px;align-items:center;font-size:14px}
+.lane>b{text-align:right}
+.lane .strip{height:18px}
+.lane i{background:var(--teal)}
+.lane .slow i{background:#ce7830}
+.answers{display:grid;gap:8px}
+.answers button{justify-content:flex-start;text-align:left;padding:12px 14px;font-weight:500}
+.answers button strong{color:var(--muted);width:25px;flex-shrink:0}
+.answers .wrong[aria-pressed=true]{color:var(--amber);background:var(--warm);border-color:#ce8943}
+.feedback{padding:14px;background:#f1f4f2;border-radius:10px;font-size:15px}
+.feedback button{min-height:36px;font-size:13px}
+.feedback.correct{background:var(--soft)}
+.feedback.incorrect{background:var(--warm)}
+.summary{margin:0;padding-left:20px}
+.summary li+li{margin-top:7px}
+dialog{color:var(--ink);width:min(610px,94%);padding:0;border:1px solid var(--line);border-radius:18px;max-height:84dvh;overflow:auto}
+dialog::backdrop{background:rgba(13,39,34,.42)}
+.dialoghead{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:white;border-bottom:1px solid var(--line);padding:12px 20px;z-index:1}
+.dialoghead button{min-width:43px;padding:6px}
+dialog .pad{display:grid;gap:14px;font-size:15px}
+dt{font-weight:650;color:var(--teal);margin-top:15px}
+dt:first-child{margin-top:0}
+dd{padding:4px 0 12px;border-bottom:1px solid var(--line)}
+#dictionary{width:100%;padding:10px 14px;border:1px solid #a8bcb3;background:var(--paper);border-radius:9px;min-width:0}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+@media(max-width:980px){
+.frame{grid-template-columns:minmax(0,1fr);max-width:870px;padding-top:26px}
+aside,.brand em{display:none}#menu{display:inline-flex}
+.topin{min-height:64px}.art{max-height:205px}
+}
+@media(max-width:640px){
+.topin{padding:10px 4%;gap:4px;align-items:center}
+.brand{font-size:15px;gap:7px}
+.brand svg{width:29px;height:29px}
+.tools{gap:0}
+.tools button{padding:4px 7px;font-size:13px;gap:4px}
+.tools button .icon{display:none}
+.frame{padding:21px 4% 28px}
+main header{margin-bottom:15px}
+main header>p{font-size:15px}
+.scene{padding:14px 4%}
+.sceneheads{font-size:12px!important}
+.speech{font-size:15px;gap:8px}
+.convo .speech:nth-child(2){margin-left:auto}
+.journey{gap:4px}
+.journey button{gap:3px;font-size:13px}
+.journey .num{display:none}
+.actions .mini{margin-left:0;flex-basis:100%}
+.actions button{padding:9px 12px}
+.duo,.sliders{grid-template-columns:1fr;gap:12px}
+.stats{gap:8px}.stats label,.stats small{font-size:12px}
+.stats b{font-size:19px}.gpu{max-height:190px}
+.foot small{display:none}.foot button{font-size:14px}
+.piece{padding:7px 10px}
+.live{min-height:5.1em}
+.switch button{font-size:14px;padding:7px 11px}
+.lane{grid-template-columns:3em 1fr 4em}
+}
+@media(max-width:405px){
+.brand span{display:none}.tools button{padding-inline:8px}
+.stats{grid-template-columns:1fr 1fr}.stats>div:last-child{grid-column:1/-1}
+.actions{gap:7px}.actions button{padding-inline:9px}
+.foot button{font-size:13px;padding-inline:10px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header class="top">
+ <div class="topin">
+  <div class="brand"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#105a4f"/><path d="m6 21 12 6 12-6v4l-12 6-12-6z" fill="#85c9ad"/><path d="m6 15 12 6 12-6v4l-12 6-12-6z" fill="#e7f8df"/><path d="m6 11 12-6 12 6-12 6z" fill="#c9ef95"/></svg><span>AI 知识库</span><em>基础设施入门</em></div>
+  <div class="tools"><button class="clear" id="menu" data-open="menu">目录</button><button class="clear" data-open="map">学习路线</button><button class="clear" data-open="glossary">词汇表</button><button class="clear" data-open="sources">参考资料</button></div>
+ </div>
+</header>
+<div class="frame">
+ <aside>
+  <div class="eyebrow">第 01 课</div>
+  <h2>大模型推理入门</h2>
+  <p class="mini">零基础 · 约 15 分钟</p>
+  <div class="track" aria-hidden="true"></div>
+  <nav class="outline" aria-label="本课目录" id="outline"></nav>
+  <div class="sidefoot mini">所有示例都是离线教学模拟。只有打开参考资料中的外部链接才需联网。</div>
+ </aside>
+ <main>
+  <header>
+   <div class="eyebrow" id="position"></div>
+   <h1 id="lessonTitle" tabindex="-1"></h1>
+   <p id="lead"></p>
+  </header>
+  <div id="returnRow" class="row" hidden><button class="primary" id="returnQuiz"></button></div>
+  <div id="lesson"></div>
+  <div id="note"></div>
+  <footer class="foot"><button id="back" class="clear">上一步</button><small id="footLabel"></small><button id="next" class="primary">下一步</button></footer>
+ </main>
+</div>
+<dialog id="reader" aria-labelledby="modalTitle"><div class="dialoghead"><h2 id="modalTitle"></h2><button id="close" aria-label="关闭"></button></div><div id="modalBody" class="pad"></div></dialog>
+<noscript>请启用浏览器的 JavaScript 功能，运行离线教学实验。</noscript>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const icons={back:'M19 12H5m6-6-6 6 6 6',next:'M5 12h14m-6-6 6 6-6 6',close:'M6 6l12 12M18 6 6 18',send:'M3 3l18 9-18 9 3-9zM6 12h15',play:'M7 4l12 8-12 8z',pause:'M8 5v14m8-14v14',info:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20M12 11v6m0-10v.3',book:'M12 6Q7 2 2 5v14q5-3 10 1 5-4 10-1V5q-5-3-10 1v14',map:'M4 5h4m-4 7h4m-4 7h4M12 5h8m-8 7h8m-8 7h8',source:'M10 4H4v16h16v-6M14 3h7v7m0-7L10 14'};
+const icon=key=>'<svg class="icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[key]+'"/></svg>';
+const sections=[
+ ['跟踪一条消息','按下发送后，AI 怎样回答？','先发一条模拟消息。看一看问题怎样到达服务器，再观察回答是一下出现，还是一点点出现。'],
+ ['文字变成数字','模型眼里，一句话有多长？','人看到的是文字，模型先接收一串编号。试着换一套切分规则，同一句话会占几个位置？'],
+ ['预测下一步','它怎么知道该接“雨伞”？','模型会给下一个可能出现的片段分配概率。换一个天气，再看看候选答案怎样改变。'],
+ ['认识 GPU','谁在计算，谁在存数据？','回答问题的服务器也是一台计算机。点选部件，看看一条消息在里面经过哪些地方。'],
+ ['复用计算结果','为什么不必每次都重读全文？','模型把已处理位置的键和值这两组数字（KV）暂存起来。走完四轮，看看这些缓存能省下哪些计算。'],
+ ['测量等待时间','等开头，还是等下一个词元？','同样是“慢”，可能慢在不同的地方。调整一个条件，看看第一段文字和整段回答分别何时到达。'],
+ ['分工与传输','把两步分开，会更快吗？','你正在读一段回答，另一个用户刚上传长文档。两条请求共用设备时，长文档可能让你的回答停顿。'],
+ ['课后挑战','你能解释一次完整的回答吗？','用五道小题检查理解。每次选择后都有解释，可以回到相关实验再试。']
+];
+const promptTokens=['今天','下雨','了','，','出门','带','什么','？'], answer=['带','上','雨伞','。'];
+const promptText=promptTokens.join('');
+let current=-1, timer=0, reviewing=false;
+const num=n=>String(n).padStart(2,'0');
+const join=a=>a.join('');
+const opt=(list,id,selected)=>join(list.map((v,i)=>'<button data-'+id+'="'+i+'" aria-pressed="'+(i===selected)+'">'+v+'</button>'));
+function press(key,idx){document.querySelectorAll('[data-'+key+']').forEach(el=>el.setAttribute('aria-pressed',String(+el.dataset[key]===idx)))}
+function on(key,fn){document.querySelectorAll('[data-'+key+']').forEach(el=>el.onclick=()=>fn(+el.dataset[key]))}
+function note(txt,more,content){
+ $('note').innerHTML='<div class="lesson-note">'+icon('info')+'<div>'+txt+'</div></div>'+(more?'<details><summary>'+more+'</summary>'+content+'</details>':'');
+}
+const outline=()=>join(sections.map((v,i)=>'<a href="#part-'+(i+1)+'" '+(current===i?'aria-current="step"':'')+'><span class="mono">'+num(i+1)+'</span>'+v[0]+'</a>'));
+function go(i){if(i===current){$('lessonTitle').focus();return}location.hash='part-'+(i+1)}
+function render(){
+ const match=location.hash.match(/^#part-([1-8])$/);
+ const i=match?Number(match[1])-1:0, moved=current!==-1;
+ clearInterval(timer);timer=0;current=i;
+ if($('reader').open)$('reader').close();
+ $('outline').innerHTML=outline();
+ document.querySelector('.track').innerHTML=join(sections.map((_,j)=>'<i class="'+(j<i?'done':j===i?'now':'')+'"></i>'));
+ $('position').innerHTML='第 01 课　/　'+sections[i][0]+' <span class="mono">'+num(i+1)+' / 08</span>';
+ $('lessonTitle').textContent=sections[i][1];
+ $('lead').textContent=sections[i][2];
+ $('back').innerHTML=icon('back')+(i?'上一步':'学习路线');
+ $('back').onclick=()=>i?go(i-1):openReader('map');
+ $('footLabel').textContent='第 '+(i+1)+' 步，共 8 步';
+ $('next').innerHTML=(i===7?'回到开头':sections[i+1][0])+icon('next');
+ $('next').onclick=()=>go((i+1)%8);
+ if(i===7)reviewing=false;
+ $('returnRow').hidden=!reviewing;
+ $('returnQuiz').innerHTML=icon('back')+(qIndex===problems.length?'返回测验结果':'返回第 '+(qIndex+1)+' 题');
+ $('returnQuiz').onclick=()=>go(7);
+ [journey,tokenLesson,predict,hardware,cacheLab,latency,network,quiz][i]();
+ if(moved)$('lessonTitle').focus({preventScroll:true});
+ window.scrollTo(0,0);
+}
+function art(){
+ const cloud='<path d="M-39 2c-13 0-16-20-2-24 5-1 9-1 12 2 1-25 35-28 41-7 20-7 32 27 10 29Z" fill="#fff" stroke="#528779" stroke-width="2"/><path d="m-26 11-5 9m21-9-5 9m21-9-5 9m21-9-5 9" fill="none" stroke="#539bb1" stroke-linecap="round" stroke-width="4"/>';
+ const server=join([0,1,2].map(i=>'<g transform="translate(0 '+(i*37)+')"><path d="M4 3 141 3 179-17 179 9 141 31 4 31Z" fill="#286757"/><rect width="142" height="30" rx="5" fill="#fcfdf9" stroke="#174f45" stroke-width="2"/><path d="M0 3 38-18H178L141 3Z" stroke="#174f45" stroke-width="2" fill="#c1dfcc"/><path d="M141 3 179-17V10L141 30Z" fill="#95bfa9" stroke="#174f45" stroke-width="1.8"/>'+join([0,1,2,3,4,5,6].map(k=>'<rect x="'+(13+k*9)+'" y="10" height="13" width="4" rx="2" fill="#49786b"/>'))+'<rect x="96" y="10" width="35" height="13" rx="4" fill="#194f45"/><circle id="lamp'+i+'" cx="106" cy="16.5" r="3.5" fill="#c9ef95"/><circle cx="119" cy="16.5" r="3.5" fill="#96b8a2"/></g>'));
+ return '<svg class="art" viewBox="0 0 760 218" role="img" aria-label="左边的手机发出问题，中间的网络传递消息，右边的服务器计算并返回答案"><defs><pattern id="dots" width="19" height="19" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".95" fill="#b1d2c0"/></pattern></defs>'+
+ '<rect width="760" height="218" fill="url(#dots)" rx="18"/>'+
+ '<path d="M183 84C257 1 415 8 545 84M545 150C400 225 284 196 180 153" stroke="#679789" stroke-dasharray="6 8" stroke-width="2.4" fill="none"/>'+
+ '<path d="m529 63 16 21-25 1M197 171l-17-18 26-3" fill="none" stroke="#568974" stroke-width="2.5"/>'+
+ '<ellipse cx="107" cy="198" rx="84" ry="10" fill="#cce1d2"/><g transform="translate(48 12) rotate(-7 67 94)"><rect x="5" y="6" width="125" height="184" rx="19" fill="#82ac95" stroke="#144d43" stroke-width="2.4"/><rect width="125" height="184" rx="19" fill="#164e45"/><rect x="6" y="6" width="113" height="172" rx="14" fill="#fff"/><rect x="45" y="9" width="35" height="6" rx="3" fill="#164e45"/><rect x="12" y="23" width="101" height="80" rx="9" fill="#e2f0e7"/><g transform="translate(69 76) scale(.92)">'+cloud+'</g><path d="M19 117h84M19 128h55" stroke="#9ab7aa" stroke-width="5" stroke-linecap="round"/><rect x="14" y="140" width="97" height="25" rx="12" fill="#dceee2"/><circle cx="97" cy="152.5" r="10" fill="#106553"/><path d="M97 158v-11m-5 5 5-5 5 5" stroke="white" stroke-width="2" fill="none"/></g>'+
+ '<ellipse cx="636" cy="183" rx="106" ry="15" fill="#cce1d2"/><g transform="translate(546 69)">'+server+'<path d="M52-3 74-15h59L111-3Z" fill="#246655"/><path d="M74-7h30" stroke="#c9ef95" stroke-width="3"/></g>'+
+ '<g id="plane" transform="translate(348 60) rotate(-10)"><path d="M-45-21 49-14-20 26l-6-24Z" stroke="#104a42" fill="#fff" stroke-width="2.4" stroke-linejoin="round"/><path d="M-26 2 49-14-20 26Z" fill="#a9d4bd" stroke="#104a42" stroke-linejoin="round" stroke-width="2.4"/><path d="M-12 6 49-14-1 35Z" fill="#c9ef95" stroke="#104a42" stroke-width="2.4" stroke-linejoin="round"/><path d="m-57 0-22 3m31 8-13 3" stroke="#4e8979" stroke-width="3.5" stroke-linecap="round"/></g>'+
+ '<g id="packets"></g></svg>';
+}
+let phase=0;
+function journey(){
+ $('lesson').innerHTML='<div class="lab"><div class="scene"><div class="sceneheads"><span class="cap"><i class="dot"></i>你的手机</span><span>网络</span><span>AI 服务器</span></div>'+art()+
+ '<div class="convo"><div class="speech"><span class="sender">你</span><b>'+promptText+'</b></div><div class="speech"><span class="sender">AI</span><div class="reply" id="answer"></div></div></div></div>'+
+ '<div class="pad stack"><div class="journey">'+opt(['文字分块','排队等候','处理输入','逐步续写'].map((x,i)=>'<span class="num">0'+(i+1)+'</span>'+x),'phase',-1)+'</div><div id="msg" class="live" aria-live="polite"></div>'+
+ '<div class="actions"><button class="primary" id="run"></button><button id="one">走一步 '+icon('next')+'</button><span class="mini">可点步骤回看 · 慢速模拟</span></div></div></div>';
+ const script=[
+ ['准备出发','点击“发送消息”，试着找出第一个字在哪一步出现。这里用一个已经训练好的模型演示。'],
+ ['文字分块','服务收到请求，把输入切成小片段，再换成编号。图中的前三个编号代表“今天”“下雨”“了”。每个片段叫一个词元（Token）。'],
+ ['排队等候','服务器是接收请求、运行程序的计算机。它可能正在服务别的用户，轮到我们才会开始这次模型计算。'],
+ ['处理输入 · Prefill','模型一起处理已知的输入，算出接下来各种词元的可能性。这里选出第一个词元“带”，立刻发回手机。'],
+ ['逐步续写 · Decode','把刚选出的“带”接在问题后面，模型继续预测，选出了“上”。'],
+ ['继续解码','模型现在看到问题和“带上”，这次选中“雨伞”。两个汉字在本例中合成了一个词元。'],
+ ['本轮结束','收到句号后，示例到达四个词元的输出上限。手机边收到边显示，这种方式叫流式输出。']
+ ];
+ let shown=-1;
+ function refresh(){
+  press('phase',Math.min(phase-1,3));
+  $('run').innerHTML=timer?icon('pause')+'暂停':phase===0?icon('send')+'发送消息':phase===6?icon('play')+'再看一次':icon('play')+'继续播放';
+  $('one').disabled=phase===6;
+  $('msg').innerHTML='<span class="livename">'+script[phase][0]+'</span>　'+script[phase][1];
+  $('answer').className='reply'+(phase<3?' idle':'');
+  $('answer').innerHTML=phase<3?['等待发送','已收到问题','正在排队…'][phase]:answer.slice(0,phase-2).join('')+(phase===6?'':'<span class="cursor"></span>');
+  $('plane').setAttribute('transform','translate('+[348,422,482,482,482,482,482][phase]+' '+[60,48,59,59,59,59,59][phase]+') rotate('+[ -10,3,13,13,13,13,13][phase]+')');
+  $('plane').setAttribute('opacity',phase>2?0:1);
+  for(let k=0;k<3;k++)$('lamp'+k).setAttribute('fill',phase>=2&&k<phase-1?'#d8ff89':'#76978a');
+  const chips=phase>=3?answer.slice(0,phase-2):phase===1?['12','7','31']:phase===2?['1','2','3']:[];
+  const inputRow=phase>=3?join(promptTokens.map((s,i)=>'<g transform="translate('+(218+41*i)+' 61)"><rect width="37" height="31" rx="6" fill="#ffffff" stroke="#9fc3b2"/><text x="18.5" y="21" font-size="16" fill="#1a5f50" text-anchor="middle">'+s+'</text></g>')):'';
+  $('packets').innerHTML=inputRow+join(chips.map((s,i)=>'<g transform="translate('+(phase>=3?253+58*i:229+53*i)+' '+(phase>=3?143-Math.abs(1.5-i)*6:70)+')"><rect width="48" height="37" rx="9" fill="'+(phase>=3?'#106450':'#fff')+'"/><text x="24" y="25" font-size="18" text-anchor="middle" fill="'+(phase>=3?'white':'#106450')+'">'+s+'</text></g>'));
+  if(shown!==-1&&shown!==phase&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+   if(phase===1||phase===2){
+    const start=phase===1?'translate(182px,80px) rotate(-18deg)':'translate(422px,48px) rotate(3deg)';
+    const end=phase===1?'translate(422px,48px) rotate(3deg)':'translate(482px,59px) rotate(13deg)';
+    $('plane').animate([{transform:start},{transform:end}],{duration:750,easing:'ease-out'});
+   }
+   if(phase>=3){
+    $('packets').lastElementChild.animate([{translate:'115px -27px',opacity:0},{translate:'0px 0px',opacity:1}],{duration:620,easing:'ease-out'});
+    $('answer').animate([{opacity:.55},{opacity:1}],{duration:500});
+   }
+  }
+  shown=phase;
+ }
+ function stop(){clearInterval(timer);timer=0}
+ function tick(){phase=Math.min(6,phase+1);if(phase===6)stop();refresh()}
+ $('run').onclick=()=>{if(timer){stop();refresh();return}if(phase===6)phase=0;timer=setInterval(tick,3300);tick()};
+ $('one').onclick=()=>{stop();tick()};
+ on('phase',i=>{stop();phase=i+1;refresh()});refresh();
+ note('<b>训练</b>是用许多例子调整模型里的数字，让它学会规律。<b>推理</b>是用已经学到的规律处理新的输入。这一课说的推理，英文叫 Inference。','请求里只有你刚打的这句话吗？','<p>一次提问发给服务，就形成一条请求。程序还可能加上说明、对话历史、检索来的资料等。模型这次能看到的内容叫上下文。这里省去额外内容，只跟踪你看到的这句话。</p><p>不同系统的分词和排队次序可能不同。这里讲的是常见的自回归文字生成方式。真实系统也可能积累几个词元一起显示。</p>');
+}
+let splitMode=0,pieceIndex=0;
+function tokenLesson(){
+ $('lesson').innerHTML='<div class="lab"><div class="pad stack"><div class="row space"><span class="tag">教学词表</span><div class="switch">'+opt(['按词组切','逐字切'],'split',splitMode)+'</div></div><div class="question">'+promptText+'</div><div class="row space"><b id="pieceCount"></b><small>点击片段查看编号</small></div><div class="chips" id="pieces"></div><div class="hint" id="tokenExplain" aria-live="polite"></div></div><div class="pad stack"><h3>编号如何变成模型能用的数字？</h3><div id="lookup" class="flowline"></div><p class="mini">编号好比字典的页码。真实模型按编号查出一排学到的数字，这一排数叫向量，这种表示叫词嵌入（Embedding）。这里只用三个虚构的数演示。</p></div></div>';
+ const ids=[12,7,31,4,52,38,96,8];
+ const vocab=[...new Set([...promptTokens,...promptText])];
+ const idFor=s=>{let i=vocab.indexOf(s);return i<8?ids[i]:100+i};
+ function paint(){
+  const text=splitMode?[...promptText]:promptTokens;
+  press('split',splitMode);
+  $('pieceCount').textContent=[...promptText].length+' 个字符，'+text.length+' 个词元';
+  $('pieces').innerHTML=opt(text.map(s=>s+'<kbd>'+idFor(s)+'</kbd>'),'token',pieceIndex);
+  const word=text[pieceIndex], code=idFor(word);
+  $('tokenExplain').textContent='第 '+(pieceIndex+1)+' 个位置放的是“'+word+'”，编号 '+code+'。'+(splitMode?'换成逐字切，标点也各占一个位置。':'“今天”和“下雨”各占一个位置。点上方“逐字切”，比较数量。');
+  const vec=[Math.sin(code),Math.cos(code),Math.sin(code/3)].map(x=>x.toFixed(2));
+  $('lookup').innerHTML='<b>'+word+'</b> → 编号 <b>'+code+'</b> → 查表 <b class="mono">['+vec.join(', ')+']</b>';
+  on('token',i=>{pieceIndex=i;paint();$('pieces').children[i].focus({preventScroll:true})});
+ }
+ on('split',i=>{splitMode=i;pieceIndex=0;paint()});paint();
+ note('词元（Token）是模型读写的基本单位。<b>分词器</b>按自己的规则切文本，并给每个片段找编号。真实模型也可能把一个字拆成多个词元。','为什么同一句话在不同模型里长度不一样？','<p>每套分词器的词表和切分算法可以不同。标点、空格、数字、英文的一部分都可能占一个或多个位置。比较长度时，要先说清楚用的是哪套分词器。</p><p>这里的两种切法、编号和向量都是教学示例，换编号不会改变原文。模型还要利用位置信息区分先后次序。后面的实验统一用词组版的 8 个输入词元。</p>');
+}
+let weather=0, round=0;
+function predict(){
+ $('lesson').innerHTML='<div class="lab"><div class="pad stack"><div class="row space"><div class="switch">'+opt(['今天下雨','今天下雪'],'weather',weather)+'</div><span class="tag" id="round"></span></div><p class="question" id="prefix"></p><div class="row space"><b id="chooseLabel">下一个词元的可能性</b><small>虚构分布 · 贪心选择</small></div><div class="bars" id="choices"></div><div class="actions"><button class="primary" id="choose"></button><button id="restart">从头预测</button></div></div><div class="pad"><div aria-live="polite" id="why"></div></div></div>';
+ const rain=[[['带',72],['记得',18],['拿',10]],[['上',60],['把',30],['好',10]],[['雨伞',82],['雨衣',12],['帽子',6]],[['。',87],['！',10],['吧',3]]];
+ const snow=[[['戴',68],['穿',22],['带',10]],[['上',75],['好',20],['厚',5]],[['手套',64],['帽子',29],['围巾',7]],[['。',80],['！',12],['吧',8]]];
+ function paint(){
+  const arr=weather?snow:rain, tokens=arr.slice(0,round).map(a=>a[0][0]), done=round===4;
+  press('weather',weather);
+  $('prefix').innerHTML='今天<mark>'+(weather?'下雪':'下雨')+'</mark>了，出门带什么？<span style="color:var(--teal)">'+tokens.join('')+'</span>'+(done?'':' <span class="tag hot">下一格</span>');
+  $('round').textContent=done?'已完成':'第 '+(round+1)+' 次预测';
+  $('chooseLabel').textContent=done?'四次选中的词元':'下一个词元的可能性';
+  $('choices').innerHTML=done?'<section class="chips">'+join(tokens.map(x=>'<span class="piece">'+x+'</span>'))+'</section>':join(arr[round].map(([s,v])=>'<div><span>'+s+'</span><span class="strip"><i style="width:'+v+'%"></i></span><b>'+v+'%</b></div>'));
+  $('choose').innerHTML=done?'换一种天气再看':('选概率最高的词元 '+icon('next'));
+  $('restart').disabled=!round;
+  $('why').innerHTML=done?'刚才做了四次选择。每次选出的词元都会变成下一轮输入的一部分。这种依靠前文往后写的方式叫<b>自回归</b>。':round===0?'先猜一猜，更换天气后，模型还会用同一个字开头吗？这一步只给出下一个词元的可能性。':'上一轮选了“<b>'+tokens.at(-1)+'</b>”。现在模型根据原问题和“<b>'+tokens.join('')+'</b>”重新计算。'+(round===2?'注意天气词。它会影响下一步推荐的物品。':'');
+ }
+ on('weather',i=>{weather=i;round=0;paint()});
+ $('choose').onclick=()=>{if(round===4){weather=1-weather;round=0}else round++;paint()};
+ $('restart').onclick=()=>{round=0;paint()};paint();
+ note('本例每一步都选可能性最大的词元，叫<b>贪心解码</b>。另一种做法是按概率随机抽取，叫<b>采样</b>。概率表示模型倾向接什么，不能当作事实正确率。','这些概率从哪里来？模型什么时候停？','<p>真实模型会给词表里的候选项打分，再经过 Softmax 等计算得到概率。演示只设三个候选项，数字由课程预设，没有运行真实模型。</p><p>系统可以在遇到结束词元、匹配约定的停止内容或达到长度上限时停下。句号本身不一定表示生成结束。本例固定最多四步。</p>');
+}
+let part=1;
+function hardware(){
+ $('lesson').innerHTML='<div class="lab"><div class="pad stack"><div class="switch">'+opt(['调度 · CPU','计算 · GPU','存放 · 显存'],'part',part)+'</div><div class="duo"><svg viewBox="0 0 360 255" class="gpu" role="img" aria-label="简化的服务器示意，CPU 负责调度，GPU 负责大规模并行计算，显存放在 GPU 旁边">'+
+ '<rect x="4" y="5" width="352" height="245" rx="18" fill="#eaf2eb"/><rect x="126" y="23" width="211" height="209" rx="14" fill="#b4d6c3" stroke="#659b86"/>'+
+ '<path d="M85 117h90m-90 10h90m-90 10h90M235 70v117M200 70v117M266 70v117" stroke="#619482" fill="none" stroke-width="3"/>'+
+ '<g id="unit0"><rect x="18" y="93" width="86" height="66" rx="8"/><text x="61" y="132">CPU</text></g>'+
+ '<g id="unit1"><rect x="165" y="82" width="135" height="90" rx="10"/>'+join(Array.from({length:18},(_,i)=>'<rect x="'+(177+(i%6)*19)+'" y="'+(91+Math.floor(i/6)*16)+'" width="15" height="12" rx="2" fill="#8eb8a0"/>'))+'<text x="232" y="160">GPU</text></g>'+
+ '<g id="unit2">'+join([40,188].map(y=>join([148,212,276].map(x=>'<rect x="'+x+'" y="'+y+'" width="43" height="27" rx="4"/>'))))+'<text x="232" y="60">显存</text><text x="232" y="208">显存</text></g></svg><div class="textblock" id="aboutPart" aria-live="polite"></div></div></div>'+
+ '<div class="pad stack"><h3>模型做什么计算？</h3><p>可以把大语言模型想成一套带有许多数字的计算步骤。训练学到的数字叫<b>权重</b>。推理时，GPU 用权重和输入的数字做大量乘法、加法，逐层处理信息。</p><div class="flowline"><b>输入向量</b> → 多层处理 → <b>候选得分</b> → 选择词元</div></div></div>';
+ const info=[
+ ['CPU · 中央处理器','想象餐厅的接单员。在这个简化流程里，CPU 运行服务程序、准备输入、安排任务，让 GPU 开始工作。','一座餐厅有很多桌。请求同时到达时，调度器要决定下一轮先处理谁，还可以把多条请求一起算。'],
+ ['GPU · 图形处理器','想象很多人同时算一道大题的不同部分。GPU 有许多可以一起工作的计算单元，擅长这种大规模的数字运算。','处理一整段已知输入时，许多位置可以一起计算。续写同一条回答时，下一步的输入要等上一步选出来。'],
+ ['显存 · GPU 可快速访问的存储空间','可以把它想成计算用的工作台。模型权重、这次计算的临时结果、以后还要读的缓存都要占空间。','容量决定能放多少，带宽决定每秒能搬多少数据。小批量续写时，每步都要读不少数据，计算单元可能在等数据。']
+ ];
+ function paint(){
+  press('part',part);
+  info.forEach((_,i)=>{const g=$('unit'+i);g.setAttribute('fill',i===part?'#095d50':'#f8fbf7');
+   g.querySelectorAll('text').forEach(e=>{e.setAttribute('fill',i===part?'#fff':'#203e37');e.setAttribute('text-anchor','middle');e.setAttribute('font-size','15');e.setAttribute('font-weight','600')});
+  });
+  const a=info[part];$('aboutPart').innerHTML='<h3>'+a[0]+'</h3><p>'+a[1]+'</p><p>'+a[2]+'</p>';
+ }
+ on('part',i=>{part=i;paint()});
+ info.forEach((_,i)=>{$('unit'+i).onclick=()=>{part=i;paint()}});paint();
+ note('以上是典型的服务器分工示意。规模小的模型也能在 CPU 上运行。<b>算力</b>描述每秒能完成多少计算，<b>带宽</b>描述每秒能搬多少数据。','Transformer 和注意力在做什么？','<p>Transformer 是一种常见的模型结构。它把很多相似的处理层叠在一起。每一层里，注意力机制让一个位置有选择地参考前面不同位置的信息，另一部分计算再变换这些信息。</p><p>例如接在“带上”后面时，“下雨”比某些标点更能提示物品。这里用自然语言说明关联，真实模型会用一组组数字表示这些信息。因果注意力会遮住未来的位置，防止当前位置看见后文。</p>');
+}
+let cacheStep=0,withoutCache=0;
+function cacheLab(){
+ $('lesson').innerHTML='<div class="lab"><div class="pad stack"><div class="row space"><div class="switch">'+opt(['复用 KV','每轮重算'],'cache',withoutCache)+'</div><span class="mini">固定用雨天例子 · 8 个输入词元</span></div><div class="journey">'+opt(['第 1 轮','第 2 轮','第 3 轮','第 4 轮'],'turn',cacheStep)+'</div><div class="row space"><b id="stage"></b><div class="row"><span class="tag cool">读取旧 KV</span><span class="tag">新算 KV</span></div></div><div id="kvIn" class="kvrow"></div><div id="kvOut" class="row"></div><div id="kvInfo" class="stats"></div><div class="hint" id="kvHint" aria-live="polite"></div><div class="actions"><button id="kvNext" class="primary"></button><span class="mini">同一层，只数需要新算键和值的位置</span></div></div><div class="pad stack"><h3>为什么要存一份 KV Cache？</h3><p>想象边读书边做索引。之后查资料，可以按线索找到相应内容。模型会给已经处理的位置保存两组数字，叫<b>键（Key）</b>和<b>值（Value）</b>。这份临时存放的结果就是 KV Cache，中文叫键值缓存。</p><p>复用这些数字能减少重复计算，也会占显存。下一轮仍要读取历史信息，计算新位置和前文的关系。</p></div></div>';
+ function paint(){
+  const n=cacheStep, m=8+n, list=promptTokens.concat(answer.slice(0,n));
+  const reuse=!withoutCache&&n>0?m-1:0;
+  const total=withoutCache?(n+1)*(16+n)/2:m;
+  press('turn',n);press('cache',withoutCache);
+  $('stage').textContent=n?'逐步解码 · Decode':'预填充 · Prefill';
+  $('kvIn').innerHTML=join(list.map((s,i)=>'<span class="'+(i<reuse?'read':'new')+'">'+s+'<small>'+(i<reuse?'复用':'新算')+'</small></span>'));
+  $('kvOut').innerHTML='本轮选出 <span class="tag hot">'+answer[n]+'</span>　回答已显示 <b>'+answer.slice(0,n+1).join('')+'</b>';
+  $('kvInfo').innerHTML=metrics([['本轮复用',reuse,'个位置'],['本轮新算',m-reuse,'个位置'],['累计新算',total,'个位置']]);
+  const compare=n===3?'四轮都重算需要 8 + 9 + 10 + 11 = 38 次位置计算。复用缓存需要 8 + 1 + 1 + 1 = 11 次。这里只数 KV 的计算位置，不能直接推断快了几倍。':n===0?'第一次没有旧缓存。模型处理全部 8 个位置，选出了“带”。下一轮才会把“带”作为输入。':withoutCache?'没保存上轮结果，这一轮要重新算完 '+m+' 个位置的 KV。切到“复用 KV”作比较。':'从上一轮读回 '+reuse+' 个位置的 KV，只给刚接上的“'+answer[n-1]+'”算一份新 KV。';
+  $('kvHint').textContent=compare;
+  $('kvNext').innerHTML=n===3?'回到第 1 轮':'生成下一个词元 '+icon('next');
+ }
+ on('turn',i=>{cacheStep=i;paint()});on('cache',i=>{withoutCache=i;paint()});
+ $('kvNext').onclick=()=>{cacheStep=(cacheStep+1)%4;paint()};paint();
+ note('<b>请在第 4 轮切换两种方式。</b>输入一样，输出也一样，变化的是重复计算量。最后的句号已经选出，课程到此停止，所以它还没有作为下一轮的输入。','深入一点，Q、K、V 分别做什么？','<p>把当前要找的线索叫查询（Query，Q）。每个可见位置有一份键（K）和一份值（V）。模型把 Q 和各个 K 做匹配，得到不同的权重，再按权重把那些 V 合在一起，供后续计算使用。</p><p>常规因果注意力里，给末尾增加一个词元，不会改变前面位置当时能看到的内容，因此能复用这些位置的 K 和 V。真实模型通常要在多个层保存它们。这里假设完整保留历史，忽略滑动窗口、量化与跨请求共享。</p>');
+}
+function metrics(arr){return join(arr.map(([label,value,unit])=>'<div><label>'+label+'</label><b>'+value+' <small>'+unit+'</small></b></div>'))}
+let nInput=8,nOutput=4,qTime=40,stall=false;
+function latency(){
+ const range=(id,label,min,max,step,val)=>'<label for="'+id+'"><span class="row space">'+label+' <output id="'+id+'V"></output></span><input id="'+id+'" type="range" min="'+min+'" max="'+max+'" step="'+step+'" value="'+val+'"></label>';
+ $('lesson').innerHTML='<div class="lab"><div class="pad stack"><div class="row space"><b>一次请求的时间线</b><span class="tag hot">假设数据 · 毫秒</span></div><div class="sliders">'+range('inLen','输入词元',8,128,8,nInput)+range('outLen','输出词元',1,16,1,nOutput)+range('queue','排队时间',0,200,10,qTime)+'</div>'+
+ '<div class="row space"><label class="check"><input type="checkbox" id="pause3">在第 3 个词元前多等 100 毫秒</label><button id="defaultTimes">恢复示例</button></div>'+
+ '<div><div class="axis"><span>发送 · 0 ms</span><span id="axisEnd"></span></div><div id="timeline" class="timeline" role="img"></div></div><div class="legend" id="legend"></div>'+
+ '<div class="stats" id="delays" aria-live="polite"></div><div id="timingInsight" class="hint"></div></div>'+
+ '<div class="pad stack"><h3>怎样看懂这些数字？</h3><p><b>首词元延迟（TTFT）</b>是从发出请求到收到第一个有效词元的时间。除了处理输入，还包括网络、排队等等待。</p><p><b>词元间隔（ITL）</b>是相邻两个输出词元到达的时间差。<b>每个输出词元的平均时间（TPOT）</b>在本课取首个词元之后所有间隔的算术平均值。一次很长的停顿，可能被平均值掩盖。</p><div id="calc" class="mini"></div></div></div>';
+ function paint(){
+  $('inLenV').textContent=nInput+' 个';$('outLenV').textContent=nOutput+' 个';$('queueV').textContent=qTime+' ms';
+  $('pause3').disabled=nOutput<3; $('pause3').checked=stall&&nOutput>=3;
+  const fixed=40,prefill=nInput*2,first=fixed+qTime+prefill, extra=$('pause3').checked?100:0;
+  const intervals=Array.from({length:nOutput-1},(_,i)=>30+(i===1?extra:0));
+  const total=first+(nOutput-1)*30+extra;
+  const tpot=nOutput===1?'—':Number(((total-first)/(nOutput-1)).toFixed(1));
+  const spans=[['wait',fixed+qTime,'其他开销与排队'],['prep',prefill,'处理输入']];
+  if(nOutput>1)spans.push(['out',30,'第 2 个']);
+  if(extra)spans.push(['stall',extra,'额外停顿']);
+  if(nOutput>2)spans.push(['out',30*(nOutput-2),'后续输出']);
+  $('timeline').innerHTML=join(spans.map(([color,x])=>'<i class="'+color+'" style="width:'+x/total*100+'%"></i>'));
+  $('timeline').setAttribute('aria-label',spans.map(s=>s[2]+s[1]+'毫秒').join('，'));
+  $('axisEnd').textContent='收完 · '+total+' ms';
+  const labels=[['wait',fixed+qTime,'其他开销与排队'],['prep',prefill,'预填充'],['out',30*(nOutput-1),'后续生成'],['stall',extra,'额外停顿']];
+  $('legend').innerHTML=join(labels.filter(s=>s[1]).map(([c,n,k])=>'<span><i class="'+c+'"></i>'+k+' '+n+' ms</span>'));
+  $('delays').innerHTML=metrics([['首词元 TTFT',first,'ms'],['平均间隔 TPOT',tpot,tpot==='—'?'':'ms'],['总耗时',total,'ms']]);
+  $('timingInsight').textContent=nOutput===1?'只生成 1 个词元，收完它就结束了。没有相邻间隔，平均间隔不适用。':'共有 '+(nOutput-1)+' 个间隔，分别为 '+intervals.join('、')+' 毫秒。'+(extra?'最长的一次停了 130 毫秒，平均值却只有 '+tpot+' 毫秒。':nOutput===2?'至少输出 3 个词元才能试验中途停顿。':'勾选额外停顿，检查首词元延迟有没有变化。');
+  $('calc').textContent='本例假设网络等其他开销共 40 ms，排队 '+qTime+' ms，每个输入位置按 2 ms 估算。首词元在 40 + '+qTime+' + '+prefill+' = '+first+' ms 到达。'+(nOutput===1?'只输出一个词元。':'此后每步 30 ms。平均间隔为（'+total+' − '+first+'）÷ '+(nOutput-1)+' ≈ '+tpot+' ms。');
+ }
+ $('pause3').checked=stall;
+ for(const id of ['inLen','outLen','queue','pause3'])$(id).oninput=()=>{
+   nInput=+$('inLen').value;nOutput=+$('outLen').value;qTime=+$('queue').value;stall=$('pause3').checked&&nOutput>=3;paint();
+ };
+ $('defaultTimes').onclick=()=>{nInput=8;nOutput=4;qTime=40;stall=false;['inLen','outLen','queue'].forEach((id,i)=>$(id).value=[8,4,40][i]);paint()};paint();
+ note('1 秒等于 1000 毫秒（ms）。<b>先只拖动输入长度，再只改输出长度。</b>每次都用整条色带表示当前总时长，请对比数字。这个线性模型用来分清各段等待，真实耗时取决于模型、硬件和并发负载。','一次返回好几个词元，应该怎么算？','<p>本例假定服务每次立即返回一个词元，且不同计时段互不重叠。实际服务有时会把多个词元合在同一个数据块中，客户端只能直接观察到块的到达时刻。不同基准工具的口径会略有差异。</p><p>延迟说的是一个用户要等多久，吞吐量说的是单位时间内系统处理多少工作。例如 10 个用户在 1 秒内一共收到 200 个词元，系统在这段时间的输出吞吐量就是每秒 200 个词元。不能由此断定每个人都等得很短。</p>');
+}
+let separated=0, faster=0;
+function network(){
+ $('lesson').innerHTML='<div class="lab"><section class="pad stack"><div class="row space"><h3>实验 A　谁打断了你的回答？</h3><div class="switch">'+opt(['共用一组 GPU','P、D 分开'],'pd',separated)+'</div></div>'+
+ '<p>你的回答刚输出一个词元，下一步计算要 20 毫秒。此时另一份长文档到达，处理它要 80 毫秒。假设服务优先处理完整的长输入。</p><div id="pdArt"></div><div class="legend"><span><i class="prep"></i>别人的长输入 · 80 ms</span><span><i class="out"></i>你的下一步 · 20 ms</span></div><div id="pdWhy" class="hint" aria-live="polite"></div>'+
+ '<p>把处理输入的<b>预填充（P）</b>和续写的<b>解码（D）</b>交给不同设备，叫作 <b>PD 分离</b>。两端可以分别安排资源，但新请求要把 KV Cache 等信息交给解码端。</p></section>'+
+ '<section class="pad stack"><div class="row space"><h3>实验 B　新请求交接时在等谁？</h3><span class="tag hot">独立计时 · 从传输开始</span></div>'+
+ '<p>假设这份新文档的缓存分三路同时发送。每路传一份，三份全到，D 才能继续。先猜猜，给 A 或 C 哪一条提速更有用？</p>'+
+ '<div class="row space"><b>给一条流加倍带宽</b><div class="switch">'+opt(['原速','流 A','流 B','流 C'],'faster',faster)+'</div></div>'+
+ '<div id="lanes" class="stack"></div><div id="cct" class="hint" aria-live="polite"></div><p>单路传输可以看作一条<b>流（Flow）</b>。服务于同一项通信任务的一组相关流可以看作一个<b>协同流（Coflow）</b>。整组从就绪到全部传完的时间叫 <b>CCT</b>。这个例子里由最后到达的那份决定。</p></section></div>';
+ function row(label,offset,length,description){
+   return '<div class="lane"><b style="text-align:left">'+label+'</b><div class="timeline" role="img" aria-label="'+description+'">'+(offset?'<i style="width:'+offset+'%"></i>':'')+length+'</div><span class="mini">'+description+'</span></div>'
+ }
+ function pd(){
+  press('pd',separated);
+  $('pdArt').innerHTML='<div class="stack">'+(separated?row('P 组',0,'<i class="prep" style="width:80%"></i>','0–80 ms')+row('D 组',0,'<i class="out" style="width:20%"></i>','0–20 ms'):row('共用',0,'<i class="prep" style="width:80%"></i><i class="out" style="width:20%"></i>','0–100 ms'))+'</div>';
+  $('pdWhy').innerHTML=separated?'两组设备同时工作。你的下一步用 <b>20 ms</b> 就能算完。这只说明原有请求少等了多久，新请求的交接仍有成本。':'你的下一步先等 80 ms，再算 20 ms，共用 <b>100 ms</b>。试试把两种工作分开。';
+ }
+ function flows(){
+  press('faster',faster);
+  const v=[10,20,30].map((x,i)=>x/(faster===i+1?2:1)), slow=Math.max(...v), last=v.indexOf(slow);
+  $('lanes').innerHTML=join(v.map((d,i)=>'<div class="lane"><span>流 '+'ABC'[i]+'</span><div class="strip '+(i===last?'slow':'')+'"><i style="width:'+d/30*100+'%"></i></div><b>'+d+' ms</b></div>'));
+  $('cct').innerHTML='整组耗时 <b>'+slow+' ms</b>，最后到达的是流 <b>'+'ABC'[last]+'</b>。'+(faster===3?'C 只用 15 ms，但 B 仍要 20 ms，所以整组节省 10 ms。':faster?'这条流更早到达，D 仍要等 C。':'三条流同时出发，因此不用把三个时间相加。');
+ }
+ on('pd',i=>{separated=i;pd()});on('faster',i=>{faster=i;flows()});pd();flows();
+ note('实验 A 假设分开时两组都有可用资源。实验 B 假设各路独立、数据量固定，计算和传输没有重叠。<b>两组时间不能直接相加。</b>真实系统可以分块计算、边算边传，分离也可能让低负载的请求多等一次交接。','如果几组流争用同一个端口呢？','<p>多条流共用一个端口，就会争用有限的带宽。此时要看谁先发送、如何分配带宽、下游需要等哪几份。Coflow 是描述一组传输的方式，本身没有规定必须按什么顺序发送。</p><p>参考资料里有知识库原有的“KV Cache 多流调度”实验，可以继续比较不同排队方式。真实推理还要区分按层交接、请求间竞争以及其他通信，不能把所有 KV 传输都视为必须等齐的一组。</p>');
+}
+const problems=[
+ ['发出问题时，系统通常在做什么？',['把你的问题永久写进模型权重','用已有权重处理这次输入','先把整个模型重新训练一遍'],1,['本轮消息可以放进上下文，普通推理不会因此直接改写权重。','模型用训练得到的规律处理新输入，这就是推理。','重新训练通常需要专门的数据和优化步骤。回答一次提问只需要推理。'],0],
+ ['“雨伞”在这节课的回答里算几个词元？',['固定是两个，因为有两个汉字','所有模型都把它算一个','本课算一个，换分词器可能不同'],2,['字和词元并不总是一一对应。','换一套词表，切分结果可能改变。','词元的边界由分词规则决定。'],1],
+ ['问题有 8 个词元。刚选出“带”，有完整 KV 缓存。生成“上”时，这一层需要为几个新位置计算 KV？',['1 个','8 个','9 个'],0,['前 8 个位置已有缓存，本轮处理新接入的“带”。','8 个是可以复用的位置数。','完整重算才会给这 9 个位置都重新计算 KV。'],4],
+ ['消息发出后，第 100、130、190 毫秒各收到一个词元。平均词元间隔是多少？',['约 63 毫秒','45 毫秒','100 毫秒'],1,['把 190 除以 3 也算进了首次等待，和这里的平均间隔口径不同。','两个间隔分别是 30 和 60 毫秒，平均为 45 毫秒。','100 毫秒是等待首词元的时间。'],5],
+ ['三份数据同时开始传，分别需要 4、9、12 毫秒，必须收齐。把第一份缩短到 2 毫秒，整组要多久？',['23 毫秒','10 毫秒','12 毫秒'],2,['并行传输有重叠，三段用时不直接相加。','第一份提前 2 毫秒，最后一份的到达时刻没有变化。','只要最晚那份仍需 12 毫秒，解码端就仍需等到那时。'],6]
+];
+let qIndex=0, selected=Array(problems.length).fill(-1), firstTry=Array(problems.length).fill(-1);
+function quiz(){
+ const count=problems.length;
+ $('lesson').innerHTML='<div id="quizBox" class="lab"></div>';
+ const grade=()=>problems.filter((p,i)=>firstTry[i]===p[2]).length;
+ function paint(focus=false){
+  const box=$('quizBox');
+  if(qIndex===count){
+   const revisit=problems.map((p,i)=>p[2]===firstTry[i]?-1:p[4]).filter(x=>x>=0);
+   box.innerHTML='<div class="pad stack"><span class="eyebrow">第 01 课 · 已完成</span><h2 tabindex="-1" id="qHead">首次答对 '+grade()+' / '+count+' 题</h2><p>所有题都已答对。现在试着用自己的话说一遍，为什么模型先等一下才开始回答，又为什么可以边算边显示？</p><ol class="summary"><li>文字切成词元，编号变成向量，模型用学到的权重计算。</li><li>预填充处理输入，选出第一个词元。解码反复续写，复用历史键和值。</li><li>排队、计算、交接都会带来等待。先找出在等哪一步，再决定如何提速。</li></ol><div class="hint">'+(revisit.length?'建议再试一次下面的实验，然后返回本页。':'换个场景练习一下。摘要一篇长文和续写一部长篇小说，哪一个输入长，哪一个输出长？先想一想哪个阶段可能更忙。')+'</div><div class="row">'+join(revisit.map(x=>'<button data-review="'+x+'">'+sections[x][0]+'</button>'))+'<button id="retry">再做一次</button><button class="primary" id="plan">查看学习路线</button></div></div>';
+   on('review',i=>{reviewing=true;go(i)});$('retry').onclick=()=>{qIndex=0;selected.fill(-1);firstTry.fill(-1);paint(true)};
+   $('plan').onclick=()=>openReader('map');
+  } else {
+   const [stem,options,correct,feedback,review]=problems[qIndex], choice=selected[qIndex], ok=choice===correct;
+   box.innerHTML='<div class="pad stack"><div class="row space"><span class="tag">第 '+(qIndex+1)+' 题 / 共 '+count+' 题</span><span class="mini">可重试 · 记录第一次选择</span></div><h2 id="qHead" tabindex="-1">'+stem+'</h2><div class="answers">'+opt(options.map((x,i)=>'<strong>'+'ABC'[i]+'</strong>'+x),'option',choice)+'</div><div id="fb" class="feedback '+(choice<0?'':ok?'correct':'incorrect')+'" role="status">'+(choice<0?'选出你认为正确的答案。':'<b>'+(ok?'答对了。':'再试一次。')+'</b>'+feedback[choice])+'</div><div class="actions"><button id="review">回看实验</button><button id="qNext" class="primary" '+(ok?'':'disabled')+'>'+(qIndex===count-1?'查看结果':'下一题')+icon('next')+'</button></div></div>';
+   const buttons=box.querySelectorAll('[data-option]');
+   if(choice!==-1&&!ok)buttons[choice].classList.add('wrong');
+   on('option',i=>{if(firstTry[qIndex]===-1)firstTry[qIndex]=i;selected[qIndex]=i;paint();box.querySelectorAll('[data-option]')[i].focus({preventScroll:true})});
+   $('review').onclick=()=>{reviewing=true;go(review)};
+   $('qNext').onclick=()=>{if(ok){qIndex++;paint(true)}};
+  }
+  if(focus)$('qHead').focus();
+ }
+ paint();
+ note('分数只记录每题第一次选择。答错后可以再试，也可以点“回看实验”，再点页首的返回按钮。关闭或刷新网页会清空答题记录。');
+}
+const glossary=[
+ ['模型 · Model','能从数据中学到规律，再根据输入做预测的一套计算方法。大语言模型（LLM）主要处理语言序列。'],
+ ['训练与推理 · Training / Inference','训练用样本调整参数。推理用训练好的模型处理输入。这里的推理指运行模型生成结果。'],
+ ['请求与提示词 · Request / Prompt','请求是交给服务的一次任务。提示词是交给模型的输入内容，可能还带有说明、历史对话和参考资料。'],
+ ['词元与分词器 · Token / Tokenizer','一个词元是一段文字的基本处理单位。分词器按规则把文本换成词元编号，还能把编号序列还原成文本。'],
+ ['上下文 · Context','本次计算可参考的内容，包括已经生成的部分。上下文窗口是模型一次可利用的词元范围。'],
+ ['向量与嵌入 · Vector / Embedding','向量是一排有顺序的数。嵌入把编号映射为向量，方便后续计算。'],
+ ['权重 · Weights','模型在训练中学到的数值。普通推理使用这些数值，通常不改变它们。'],
+ ['Transformer 与注意力 · Attention','许多语言模型采用的分层结构。注意力是其中的一种计算，让当前位置按相关程度参考其他可见位置。'],
+ ['自回归 · Autoregression','把新选中的词元接到已有内容后，再据此预测下一个词元。'],
+ ['贪心与采样 · Greedy / Sampling','贪心每次选择当前概率最大的候选。采样按概率抽取，重复问可能出现不同回答。'],
+ ['流式输出 · Streaming','一部分回答生成后就可以先返回。显示时，一个数据块可能包含多个词元。'],
+ ['服务器与 CPU','服务器是处理请求的计算机。CPU 是中央处理器，通常管理程序执行、输入准备和任务调度。'],
+ ['GPU 与显存 · GPU / VRAM','GPU 擅长并行计算。显存是它能快速访问的存储空间，里面可以放模型权重和缓存等。'],
+ ['算力、容量与带宽 · Compute / Capacity / Bandwidth','每秒能做多少运算、能存多少数据、每秒能搬多少数据，是三个不同的问题。显存带宽与网络带宽通常指不同的传输路径。'],
+ ['预填充 · Prefill / P','处理已知输入，建立初始缓存，得到第一个输出词元的候选分布。'],
+ ['解码 · Decode / D','本课指首词元之后逐步续写的计算。每轮用刚选中的词元和已有上下文继续预测。'],
+ ['键值缓存 · KV Cache','为已处理位置保存的键（Key）和值（Value）。后续注意力可以复用它们，节省重复计算。'],
+ ['并发与批处理 · Concurrency / Batching','并发描述有多少任务同时处于处理过程中。批处理把多条请求的一部分工作合在一次计算里。'],
+ ['首词元延迟 · TTFT','Time to First Token。从客户端发送请求到收到第一个有效输出词元的时间。'],
+ ['词元间隔 · ITL','Inter-Token Latency。本课按每个词元单独返回，指相邻两个输出词元的到达时间差。'],
+ ['平均生成间隔 · TPOT','Time per Output Token。本课按一条请求中第一个输出以后的平均间隔计算。只有一个输出时无此平均值。'],
+ ['总延迟与吞吐量 · Latency / Throughput','总延迟在本课指从发送到收到最后一个词元的时间。吞吐量衡量单位时间完成的工作，例如整个服务每秒输出多少词元。'],
+ ['PD 分离 · Prefill-Decode Disaggregation','让不同的计算资源分别负责预填充和解码。这样能减少相互干扰，也会引入交接成本。'],
+ ['流与协同流 · Flow / Coflow','流是一路数据传输。协同流把服务于同一通信任务的相关流放在一起分析。'],
+ ['协同流完成时间 · CCT','Coflow Completion Time。从整组就绪到最后一份必需的数据传完的时间。'],
+ ['毫秒 · ms','一千毫秒等于一秒。课件里的时间均由示例模型计算，不是设备测量值。']
+];
+const route=[
+ ['01　推理入门 · 本课','一条消息如何变成词元、经过 GPU 计算，再逐步显示？'],
+ ['02　模型怎样利用上下文','拆开注意力和 Q、K、V，观察每一层如何找线索。'],
+ ['03　GPU 与显存','模型权重和缓存各占多大空间？算力与带宽哪个更紧张？'],
+ ['04　多用户与推理优化','并发、连续批处理、分块预填充与分页管理（PagedAttention）怎样影响等待？'],
+ ['05　PD 分离','预填充和解码如何分配设备？搬运缓存的代价有多大？'],
+ ['06　设备间通信','从同一台机器内的 GPU 互联到跨机器的 RDMA 和 RoCE，学习数据怎样移动。'],
+ ['07　Flow 与 Coflow','当多条流争用带宽，调度顺序怎样改变整组完成时间？'],
+ ['08　系统优化','结合请求负载、尾延迟、吞吐量和服务目标，看计算与通信何时可以重叠。']
+];
+const references=[
+ ['第 1、3 节 · Google 机器学习速成课程（中文）','https://developers.google.com/machine-learning/crash-course/llm/transformers?hl=zh-CN','语言模型、下一词元预测、Transformer 与自注意力。'],
+ ['第 2 节 · Hugging Face 分词器课程','https://huggingface.co/learn/llm-course/zh-CN/chapter2/4','切分方式、词表、输入编号与还原文字。'],
+ ['第 3 节 · Hugging Face 生成策略','https://huggingface.co/docs/transformers/en/generation_strategies','比较贪心选择和按概率采样。'],
+ ['第 3 节 · Transformer Explainer','https://poloclub.github.io/transformer-explainer/','进阶互动演示。打开网页后可在浏览器运行 GPT-2，可能需要下载模型数据。'],
+ ['第 4、5 节 · NVIDIA 推理优化指南','https://developer.nvidia.com/blog/mastering-llm-techniques-inference-optimization/','GPU 处理输入和续写时的计算与访存特点。'],
+ ['第 5 节 · Hugging Face 缓存原理','https://huggingface.co/docs/transformers/en/cache_explanation','看键和值怎样保留下来，为什么旧位置可以复用。'],
+ ['第 6 节 · NVIDIA NIM 测量指标','https://docs.nvidia.com/nim/benchmarking/llm/metrics','首词元等待、流式响应与计时边界。'],
+ ['第 6 节 · Anyscale 延迟与吞吐','https://docs.anyscale.com/llm/serving/benchmarking/metrics','如何理解一次请求的延迟和整个系统的吞吐量。'],
+ ['第 7 节 · DistServe，OSDI 2024','https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin','了解分离的动机、带宽和资源分配，可看演讲幻灯片第 3 至 14 页。'],
+ ['第 7 节 · SGLang 的 PD 分离','https://docs.sglang.io/docs/advanced_features/pd_disaggregation','了解实现中的 KV 交接以及分块传输。'],
+ ['第 7 节 · Coflow，HotNets 2012','https://www.mosharaf.com/wp-content/uploads/coflow-hotnets2012.pdf','论文原文。了解为什么要把相关的传输作为一组来分析。'],
+ ['第 7 节 · Varys，SIGCOMM 2014','https://www.mosharaf.com/wp-content/uploads/varys-talk-sigcomm14-08212014.pdf#page=7','看第 7 至 12 页，比较按流和按组考虑的区别。'],
+ ['知识库实验 · KV Cache 多流调度','https://github.com/niuliuyu2000-source/ai-knowledge-base/tree/main/demos/kv-coflow','本课之后可以继续操作的独立实验。含离线网页、仿真代码和结果表。']
+];
+function openReader(mode){
+ if(timer&&current===0)$('run').click();
+ const body=$('modalBody');
+ $('modalTitle').textContent={map:'学习路线',sources:'参考资料',glossary:'词汇表',menu:'本课目录'}[mode];
+ if(mode==='menu'){
+  body.innerHTML='<nav class="outline" aria-label="本课目录">'+outline()+'</nav>';
+  body.querySelectorAll('a').forEach(a=>a.onclick=()=>$('reader').close());
+ }else if(mode==='map'){
+  body.innerHTML='<p>本次提供完整的第 1 课。后续七个主题是建议学习顺序。</p><dl>'+join(route.map(([k,x])=>'<dt>'+k+'</dt><dd>'+x+'</dd>'))+'</dl>';
+ }else if(mode==='sources'){
+  body.innerHTML='<p>课件根据下列公开资料整理。切分、编号、向量、候选概率和耗时都是为讲解而设。原文链接需要联网，在新标签页打开。</p><dl>'+join(references.map(([k,url,reason])=>'<dt><a href="'+url+'" target="_blank" rel="noopener noreferrer">'+k+' ↗</a></dt><dd>'+reason+'</dd>'))+'</dl>';
+ }else{
+  body.innerHTML='<input type="search" id="dictionary" aria-label="查找中文或英文术语" placeholder="输入中文、英文或缩写，例如 KV"><dl id="terms"></dl>';
+  function lookup(){
+   const term=$('dictionary').value.trim().toLowerCase();
+   const rows=glossary.filter(r=>r.join(' ').toLowerCase().includes(term));
+   $('terms').innerHTML=join(rows.map(([k,x])=>'<dt>'+k+'</dt><dd>'+x+'</dd>'))||'<dd>没有匹配词条，试着输入短一点的关键词。</dd>';
+  }
+  $('dictionary').oninput=lookup;lookup();
+ }
+ $('reader').showModal();$('reader').scrollTop=0;
+ if(mode==='glossary')$('dictionary').focus();
+}
+$('close').innerHTML=icon('close');$('close').onclick=()=>$('reader').close();
+const toolIcons={menu:'map',map:'map',glossary:'book',sources:'source'};
+document.querySelectorAll('[data-open]').forEach(button=>{
+ const key=button.dataset.open;button.innerHTML=icon(toolIcons[key])+button.textContent;
+ button.onclick=()=>openReader(key);
+});
+window.addEventListener('hashchange',render);
+render();
+</script>
+</body>
+</html>

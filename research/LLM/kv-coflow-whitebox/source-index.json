@@ -1034,7 +1034,10 @@
             "P28",
             "P43"
           ],
-          "note": "核心取得执行结果，必要时另调采样，再更新请求和连接器状态。把这段看作一个或多个调度步。"
+          "note": "核心取得执行结果，必要时另调采样，再更新请求和连接器状态。把这段看作一个或多个调度步。",
+          "focusByRef": {
+            "P20": 607
+          }
         },
         {
           "i": 3,
@@ -1046,7 +1049,10 @@
             "P37",
             "P38"
           ],
-          "note": "核心通过输出队列和输出套接字回传。AsyncLLM 的输出处理协程持续收取一批请求的结果。"
+          "note": "核心通过输出队列和输出套接字回传。AsyncLLM 的输出处理协程持续收取一批请求的结果。",
+          "focusByRef": {
+            "P15": 1467
+          }
         },
         {
           "i": 2,
@@ -1198,7 +1204,10 @@
             "P51",
             "P67"
           ],
-          "note": "update_state_after_alloc 把实际块和加载计划关联起来，后续才知道要写到哪些本地槽位。"
+          "note": "update_state_after_alloc 把实际块和加载计划关联起来，后续才知道要写到哪些本地槽位。",
+          "focusByRef": {
+            "P51": 227
+          }
         },
         {
           "i": 1,
@@ -1223,7 +1232,10 @@
             "P51",
             "P68"
           ],
-          "note": "build_connector_meta 收集本次可执行请求的读写指令。新请求与已运行请求均可能贡献任务。"
+          "note": "build_connector_meta 收集本次可执行请求的读写指令。新请求与已运行请求均可能贡献任务。",
+          "focusByRef": {
+            "P51": 234
+          }
         },
         {
           "i": 1,
@@ -1234,7 +1246,10 @@
             "P25",
             "P20"
           ],
-          "note": "把块映射和连接器元数据交给执行端。此时服务端还没有完成本轮的注意力计算。"
+          "note": "把块映射和连接器元数据交给执行端。此时服务端还没有完成本轮的注意力计算。",
+          "focusByRef": {
+            "P25": 1456
+          }
         }
       ]
     },
@@ -4403,17 +4418,17 @@
       "id": "P02",
       "repo": "v",
       "path": "vllm/entrypoints/openai/chat_completion/api_router.py",
-      "marker": "StreamingResponse",
+      "marker": "return JSONResponse(",
       "lines": [
         64,
         79
       ],
       "name": "返回对象或流",
+      "focus": 70,
       "url": "https://github.com/vllm-project/vllm/blob/ced6857afa0ea7b2e3f0846a62e1394e90f15607/vllm/entrypoints/openai/chat_completion/api_router.py#L64-L79",
       "version": "v0.30.0",
       "project": "vllm",
       "sha256": "c52781d011556061f1af1e886793d4412b1acb3a29d9a9f3e8550dbfc29cf968",
-      "focus": 77,
       "fn": "create_chat_completion"
     },
     "P03": {
@@ -4488,17 +4503,17 @@
       "id": "P07",
       "repo": "v",
       "path": "vllm/entrypoints/openai/chat_completion/serving.py",
-      "marker": "chat_completion_stream_generator",
+      "marker": "return await self.chat_completion_full_generator(",
       "lines": [
         388,
         410
       ],
-      "name": "输出生成器选择",
+      "name": "选择返回方式",
+      "focus": 405,
       "url": "https://github.com/vllm-project/vllm/blob/ced6857afa0ea7b2e3f0846a62e1394e90f15607/vllm/entrypoints/openai/chat_completion/serving.py#L388-L410",
       "version": "v0.30.0",
       "project": "vllm",
       "sha256": "3e49b4708aa452c7b09123ee8539d30cfb962a74a8a436d7009f6617a31e3676",
-      "focus": 393,
       "fn": "OpenAIServingChat._create_chat_completion"
     },
     "P08": {
@@ -4510,7 +4525,7 @@
         679,
         713
       ],
-      "name": "生成协程与异步取结果",
+      "name": "登记请求与取回结果",
       "url": "https://github.com/vllm-project/vllm/blob/ced6857afa0ea7b2e3f0846a62e1394e90f15607/vllm/v1/engine/async_llm.py#L679-L713",
       "version": "v0.30.0",
       "project": "vllm",
@@ -4624,18 +4639,18 @@
       "id": "P15",
       "repo": "v",
       "path": "vllm/v1/engine/core.py",
-      "marker": "self.step_fn()",
+      "marker": "self._handle_client_request(*req)",
       "lines": [
         1443,
         1467
       ],
-      "name": "主循环取消息、执行和回传",
+      "name": "接收队列与执行步",
+      "focus": 1446,
       "url": "https://github.com/vllm-project/vllm/blob/ced6857afa0ea7b2e3f0846a62e1394e90f15607/vllm/v1/engine/core.py#L1443-L1467",
       "version": "v0.30.0",
       "project": "vllm",
       "sha256": "784d6986fdecce754bd83a1dcf636aa1c950f5ba6881728764e4f364b662b387",
-      "focus": 1464,
-      "fn": "EngineCoreProc._process_engine_step"
+      "fn": "EngineCoreProc._process_input_queue"
     },
     "P16": {
       "id": "P16",
@@ -4675,17 +4690,17 @@
       "id": "P18",
       "repo": "v",
       "path": "vllm/v1/core/sched/scheduler.py",
-      "marker": "add_request",
+      "marker": "self._enqueue_waiting_request(request)",
       "lines": [
         2470,
         2507
       ],
       "name": "等待请求登记",
+      "focus": 2487,
       "url": "https://github.com/vllm-project/vllm/blob/ced6857afa0ea7b2e3f0846a62e1394e90f15607/vllm/v1/core/sched/scheduler.py#L2470-L2507",
       "version": "v0.30.0",
       "project": "vllm",
       "sha256": "2b0deea3f0b56c24da557ee2c58098913ec24bac8554cab1ef6623da656796b1",
-      "focus": 2470,
       "fn": "Scheduler.add_request"
     },
     "P19": {
@@ -4709,17 +4724,17 @@
       "id": "P20",
       "repo": "v",
       "path": "vllm/v1/engine/core.py",
-      "marker": "future.result()",
+      "marker": "scheduler_output = self.scheduler.schedule(",
       "lines": [
         589,
         622
       ],
       "name": "调度、派发、等待与更新",
+      "focus": 600,
       "url": "https://github.com/vllm-project/vllm/blob/ced6857afa0ea7b2e3f0846a62e1394e90f15607/vllm/v1/engine/core.py#L589-L622",
       "version": "v0.30.0",
       "project": "vllm",
       "sha256": "9d9cea1a7b92de5ca4e12c54b1b729fbe50c56738458ae139f18187226f22fcb",
-      "focus": 607,
       "fn": "EngineCore.step"
     },
     "P21": {
@@ -4794,34 +4809,34 @@
       "id": "P25",
       "repo": "v",
       "path": "vllm/v1/core/sched/scheduler.py",
-      "marker": "connector.build_connector_meta",
+      "marker": "self._build_kv_connector_meta(",
       "lines": [
         1434,
         1461
       ],
-      "name": "组装连接器元数据",
+      "name": "封装 KV 元数据与返回计划",
+      "focus": 1436,
       "url": "https://github.com/vllm-project/vllm/blob/ced6857afa0ea7b2e3f0846a62e1394e90f15607/vllm/v1/core/sched/scheduler.py#L1434-L1461",
       "version": "v0.30.0",
       "project": "vllm",
       "sha256": "99e34508d64e3bd0ac9761be1100a46a0613d637fbe9373d51f10e9fe916d8cf",
-      "focus": 1441,
       "fn": "Scheduler.schedule"
     },
     "P26": {
       "id": "P26",
       "repo": "v",
       "path": "vllm/v1/executor/multiproc_executor.py",
-      "marker": "\"execute_model\"",
+      "marker": "return self.collective_rpc(",
       "lines": [
         338,
         353
       ],
       "name": "多进程执行器派发",
+      "focus": 343,
       "url": "https://github.com/vllm-project/vllm/blob/ced6857afa0ea7b2e3f0846a62e1394e90f15607/vllm/v1/executor/multiproc_executor.py#L338-L353",
       "version": "v0.30.0",
       "project": "vllm",
       "sha256": "b75ca5699b3493f8c00dfa8f423b8733b77f55c937fd5619eb36e7b3356bbe12",
-      "focus": 344,
       "fn": "MultiprocExecutor.execute_model"
     },
     "P27": {
@@ -5054,7 +5069,7 @@
         51,
         100
       ],
-      "name": "请求级收集器的唤醒",
+      "name": "请求收集器与通知事件",
       "url": "https://github.com/vllm-project/vllm/blob/ced6857afa0ea7b2e3f0846a62e1394e90f15607/vllm/v1/engine/output_processor.py#L51-L100",
       "version": "v0.30.0",
       "project": "vllm",
@@ -5185,17 +5200,17 @@
       "id": "P48",
       "repo": "a",
       "path": "vllm_ascend/worker/model_runner_v1.py",
-      "marker": "register_kv_caches",
+      "marker": "get_kv_transfer_group().register_kv_caches(",
       "lines": [
         4677,
         4689
       ],
-      "name": "注册 KV 实体",
+      "name": "注册连接器 KV 缓存",
+      "focus": 4684,
       "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/worker/model_runner_v1.py#L4677-L4689",
       "version": "v0.30.0",
       "project": "vllm-ascend",
       "sha256": "e0c91b5d1a35b7f9a713b9ea0aa862623d6d4bc207bbd7d96c782a8873337f88",
-      "focus": 4678,
       "fn": "NPUModelRunner.initialize_kv_cache"
     },
     "P49": {
@@ -5236,18 +5251,18 @@
       "id": "P51",
       "repo": "a",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/ascend_store_connector.py",
-      "marker": "connector_scheduler.build_connector_meta",
+      "marker": "self.connector_scheduler.get_num_new_matched_tokens(",
       "lines": [
         221,
         235
       ],
-      "name": "Scheduler 接口委托",
+      "name": "查询、登记与打包的三次委托",
+      "focus": 223,
       "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/ascend_store_connector.py#L221-L235",
       "version": "v0.30.0",
       "project": "vllm-ascend",
       "sha256": "bae5997c81ea7bc6cfe774345c4c823e710b4d415d6238b2ee65da979d102924",
-      "focus": 234,
-      "fn": "AscendStoreConnector.build_connector_meta"
+      "fn": "AscendStoreConnector.get_num_new_matched_tokens"
     },
     "P52": {
       "id": "P52",
@@ -5440,17 +5455,17 @@
       "id": "P63",
       "repo": "a",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_scheduler.py",
-      "marker": "consumer_is_to_load",
+      "marker": "self._get_block_key_layerwise_hit_tokens(",
       "lines": [
         596,
         629
       ],
       "name": "消费端读取条件",
+      "focus": 624,
       "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_scheduler.py#L596-L629",
       "version": "v0.30.0",
       "project": "vllm-ascend",
       "sha256": "5d91626c9111cbf2f75c6459b7d3066347bd5da2f69c2ed5bfbccfaec059d210",
-      "focus": 616,
       "fn": "KVPoolScheduler.get_num_new_matched_tokens"
     },
     "P64": {
@@ -5508,17 +5523,17 @@
       "id": "P67",
       "repo": "a",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_scheduler.py",
-      "marker": ".can_load",
+      "marker": ".can_load = True",
       "lines": [
         724,
         775
       ],
       "name": "分配后允许加载",
+      "focus": 773,
       "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_scheduler.py#L724-L775",
       "version": "v0.30.0",
       "project": "vllm-ascend",
       "sha256": "f2cbe82e433e60e59983f5016772a0f060a7456ca23bd99b1f0710b9ae256105",
-      "focus": 748,
       "fn": "KVPoolScheduler.update_state_after_alloc"
     },
     "P68": {
@@ -5542,18 +5557,18 @@
       "id": "P69",
       "repo": "a",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/backend/mooncake_backend.py",
-      "marker": "batch_is_exist",
+      "marker": "require_aligned_batch_results(\"batch_is_exist\"",
       "lines": [
         338,
         346
       ],
-      "name": "缓存可读状态契约",
+      "name": "批量判断对象是否可读",
+      "focus": 343,
       "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/backend/mooncake_backend.py#L338-L346",
       "version": "v0.30.0",
       "project": "vllm-ascend",
       "sha256": "4162d0004d6e839b96fad25a9378af391088c6edac8e0f6ad7af18fc0dc2249c",
-      "focus": 339,
-      "fn": "MooncakeBackend.exists"
+      "fn": "MooncakeBackend.batch_is_readable"
     },
     "P70": {
       "id": "P70",
@@ -5610,17 +5625,17 @@
       "id": "P73",
       "repo": "a",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py",
-      "marker": "rows",
+      "marker": "return [(keys, all_buffers, all_sizes, all_offsets)]",
       "lines": [
         737,
         764
       ],
-      "name": "双上限关闭时的快速路径",
+      "name": "未限额时的快速返回",
+      "focus": 764,
       "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py#L737-L764",
       "version": "v0.30.0",
       "project": "vllm-ascend",
       "sha256": "be0e291c929041a2253b1b6960a218e63884d709d14099b066e71a83a5749ded",
-      "focus": 759,
       "fn": "KVTransferThread._range_transfer_batches"
     },
     "P74": {
@@ -5661,17 +5676,17 @@
       "id": "P76",
       "repo": "a",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/backend/mooncake_layerwise.py",
-      "marker": "block_hash",
+      "marker": "return f\"{model_name}@{block_hash_or_tail}@{head_or_tp_rank}\"",
       "lines": [
         83,
         103
       ],
       "name": "共享键的组成",
+      "focus": 91,
       "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/backend/mooncake_layerwise.py#L83-L103",
       "version": "v0.30.0",
       "project": "vllm-ascend",
       "sha256": "a5304b8e91a7e932da98a97b2477fed278c3c57303488544a17fb7acba707d0d",
-      "focus": 84,
       "fn": "make_block_key"
     },
     "P77": {
@@ -5712,17 +5727,17 @@
       "id": "P79",
       "repo": "a",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/ascend_store_connector.py",
-      "marker": "self.connector_worker.wait_for_save",
+      "marker": "if self.use_layerwise:",
       "lines": [
         410,
         431
       ],
       "name": "逐层与整批保存的区别",
+      "focus": 415,
       "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/ascend_store_connector.py#L410-L431",
       "version": "v0.30.0",
       "project": "vllm-ascend",
       "sha256": "4ab0adab73a241a4fc7e81d9a8579e2c0774e357e5d39067bbf0e7985ce237f3",
-      "focus": 419,
       "fn": "AscendStoreConnector.wait_for_save"
     },
     "P80": {
@@ -6086,18 +6101,18 @@
       "id": "M21",
       "repo": "m",
       "path": "mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/slice_dispatcher.cpp",
-      "marker": "seg_to_slices",
+      "marker": "seg_to_slices[{slice->target_id, slice->opcode}]",
       "lines": [
         65,
         99
       ],
       "name": "按目标和操作分组",
+      "focus": 72,
       "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/slice_dispatcher.cpp#L65-L99",
       "version": "v0.3.13-rc1",
       "project": "Mooncake",
       "sha256": "0cc13cdb7e7a44a76a411ad8767095fc7d94c5b44be3aa7e24ccd618e93b9db0",
-      "focus": 70,
-      "fn": "seg_to_slices"
+      "fn": "seg_to_slices[{slice->target_id, slice->opcode}]"
     },
     "M22": {
       "id": "M22",
@@ -7021,17 +7036,17 @@
       "id": "G10",
       "repo": "a",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py",
-      "marker": "batch_copy_get",
+      "marker": "self.m_store.batch_copy_get(",
       "lines": [
         2077,
         2114
       ],
       "name": "接收线程按范围读",
+      "focus": 2107,
       "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py#L2077-L2114",
       "version": "v0.30.0",
       "project": "vllm-ascend",
       "sha256": "afb75ea736c81c3fa6a71548241c38f45fdd38a0e41cecf08bf782e316b044d2",
-      "focus": 2105,
       "fn": "KVCacheStoreLayerRecvingThread._handle_range_request"
     },
     "G11": {
@@ -7123,17 +7138,17 @@
       "id": "G16",
       "repo": "a",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py",
-      "marker": "load_spec",
+      "marker": "start_block=min(populated_slots)",
       "lines": [
         1700,
         1749
       ],
       "name": "读取范围及尾块",
+      "focus": 1717,
       "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py#L1700-L1749",
       "version": "v0.30.0",
       "project": "vllm-ascend",
       "sha256": "cd709c7f17f7ef975f0a05395200896ed4cf4d28441ff5bd013afc4b7dcfa752",
-      "focus": 1709,
       "fn": "KVPoolWorker._process_load_for_layer_batch"
     },
     "G17": {
@@ -7264,7 +7279,7 @@
         516,
         536
       ],
-      "name": "端点投稿",
+      "name": "端点提交",
       "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transport/rdma_transport/worker_pool.cpp#L516-L536",
       "version": "v0.3.13-rc1",
       "project": "Mooncake",
@@ -7446,18 +7461,18 @@
       "id": "N15",
       "repo": "c",
       "path": "src/legacy/ascend910/framework/communicator/impl/one_sided_service/one_sided_service_adapt.cc",
-      "marker": "HcclOneSidedService",
+      "marker": "static_cast<HcclOneSidedService*>(service)->BatchPut",
       "lines": [
         421,
         450
       ],
       "name": "910 系列适配",
+      "focus": 447,
       "url": "https://github.com/hicann/hcomm/blob/4ca1db912ce02a5f5075849a3fa3faaf731bdd60/src/legacy/ascend910/framework/communicator/impl/one_sided_service/one_sided_service_adapt.cc#L421-L450",
       "version": "v9.1.0",
       "project": "hcomm",
       "sha256": "481c573f995d5a98328fdfeb0a27b9977781083f9b71eed73650d3b08b92fe53",
-      "focus": 439,
-      "fn": "HcclOneSidedService"
+      "fn": "static_cast<HcclOneSidedService*>(service)->BatchPut"
     },
     "N16": {
       "id": "N16",
@@ -7735,18 +7750,18 @@
       "id": "N32",
       "repo": "h",
       "path": "src/ops/hixl_kernel/hixl_batch_transfer.cc",
-      "marker": "HcommBatchTransferOnThread",
+      "marker": "TransferWithBatch(is_read, param)",
       "lines": [
         110,
         124
       ],
-      "name": "批量与逐笔回退",
+      "name": "批量传输及逐笔回退",
+      "focus": 112,
       "url": "https://github.com/hicann/hixl/blob/c12f9a56ab66299f62adb7f1f3f34d92e725e856/src/ops/hixl_kernel/hixl_batch_transfer.cc#L110-L124",
       "version": "v9.1.0",
       "project": "hixl",
       "sha256": "5e7c724a7bbf1bb255c0643cbf34c198b63d5ee6157d21f781d6bbdf79709913",
-      "focus": 114,
-      "fn": "HcommBatchTransferOnThread"
+      "fn": "TransferWithBatch(is_read, param)"
     },
     "N33": {
       "id": "N33",

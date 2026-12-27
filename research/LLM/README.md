@@ -13,3 +13,5 @@
 [逐层保存与多流调度白盒分析](kv-coflow-whitebox/) 从聊天请求追到 Store 批操作和读端等待。含离线代码地图、时序图、技术报告、配套源码和可复核实验。
 
 [CANN 通信专题](kv-coflow-whitebox/cann-topics/) 在原版地图的 S6C 下展开六张时序图，追踪 ADXL、RoCE、发送队列和完成等待，附多流竞争的对照实验建议。
+
+[逐层读写调研页](kv-coflow-whitebox/wiki/) · [Draw.io 总图与离线资料包](https://raw.githubusercontent.com/niuliuyu2000-source/ai-knowledge-base/main/research/LLM/kv-coflow-whitebox/wiki/KV-Wiki.zip) · [交互式读写时序与源码跟读](kv-coflow-whitebox/store-path/)

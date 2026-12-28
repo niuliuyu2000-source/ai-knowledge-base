@@ -1,0 +1,483 @@
+[
+  {
+    "name": "isolated",
+    "jobs": [
+      {
+        "id": "direct",
+        "kind": "F1",
+        "mb": 80,
+        "path": [
+          "p_out",
+          "d_in"
+        ]
+      }
+    ],
+    "capacity": {
+      "p_out": 10,
+      "d_in": 10,
+      "d_out": 10,
+      "p_in": 10,
+      "d_local": 20,
+      "dram": 40
+    }
+  },
+  {
+    "name": "serial",
+    "jobs": [
+      {
+        "id": "direct",
+        "kind": "F1",
+        "mb": 80,
+        "path": [
+          "p_out",
+          "d_in"
+        ],
+        "gate": "one"
+      },
+      {
+        "id": "put",
+        "kind": "F2",
+        "mb": 40,
+        "path": [
+          "p_out",
+          "d_in",
+          "dram"
+        ],
+        "gate": "one"
+      }
+    ],
+    "capacity": {
+      "p_out": 10,
+      "d_in": 10,
+      "d_out": 10,
+      "p_in": 10,
+      "d_local": 20,
+      "dram": 40
+    }
+  },
+  {
+    "name": "same_direction",
+    "jobs": [
+      {
+        "id": "direct",
+        "kind": "F1",
+        "mb": 80,
+        "path": [
+          "p_out",
+          "d_in"
+        ]
+      },
+      {
+        "id": "put",
+        "kind": "F2",
+        "mb": 40,
+        "path": [
+          "p_out",
+          "d_in",
+          "dram"
+        ]
+      }
+    ],
+    "capacity": {
+      "p_out": 10,
+      "d_in": 10,
+      "d_out": 10,
+      "p_in": 10,
+      "d_local": 20,
+      "dram": 40
+    }
+  },
+  {
+    "name": "reverse",
+    "jobs": [
+      {
+        "id": "direct",
+        "kind": "F1",
+        "mb": 80,
+        "path": [
+          "p_out",
+          "d_in"
+        ]
+      },
+      {
+        "id": "get",
+        "kind": "F3",
+        "mb": 20,
+        "path": [
+          "d_out",
+          "p_in",
+          "dram"
+        ]
+      }
+    ],
+    "capacity": {
+      "p_out": 10,
+      "d_in": 10,
+      "d_out": 10,
+      "p_in": 10,
+      "d_local": 20,
+      "dram": 40
+    }
+  },
+  {
+    "name": "local_write",
+    "jobs": [
+      {
+        "id": "put",
+        "kind": "F2",
+        "mb": 40,
+        "path": [
+          "p_out",
+          "d_in",
+          "dram"
+        ]
+      },
+      {
+        "id": "return",
+        "kind": "F4",
+        "mb": 20,
+        "path": [
+          "d_local",
+          "dram"
+        ]
+      }
+    ],
+    "capacity": {
+      "p_out": 10,
+      "d_in": 10,
+      "d_out": 10,
+      "p_in": 10,
+      "d_local": 20,
+      "dram": 40
+    }
+  },
+  {
+    "name": "shared_dram",
+    "jobs": [
+      {
+        "id": "put",
+        "kind": "F2",
+        "mb": 40,
+        "path": [
+          "p_out",
+          "d_in",
+          "dram"
+        ]
+      },
+      {
+        "id": "return",
+        "kind": "F4",
+        "mb": 20,
+        "path": [
+          "d_local",
+          "dram"
+        ]
+      }
+    ],
+    "capacity": {
+      "p_out": 10,
+      "d_in": 10,
+      "d_out": 10,
+      "p_in": 10,
+      "d_local": 20,
+      "dram": 10
+    }
+  },
+  {
+    "name": "four_independent",
+    "jobs": [
+      {
+        "id": "direct",
+        "kind": "F1",
+        "mb": 80,
+        "path": [
+          "p_out",
+          "d_in"
+        ]
+      },
+      {
+        "id": "put",
+        "kind": "F2",
+        "mb": 40,
+        "path": [
+          "p_out",
+          "d_in",
+          "dram"
+        ]
+      },
+      {
+        "id": "get",
+        "kind": "F3",
+        "mb": 20,
+        "path": [
+          "d_out",
+          "p_in",
+          "dram"
+        ]
+      },
+      {
+        "id": "return",
+        "kind": "F4",
+        "mb": 20,
+        "path": [
+          "d_local",
+          "dram"
+        ]
+      }
+    ],
+    "capacity": {
+      "p_out": 10,
+      "d_in": 10,
+      "d_out": 10,
+      "p_in": 10,
+      "d_local": 20,
+      "dram": 40
+    }
+  },
+  {
+    "name": "dependency",
+    "jobs": [
+      {
+        "id": "get",
+        "kind": "F3",
+        "mb": 20,
+        "path": [
+          "d_out",
+          "p_in",
+          "dram"
+        ]
+      },
+      {
+        "id": "direct",
+        "kind": "F1",
+        "mb": 80,
+        "path": [
+          "p_out",
+          "d_in"
+        ],
+        "after": [
+          "get"
+        ],
+        "delay": 3
+      },
+      {
+        "id": "put",
+        "kind": "F2",
+        "mb": 40,
+        "path": [
+          "p_out",
+          "d_in",
+          "dram"
+        ],
+        "after": [
+          "get"
+        ],
+        "delay": 3
+      },
+      {
+        "id": "return",
+        "kind": "F4",
+        "mb": 20,
+        "path": [
+          "d_local",
+          "dram"
+        ],
+        "after": [
+          "direct"
+        ],
+        "delay": 2
+      }
+    ],
+    "capacity": {
+      "p_out": 10,
+      "d_in": 10,
+      "d_out": 10,
+      "p_in": 10,
+      "d_local": 20,
+      "dram": 40
+    }
+  },
+  {
+    "name": "two_P_one_D",
+    "jobs": [
+      {
+        "id": "direct",
+        "kind": "F1",
+        "mb": 80,
+        "path": [
+          "p_out",
+          "d_in"
+        ]
+      },
+      {
+        "id": "P2",
+        "kind": "F1",
+        "mb": 80,
+        "path": [
+          "p2_out",
+          "d_in"
+        ]
+      }
+    ],
+    "capacity": {
+      "p_out": 10,
+      "d_in": 10,
+      "d_out": 10,
+      "p_in": 10,
+      "d_local": 20,
+      "dram": 40,
+      "p2_out": 10
+    }
+  },
+  {
+    "name": "one_P_two_D",
+    "jobs": [
+      {
+        "id": "direct",
+        "kind": "F1",
+        "mb": 80,
+        "path": [
+          "p_out",
+          "d_in"
+        ]
+      },
+      {
+        "id": "D2",
+        "kind": "F1",
+        "mb": 80,
+        "path": [
+          "p_out",
+          "d2_in"
+        ]
+      }
+    ],
+    "capacity": {
+      "p_out": 10,
+      "d_in": 10,
+      "d_out": 10,
+      "p_in": 10,
+      "d_local": 20,
+      "dram": 40,
+      "d2_in": 10
+    }
+  },
+  {
+    "name": "external_store",
+    "jobs": [
+      {
+        "id": "direct",
+        "kind": "F1",
+        "mb": 80,
+        "path": [
+          "p_out",
+          "d_in"
+        ]
+      },
+      {
+        "id": "put",
+        "kind": "F2",
+        "mb": 40,
+        "path": [
+          "p_out",
+          "s_in"
+        ]
+      },
+      {
+        "id": "return",
+        "kind": "F4",
+        "mb": 20,
+        "path": [
+          "d_out",
+          "s_in"
+        ]
+      }
+    ],
+    "capacity": {
+      "p_out": 10,
+      "d_in": 10,
+      "d_out": 10,
+      "p_in": 10,
+      "d_local": 20,
+      "dram": 40,
+      "s_in": 10
+    }
+  },
+  {
+    "name": "by_layer",
+    "jobs": [
+      {
+        "id": "direct1",
+        "kind": "F1",
+        "mb": 40,
+        "path": [
+          "p_out",
+          "d_in"
+        ]
+      },
+      {
+        "id": "direct2",
+        "kind": "F1",
+        "mb": 40,
+        "path": [
+          "p_out",
+          "d_in"
+        ],
+        "ready": 3,
+        "after": [
+          "direct1"
+        ]
+      },
+      {
+        "id": "put",
+        "kind": "F2",
+        "mb": 40,
+        "path": [
+          "p_out",
+          "d_in",
+          "dram"
+        ]
+      }
+    ],
+    "capacity": {
+      "p_out": 10,
+      "d_in": 10,
+      "d_out": 10,
+      "p_in": 10,
+      "d_local": 20,
+      "dram": 40
+    }
+  },
+  {
+    "name": "staggered",
+    "jobs": [
+      {
+        "id": "direct",
+        "kind": "F1",
+        "mb": 80,
+        "path": [
+          "p_out",
+          "d_in"
+        ]
+      },
+      {
+        "id": "put",
+        "kind": "F2",
+        "mb": 40,
+        "path": [
+          "p_out",
+          "d_in",
+          "dram"
+        ],
+        "ready": 4
+      }
+    ],
+    "capacity": {
+      "p_out": 10,
+      "d_in": 10,
+      "d_out": 10,
+      "p_in": 10,
+      "d_local": 20,
+      "dram": 40
+    }
+  }
+]

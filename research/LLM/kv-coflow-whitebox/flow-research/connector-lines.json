@@ -1,0 +1,970 @@
+[
+  {
+    "id": "VR1",
+    "repo": "v",
+    "path": "vllm/distributed/kv_transfer/kv_connector/factory.py",
+    "line": 107,
+    "symbol": "importlib.import_module",
+    "note": "外部模块路径优先"
+  },
+  {
+    "id": "VR2",
+    "repo": "v",
+    "path": "vllm/distributed/kv_transfer/kv_connector/factory.py",
+    "line": 125,
+    "symbol": "cls._registry",
+    "note": "未指定路径时按注册表解析"
+  },
+  {
+    "id": "VR3",
+    "repo": "v",
+    "path": "vllm/distributed/kv_transfer/kv_connector/factory.py",
+    "line": 226,
+    "symbol": "vllm.distributed.kv_transfer.kv_connector.v1.mooncake.mooncake_connector",
+    "note": "上游普通直传入口"
+  },
+  {
+    "id": "VR4",
+    "repo": "v",
+    "path": "vllm/distributed/kv_transfer/kv_connector/factory.py",
+    "line": 231,
+    "symbol": "vllm.distributed.kv_transfer.kv_connector.v1.mooncake.store.connector",
+    "note": "上游独立Store入口"
+  },
+  {
+    "id": "VR5",
+    "repo": "v",
+    "path": "vllm/distributed/kv_transfer/kv_connector/v1/mooncake/store/connector.py",
+    "line": 125,
+    "symbol": "MooncakeStoreConnector",
+    "note": "上游Store类"
+  },
+  {
+    "id": "AR1",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/__init__.py",
+    "line": 42,
+    "symbol": "AscendMultiConnector",
+    "note": "Ascend注册MultiConnector"
+  },
+  {
+    "id": "AR2",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/__init__.py",
+    "line": 46,
+    "symbol": "MooncakeConnectorV1",
+    "note": "Ascend普通直传V1"
+  },
+  {
+    "id": "AR3",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/__init__.py",
+    "line": 56,
+    "symbol": "MooncakeConnectorV2",
+    "note": "Ascend普通直传V2"
+  },
+  {
+    "id": "AR4",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/__init__.py",
+    "line": 62,
+    "symbol": "MooncakePullConnector",
+    "note": "Ascend拉取式直传"
+  },
+  {
+    "id": "AR5",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/__init__.py",
+    "line": 74,
+    "symbol": "MooncakeConnectorStoreV1",
+    "note": "Store注册别名"
+  },
+  {
+    "id": "AR6",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/__init__.py",
+    "line": 81,
+    "symbol": "kv_pool.ascend_store.ascend_store_connector",
+    "note": "AscendStoreConnector实现路径"
+  },
+  {
+    "id": "AR7",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/__init__.py",
+    "line": 87,
+    "symbol": "kv_p2p.mooncake_layerwise_connector",
+    "note": "逐层直传入口"
+  },
+  {
+    "id": "AR8",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/connector.py",
+    "line": 269,
+    "symbol": "MooncakePullConnector",
+    "note": "V2中MooncakeConnector为Pull别名"
+  },
+  {
+    "id": "AR9",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/__init__.py",
+    "line": 50,
+    "symbol": "MooncakeD2RHConnectorV1",
+    "note": "另有D2RH注册项，不凭名称替代Store"
+  },
+  {
+    "id": "V01",
+    "repo": "v",
+    "path": "vllm/distributed/kv_transfer/kv_connector/v1/mooncake/mooncake_connector.py",
+    "line": 1917,
+    "symbol": "sock.send",
+    "note": "D向P提交目标端元信息和接收需求"
+  },
+  {
+    "id": "V02",
+    "repo": "v",
+    "path": "vllm/distributed/kv_transfer/kv_connector/v1/mooncake/mooncake_connector.py",
+    "line": 1306,
+    "symbol": "send_meta.ready.wait",
+    "note": "P等待可用发送块"
+  },
+  {
+    "id": "V03",
+    "repo": "v",
+    "path": "vllm/distributed/kv_transfer/kv_connector/v1/mooncake/mooncake_connector.py",
+    "line": 1367,
+    "symbol": "_build_transfer_params",
+    "note": "按就绪请求构造地址列表"
+  },
+  {
+    "id": "V04",
+    "repo": "v",
+    "path": "vllm/distributed/kv_transfer/kv_connector/v1/mooncake/mooncake_connector.py",
+    "line": 1382,
+    "symbol": "run_in_executor",
+    "note": "将发送工作交给线程池"
+  },
+  {
+    "id": "V05",
+    "repo": "v",
+    "path": "vllm/distributed/kv_transfer/kv_connector/v1/mooncake/mooncake_connector.py",
+    "line": 1676,
+    "symbol": "batch_transfer_sync_write",
+    "note": "P发起TE批量写"
+  },
+  {
+    "id": "V06",
+    "repo": "v",
+    "path": "vllm/distributed/kv_transfer/kv_connector/v1/mooncake/mooncake_connector.py",
+    "line": 1423,
+    "symbol": "sock.send_multipart",
+    "note": "向D回传传输结果"
+  },
+  {
+    "id": "V07",
+    "repo": "v",
+    "path": "vllm/distributed/kv_transfer/kv_connector/v1/mooncake/mooncake_connector.py",
+    "line": 612,
+    "symbol": "pass",
+    "note": "普通连接器逐层保存钩子为空"
+  },
+  {
+    "id": "V08",
+    "repo": "v",
+    "path": "vllm/distributed/kv_transfer/kv_connector/v1/mooncake/mooncake_connector.py",
+    "line": 2108,
+    "symbol": "send_meta.ready.set",
+    "note": "标记发送元数据就绪"
+  },
+  {
+    "id": "P01",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_connector.py",
+    "line": 1699,
+    "symbol": "pass",
+    "note": "非逐层钩子"
+  },
+  {
+    "id": "P02",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_connector.py",
+    "line": 2679,
+    "symbol": "global_te.register_buffer",
+    "note": "注册缓存"
+  },
+  {
+    "id": "P03",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_connector.py",
+    "line": 2726,
+    "symbol": "KVCacheRecvingThread",
+    "note": "D启动接收路径"
+  },
+  {
+    "id": "P04",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_connector.py",
+    "line": 3858,
+    "symbol": "_get_kv_split_metadata",
+    "note": "按远端映射拆任务"
+  },
+  {
+    "id": "P05",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_connector.py",
+    "line": 3906,
+    "symbol": "self.kv_recv_thread.add_request",
+    "note": "投递接收线程"
+  },
+  {
+    "id": "P06",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_connector.py",
+    "line": 652,
+    "symbol": "peer_key",
+    "note": "按远端主机和握手端口分组"
+  },
+  {
+    "id": "P07",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_connector.py",
+    "line": 657,
+    "symbol": "active_peer_request_handlers",
+    "note": "每对端活跃处理器限制"
+  },
+  {
+    "id": "P08",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_connector.py",
+    "line": 662,
+    "symbol": "executor.submit",
+    "note": "按对端提交线程池"
+  },
+  {
+    "id": "P09",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_connector.py",
+    "line": 736,
+    "symbol": "_transfer_kv_cache_all_groups",
+    "note": "准备组内批量传输"
+  },
+  {
+    "id": "P10",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_connector.py",
+    "line": 1042,
+    "symbol": "batch_transfer_sync_read",
+    "note": "D发起TE同步读，数据从P到D"
+  },
+  {
+    "id": "V201",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/connector.py",
+    "line": 251,
+    "symbol": "MooncakePullConnectorWorker",
+    "note": "选择拉取执行器"
+  },
+  {
+    "id": "V202",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_worker.py",
+    "line": 1592,
+    "symbol": "is_kv_consumer",
+    "note": "仅消费角色开启接收请求"
+  },
+  {
+    "id": "V203",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_worker.py",
+    "line": 1596,
+    "symbol": "request_groups",
+    "note": "按远端引擎归组"
+  },
+  {
+    "id": "V204",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_worker.py",
+    "line": 1600,
+    "symbol": "add_requests",
+    "note": "交给接收线程"
+  },
+  {
+    "id": "V205",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_worker.py",
+    "line": 179,
+    "symbol": "request_queue.get",
+    "note": "取出一批"
+  },
+  {
+    "id": "V206",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_worker.py",
+    "line": 569,
+    "symbol": "self.executor.submit",
+    "note": "提交远端并行秩传输桶"
+  },
+  {
+    "id": "V207",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_worker.py",
+    "line": 1388,
+    "symbol": "_append_spec_transfer_addresses",
+    "note": "汇集请求块和层的地址"
+  },
+  {
+    "id": "V208",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_worker.py",
+    "line": 1415,
+    "symbol": "batch_transfer_sync_read",
+    "note": "D发起TE批量读"
+  },
+  {
+    "id": "V209",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_worker.py",
+    "line": 590,
+    "symbol": "as_completed",
+    "note": "逐个收取完成任务"
+  },
+  {
+    "id": "V210",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_worker.py",
+    "line": 206,
+    "symbol": "finished_requests.put",
+    "note": "报告请求结果"
+  },
+  {
+    "id": "L01",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py",
+    "line": 1248,
+    "symbol": "global_te.get_transfer_engine",
+    "note": "获取直传TE"
+  },
+  {
+    "id": "L02",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py",
+    "line": 1499,
+    "symbol": "global_te.register_buffer",
+    "note": "预注册缓冲区"
+  },
+  {
+    "id": "L03",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py",
+    "line": 1533,
+    "symbol": "KVCacheSendingLayerThread",
+    "note": "发送侧创建逐层线程"
+  },
+  {
+    "id": "L04",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py",
+    "line": 858,
+    "symbol": "save_kv_layer",
+    "note": "逐层钩子转入执行端"
+  },
+  {
+    "id": "L05",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py",
+    "line": 1891,
+    "symbol": "is_kv_producer",
+    "note": "需生产角色且有请求"
+  },
+  {
+    "id": "L06",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py",
+    "line": 1908,
+    "symbol": "_cache_write_events",
+    "note": "检查本层已有事件"
+  },
+  {
+    "id": "L07",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py",
+    "line": 2001,
+    "symbol": "SendTask",
+    "note": "组装单层发送任务"
+  },
+  {
+    "id": "L08",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py",
+    "line": 2039,
+    "symbol": "send_queue.put",
+    "note": "投递本层任务"
+  },
+  {
+    "id": "L09",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py",
+    "line": 284,
+    "symbol": "send_queue.get",
+    "note": "发送线程取队"
+  },
+  {
+    "id": "L10",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py",
+    "line": 290,
+    "symbol": "_transfer_kv_cache",
+    "note": "开始本层搬运"
+  },
+  {
+    "id": "L11",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py",
+    "line": 524,
+    "symbol": "session_id",
+    "note": "汇总同一会话的请求"
+  },
+  {
+    "id": "L12",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py",
+    "line": 528,
+    "symbol": "get_transfer_meta",
+    "note": "生成地址与长度"
+  },
+  {
+    "id": "L13",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py",
+    "line": 549,
+    "symbol": "wait_event.synchronize",
+    "note": "普通分支等待就绪"
+  },
+  {
+    "id": "L14",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py",
+    "line": 554,
+    "symbol": "session_meta.items",
+    "note": "按会话依次提交"
+  },
+  {
+    "id": "L15",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py",
+    "line": 557,
+    "symbol": "batch_transfer_sync_write",
+    "note": "P发起逐层同步批写"
+  },
+  {
+    "id": "L16",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py",
+    "line": 302,
+    "symbol": "total_layers",
+    "note": "最后一层汇合"
+  },
+  {
+    "id": "L17",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py",
+    "line": 310,
+    "symbol": "chunk_finish",
+    "note": "块完成条件"
+  },
+  {
+    "id": "L18",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py",
+    "line": 313,
+    "symbol": "callback_func",
+    "note": "回调通知结果"
+  },
+  {
+    "id": "L19",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py",
+    "line": 2115,
+    "symbol": "batch_transfer_sync_write",
+    "note": "非主路径的预建连"
+  },
+  {
+    "id": "L20",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py",
+    "line": 2119,
+    "symbol": "[128]",
+    "note": "预建连长度"
+  },
+  {
+    "id": "L21",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py",
+    "line": 268,
+    "symbol": "queue.Queue",
+    "note": "发送队列上限受重分片配置影响"
+  },
+  {
+    "id": "T01",
+    "repo": "m",
+    "path": "mooncake-integration/transfer_engine/transfer_engine_py.cpp",
+    "line": 1260,
+    "symbol": "batch_transfer_sync_write",
+    "note": "Python写绑定"
+  },
+  {
+    "id": "T02",
+    "repo": "m",
+    "path": "mooncake-integration/transfer_engine/transfer_engine_py.cpp",
+    "line": 1265,
+    "symbol": "batch_transfer_sync_read",
+    "note": "Python读绑定"
+  },
+  {
+    "id": "T03",
+    "repo": "m",
+    "path": "mooncake-integration/transfer_engine/transfer_engine_py.cpp",
+    "line": 450,
+    "symbol": "TransferOpcode::WRITE",
+    "note": "批量写操作码"
+  },
+  {
+    "id": "T04",
+    "repo": "m",
+    "path": "mooncake-integration/transfer_engine/transfer_engine_py.cpp",
+    "line": 459,
+    "symbol": "TransferOpcode::READ",
+    "note": "批量读操作码"
+  },
+  {
+    "id": "T05",
+    "repo": "m",
+    "path": "mooncake-integration/transfer_engine/transfer_engine_py.cpp",
+    "line": 579,
+    "symbol": "gil_scoped_release",
+    "note": "释放GIL"
+  },
+  {
+    "id": "T06",
+    "repo": "m",
+    "path": "mooncake-integration/transfer_engine/transfer_engine_py.cpp",
+    "line": 582,
+    "symbol": "lock_guard",
+    "note": "仅保护段句柄查找和打开"
+  },
+  {
+    "id": "T07",
+    "repo": "m",
+    "path": "mooncake-integration/transfer_engine/transfer_engine_py.cpp",
+    "line": 586,
+    "symbol": "openSegment",
+    "note": "打开未缓存的远端段"
+  },
+  {
+    "id": "T08",
+    "repo": "m",
+    "path": "mooncake-integration/transfer_engine/transfer_engine_py.cpp",
+    "line": 604,
+    "symbol": "batch_size",
+    "note": "按地址列表长度构造请求"
+  },
+  {
+    "id": "T09",
+    "repo": "m",
+    "path": "mooncake-integration/transfer_engine/transfer_engine_py.cpp",
+    "line": 612,
+    "symbol": "entry.source",
+    "note": "本地缓冲区"
+  },
+  {
+    "id": "T10",
+    "repo": "m",
+    "path": "mooncake-integration/transfer_engine/transfer_engine_py.cpp",
+    "line": 614,
+    "symbol": "entry.target_offset",
+    "note": "对端位置"
+  },
+  {
+    "id": "T11",
+    "repo": "m",
+    "path": "mooncake-integration/transfer_engine/transfer_engine_py.cpp",
+    "line": 621,
+    "symbol": "allocateBatchID",
+    "note": "分配传输批号"
+  },
+  {
+    "id": "T12",
+    "repo": "m",
+    "path": "mooncake-integration/transfer_engine/transfer_engine_py.cpp",
+    "line": 627,
+    "symbol": "submitTransfer",
+    "note": "直传普通非通知分支"
+  },
+  {
+    "id": "T13",
+    "repo": "m",
+    "path": "mooncake-integration/transfer_engine/transfer_engine_py.cpp",
+    "line": 647,
+    "symbol": "getBatchTransferStatus",
+    "note": "同步调用内查询批状态"
+  },
+  {
+    "id": "T14",
+    "repo": "m",
+    "path": "mooncake-integration/transfer_engine/transfer_engine_py.cpp",
+    "line": 650,
+    "symbol": "freeBatchID",
+    "note": "成功后释放批号"
+  },
+  {
+    "id": "T15",
+    "repo": "m",
+    "path": "mooncake-integration/transfer_engine/transfer_engine_py.cpp",
+    "line": 661,
+    "symbol": "timeout",
+    "note": "检查超时"
+  },
+  {
+    "id": "T16",
+    "repo": "m",
+    "path": "mooncake-transfer-engine/src/transfer_engine.cpp",
+    "line": 170,
+    "symbol": "impl_->submitTransfer",
+    "note": "未编译TENT时转交传统实现"
+  },
+  {
+    "id": "T17",
+    "repo": "m",
+    "path": "mooncake-transfer-engine/include/transfer_engine_impl.h",
+    "line": 130,
+    "symbol": "multi_transports_->submitTransfer",
+    "note": "普通路径交给MultiTransport"
+  },
+  {
+    "id": "T18",
+    "repo": "m",
+    "path": "mooncake-transfer-engine/src/multi_transport.cpp",
+    "line": 144,
+    "symbol": "selectTransport",
+    "note": "传统TE按每个请求选后端"
+  },
+  {
+    "id": "T19",
+    "repo": "m",
+    "path": "mooncake-transfer-engine/src/multi_transport.cpp",
+    "line": 158,
+    "symbol": "task_sizes",
+    "note": "Scatter合组的前提"
+  },
+  {
+    "id": "T20",
+    "repo": "m",
+    "path": "mooncake-transfer-engine/src/multi_transport.cpp",
+    "line": 184,
+    "symbol": "submitTransferTask",
+    "note": "按后端提交"
+  },
+  {
+    "id": "T21",
+    "repo": "m",
+    "path": "mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/ascend_direct_transport.cpp",
+    "line": 318,
+    "symbol": "dispatcher_->enqueue",
+    "note": "Direct切片分发"
+  },
+  {
+    "id": "M01",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/ascend_multi_connector.py",
+    "line": 161,
+    "symbol": "_layerwise_slot_release_providers",
+    "note": "先通知承担槽位释放的子连接器"
+  },
+  {
+    "id": "M02",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/ascend_multi_connector.py",
+    "line": 165,
+    "symbol": "connector.save_kv_layer",
+    "note": "再通知其他子连接器"
+  },
+  {
+    "id": "M03",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/ascend_multi_connector.py",
+    "line": 224,
+    "symbol": "get_num_new_matched_tokens",
+    "note": "普通路径回到上游匹配选择"
+  },
+  {
+    "id": "M04",
+    "repo": "v",
+    "path": "vllm/distributed/kv_transfer/kv_connector/v1/multi_connector.py",
+    "line": 427,
+    "symbol": "toks",
+    "note": "首个报告有效外部token的连接器被选中"
+  },
+  {
+    "id": "M05",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/ascend_multi_connector.py",
+    "line": 183,
+    "symbol": "needs_full_blocks",
+    "note": "决定哪些子连接器获得完整块信息"
+  },
+  {
+    "id": "S01",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/ascend_store_connector.py",
+    "line": 113,
+    "symbol": "use_layerwise",
+    "note": "确认是否逐层"
+  },
+  {
+    "id": "S02",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/ascend_store_connector.py",
+    "line": 116,
+    "symbol": "mooncake",
+    "note": "默认后端"
+  },
+  {
+    "id": "S03",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/backend/mooncake_layerwise.py",
+    "line": 27,
+    "symbol": "block_key",
+    "note": "块键数据平面"
+  },
+  {
+    "id": "S04",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/backend/mooncake_backend.py",
+    "line": 202,
+    "symbol": "ASCEND_ENABLE_USE_FABRIC_MEM",
+    "note": "Python侧严格比较字符串1"
+  },
+  {
+    "id": "S05",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/backend/mooncake_backend.py",
+    "line": 206,
+    "symbol": "ASCEND_GLOBAL_RESOURCE_CONFIG",
+    "note": "全局资源配置不为空时可分离TE"
+  },
+  {
+    "id": "S06",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/backend/mooncake_backend.py",
+    "line": 274,
+    "symbol": "engine=transfer_engine.get_engine",
+    "note": "将现有TE传给Store"
+  },
+  {
+    "id": "S07",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/backend/mooncake_backend.py",
+    "line": 279,
+    "symbol": "store.setup",
+    "note": "不注入全局TE的分支"
+  },
+  {
+    "id": "S08",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py",
+    "line": 1810,
+    "symbol": "batch_copy_put",
+    "note": "按批写入Store范围"
+  },
+  {
+    "id": "S09",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py",
+    "line": 1825,
+    "symbol": "batch_commit",
+    "note": "末层提交键"
+  },
+  {
+    "id": "S10",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_scheduler.py",
+    "line": 624,
+    "symbol": "_get_block_key_layerwise_hit_tokens",
+    "note": "前缀读命中判断"
+  },
+  {
+    "id": "S11",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py",
+    "line": 2756,
+    "symbol": "_open_layerwise_get_sessions",
+    "note": "打开Store读会话"
+  },
+  {
+    "id": "S12",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py",
+    "line": 3110,
+    "symbol": "recv_thread.add_request",
+    "note": "提交层加载"
+  },
+  {
+    "id": "S13",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py",
+    "line": 2107,
+    "symbol": "batch_copy_get",
+    "note": "按批从Store加载"
+  },
+  {
+    "id": "S14",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py",
+    "line": 3151,
+    "symbol": "layer_load_finished_events",
+    "note": "等待本层可用"
+  },
+  {
+    "id": "D01",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/metadata.py",
+    "line": 22,
+    "symbol": "consumer_is_to_put",
+    "note": "保存角色判定"
+  },
+  {
+    "id": "D02",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_scheduler.py",
+    "line": 616,
+    "symbol": "consumer_is_to_load",
+    "note": "消费端外部前缀加载开关"
+  },
+  {
+    "id": "D03",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_scheduler.py",
+    "line": 998,
+    "symbol": "force_skip_save",
+    "note": "消费者保存权限"
+  },
+  {
+    "id": "D04",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_scheduler.py",
+    "line": 911,
+    "symbol": "save_decode_cache",
+    "note": "判断是否跳过Decode增量"
+  },
+  {
+    "id": "D05",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_scheduler.py",
+    "line": 81,
+    "symbol": "use_layerwise_transfer",
+    "note": "此字段对应GVA"
+  },
+  {
+    "id": "D06",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_scheduler.py",
+    "line": 237,
+    "symbol": "self.layerwise_offload",
+    "note": "复用布局标志默认关闭"
+  },
+  {
+    "id": "D07",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_scheduler.py",
+    "line": 809,
+    "symbol": "save_partial_block",
+    "note": "是否保存部分块"
+  },
+  {
+    "id": "D08",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/metadata.py",
+    "line": 1167,
+    "symbol": "chunk_boundary",
+    "note": "计算下一保存边界"
+  },
+  {
+    "id": "D09",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/metadata.py",
+    "line": 1191,
+    "symbol": "full_block_count",
+    "note": "检查已获得有效哈希的完整块"
+  },
+  {
+    "id": "D10",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/metadata.py",
+    "line": 1205,
+    "symbol": "skip_save",
+    "note": "块大小与哈希条件筛选"
+  },
+  {
+    "id": "D11",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/metadata.py",
+    "line": 1212,
+    "symbol": "load_spec",
+    "note": "可加载时抑制重复写的条件"
+  },
+  {
+    "id": "D12",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py",
+    "line": 2596,
+    "symbol": "_is_layerwise_save_owner",
+    "note": "检查保存资格"
+  },
+  {
+    "id": "D13",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py",
+    "line": 2600,
+    "symbol": "save_end_token",
+    "note": "只展开满足边界的块"
+  },
+  {
+    "id": "D14",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py",
+    "line": 2612,
+    "symbol": "block_index",
+    "note": "同时检查可用哈希数"
+  },
+  {
+    "id": "D15",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_scheduler.py",
+    "line": 115,
+    "symbol": "save_decode_cache",
+    "note": "Decode保存默认关闭"
+  },
+  {
+    "id": "D16",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_scheduler.py",
+    "line": 156,
+    "symbol": "discard_partial_chunks",
+    "note": "默认舍弃不完整块"
+  },
+  {
+    "id": "D17",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_scheduler.py",
+    "line": 238,
+    "symbol": "self.use_layerwise_transfer",
+    "note": "仅GVA分支更新该调度标志"
+  },
+  {
+    "id": "D18",
+    "repo": "a",
+    "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_scheduler.py",
+    "line": 1033,
+    "symbol": "new_block_ids",
+    "note": "缓存请求若无新块的跳过条件"
+  }
+]

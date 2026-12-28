@@ -1,0 +1,26 @@
+{
+  "conversation_trace.jsonl": {
+    "input_tokens_p50": 6909,
+    "input_tokens_p95": 39552,
+    "max_ms": 3536999,
+    "min_ms": 0,
+    "out_of_order": 0,
+    "requests": 12031
+  },
+  "synthetic_trace.jsonl": {
+    "input_tokens_p50": 11587,
+    "input_tokens_p95": 49009,
+    "max_ms": 1022025,
+    "min_ms": 0,
+    "out_of_order": 0,
+    "requests": 3993
+  },
+  "toolagent_trace.jsonl": {
+    "input_tokens_p50": 6346,
+    "input_tokens_p95": 26114,
+    "max_ms": 3536999,
+    "min_ms": 0,
+    "out_of_order": 0,
+    "requests": 23608
+  }
+}

@@ -1,5 +1,7 @@
 # 一次 KV 写入如何影响推理等待
 
+[项目组 TE 时序与核心代码](team-wiki/)　·　[三分钟讲稿](speaker-notes/TE-brief.md)　·　[Flow 方案与实机基准](flow-research/)　·　[参考资料目录](flow-research/references.md)
+
 当一个请求在取队、等 NPU、写入范围或发布对象时，其他请求能不能前进？本研究从 vLLM 的聊天接口出发，对照 vLLM-Ascend 和 Mooncake 的公开实现，追踪到传输后端与读端恢复。
 
 **先看 B06。** 在使用普通 RealClient、有效非空范围且提交成功的路径上，[Store 等待当前批操作](https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-store/src/client_service.cpp#L4438-L4462)。同一发送线程随后才能执行下一次范围调用。批内任务、其他 Worker 和计算线程仍可能推进。单线程现象不足以证明网卡无法并行。

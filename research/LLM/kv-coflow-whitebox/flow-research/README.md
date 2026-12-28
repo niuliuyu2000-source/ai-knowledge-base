@@ -1,8 +1,19 @@
 # KV 传输调度仿真调研与方案草案
 
-**建议先看**　[交互导读 index.html](https://raw.githubusercontent.com/niuliuyu2000-source/ai-knowledge-base/main/research/LLM/kv-coflow-whitebox/flow-research/index.html)。下载到本地后用浏览器打开。先看四条路径，再对比“串行放行”和“同向共享”，最后看如何验证竞争。页面可离线阅读 5 篇正文、回放 13 个合成场景并切换 3 种策略。外部论文链接需要联网。
+**建议先看**　[交互导读 index.html](https://raw.githubusercontent.com/niuliuyu2000-source/ai-knowledge-base/main/research/LLM/kv-coflow-whitebox/flow-research/index.html)。下载到本地后用浏览器打开。左栏第 04 项是实机基准。页面可离线阅读 6 篇正文、回放 13 个合成场景并切换 3 种策略。外部论文链接需要联网。
 
 [下载完整仿真资料包](https://raw.githubusercontent.com/niuliuyu2000-source/ai-knowledge-base/main/research/LLM/kv-coflow-whitebox/flow-research/flow-research.zip) · [配套讲稿](../speaker-notes/) · [最小仿真算例与复现步骤](demo.md) · [场景配置](scenarios.json) · [完成时间](timings.csv) · [速率记录](rates.csv)
+
+## 先看方案与实机验证
+
+| 需要的材料 | 阅读入口 |
+|---|---|
+| 怎样设计实验、校准与评估 | 本页第 4 节的方案草案。合成结果与实测结果分开记录 |
+| 如何直接压测昇腾传输引擎 | [实机基准指南](benchmark-guide.md) 包含两端命令、显存估算和验收条件 |
+| 论文和开源文件 | [来源与阅读顺序](references.md) · [下载公开参考资料包](https://raw.githubusercontent.com/niuliuyu2000-source/ai-knowledge-base/main/research/LLM/kv-coflow-whitebox/flow-research/Flow-references.zip) |
+| 直接看六个关键代码节点 | [项目组 Wiki](../team-wiki/) · [独立讲稿](../speaker-notes/TE-brief.md) |
+
+完整仿真包内打开 `index.html` 查看实机方法与合成实验，打开 `references/index.html` 查阅参考资料。部分原作通过原站下载，目录已标明。当前方案已验证合成案例，真实硬件的校准与双路对照仍待执行。
 
 ## 决策摘要
 
@@ -84,4 +95,3 @@
 | 策略筛选 | 多拓扑与负载下对比收益和代价 | 明确哪些场景有效、是否增加后台饥饿，决定是否投入包级模拟 |
 
 详细的最小算例、已跑出的数据和限制见 [原型说明](demo.md)。这是方案草案，后续要结合实际调用类、时钟与资源测量再定参数。
-

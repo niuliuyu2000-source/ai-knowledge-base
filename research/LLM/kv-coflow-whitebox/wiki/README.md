@@ -1,5 +1,7 @@
 # Mooncake 的 P→D 直传、Store 读写与 TE 后端
 
+**本页保留全链路版本。** 只看 TE 到设备提交和完成回传，可直接打开 [项目组 TE 专题](../team-wiki/) 或 [配套讲稿](../speaker-notes/TE-brief.md)。
+
 [下载单页 Wiki 包](KV-Wiki.zip)　·　[可编辑时序图](KV-sequence.drawio)
 
 **先看数据写到哪里。** P 指预填充端，D 指解码端。P2P（Peer-to-Peer，点对点）在本文指 P 和 D 直接对接 KV 缓冲区。即使 P2P 与写缓存池都把数据送到同一台 D 主机，前者的目标是 D 的接收缓冲，后者的目标是 Store 管理的对象副本。直传不要求先把 KV 发布为 Store 对象。物理路径是否经过主机中转仍需实测。

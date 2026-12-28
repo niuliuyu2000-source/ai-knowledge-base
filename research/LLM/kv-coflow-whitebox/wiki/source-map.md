@@ -1,366 +1,187 @@
-# 源码定位索引
+# Store 与 TE 逐行源码索引
 
-按图号查文件、行号与实际符号。仓库路径相对固定提交根目录。图中省略的调用上下文可按完整路径打开。
+各路径相对该仓库固定提交的根目录。先找图号，再按文件行号定位。静态调用关系可据此复核，实际部署分支另行确认。
 
 | 仓库 | 版本 | 固定提交 |
 |---|---|---|
-| vllm-project/vllm | v0.30.0 | `ced6857afa0ea7b2e3f0846a62e1394e90f15607` |
-| vllm-project/vllm-ascend | v0.30.0 | `c09d3e20b9c45c80b34ae3781440d90904a44023` |
 | kvcache-ai/Mooncake | v0.3.13-rc1 | `e5598b0992cc258b06d22f24d875480e8931a28e` |
 | hicann/hixl | v9.1.0 | `c12f9a56ab66299f62adb7f1f3f34d92e725e856` |
 | hicann/hcomm | v9.1.0 | `4ca1db912ce02a5f5075849a3fa3faaf731bdd60` |
 
-## N　连接器入口与角色识别
+### A　启动与资源注册
 
-各段按功能组织，并非从头到尾逐行必经。F2、F3、F4 走 Store 示例。名称相近不代表调用方向和提交粒度相同。
+先确认编译后端、分发器、执行器和端点类型。本图以默认分发器、同步执行器及 HixlEngine 为例。
 
-| 图号 | 功能与源码符号 | 仓库 / 文件 | 行 |
-|---|---|---|---:|
-| N-01 | 先检查外部模块 · `importlib.import_module` | vLLM · `vllm/distributed/kv_transfer/kv_connector/factory.py` | 107 |
-| N-02 | Ascend 批量拉取 · `MooncakeConnectorV2` | Ascend · `vllm_ascend/distributed/kv_transfer/__init__.py` | 56 |
-| N-03 | Ascend 逐层直传 · `mooncake_layerwise_connector` | Ascend · `vllm_ascend/distributed/kv_transfer/__init__.py` | 87 |
-| N-04 | Store 入口 · `MooncakeConnectorStoreV1` | Ascend · `vllm_ascend/distributed/kv_transfer/__init__.py` | 74 |
-| N-05 | 逐层块键协议 · `block_key` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/backend/mooncake_layerwise.py` | 27 |
-| N-06 | 组合连接器条件 · `connector.save_kv_layer` | Ascend · `vllm_ascend/distributed/kv_transfer/ascend_multi_connector.py` | 165 |
+| 图号 | 位置与符号 | 作用及条件 |
+|---|---|---|
+| A-06 | Mooncake · `mooncake-transfer-engine/src/multi_transport.cpp` L461 · `AscendDirectTransport` | 选择 TE 后端。依赖编译选项。仅凭 ascend 字样不能定路。 |
+| A-07 | Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/ascend_direct_transport.cpp` L147 · `TransferExecutorBase::Create` | 创建传输执行器。决定如何发起传输和回收结果。 |
+| A-08 | Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/transfer_executor_base.cpp` L104 · `SyncTransferExecutor` | 选择同步分支。同文件 L135–138 检查异步选项，另有查询路径。 |
+| A-09 | Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/transfer_executor_base.cpp` L277 · `Initialize` | 按端点初始化 ADXL。传递端点名及内存、连接选项。 |
+| A-10 | HIXL · `src/llm_datadist/api/adxl_engine_impl.cc` L107 · `CreateEngine` | 引擎工厂选路。FabricMemEngine、HixlEngine 或 CommEngine。 |
+| A-11 | HIXL · `src/hixl/engine/engine_factory.cc` L49 · `HixlEngine` | 本图选择 HixlEngine。资源描述 1.3 是一种入口。另见同文件 58–61 行。 |
+| A-12 | Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/ascend_direct_transport.cpp` L160 · `DefaultSliceDispatcher` | 装配默认线程池。agent_mode 与 roce_mode 同时启用时改走引擎队列。 |
+| A-13 | Mooncake · `mooncake-store/src/real_client.cpp` L1015 · `allocate_buffer_allocator_memory` | 存储端分配段。示例取普通 Ascend 分支，非 FabricMem。 |
+| A-14 | Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_allocator.cpp` L217 · `aclrtMallocHost` | 申请主机内存。此处是 Host RAM。设备缓冲另行登记。 |
+| A-15 | Mooncake · `mooncake-store/src/real_client.cpp` L1072 · `MountSegment` | 发布可用存储段。具体放置要核对写会话返回的副本描述。 |
 
-## A　启动与资源注册
+### C　写会话与副本分配
 
-各端初始化的关键位置，按依赖归类。只沿传统 TE、Ascend Direct、默认分发器与同步执行器追踪。
+Master 分配副本。写会话保留副本描述、对象大小和写模式。
 
-| 图号 | 功能与源码符号 | 仓库 / 文件 | 行 |
-|---|---|---|---:|
-| A-01 | 启动本地 Worker · `make_worker_process` | vLLM · `vllm/v1/executor/multiproc_executor.py` | 195 |
-| A-02 | 选择 NPU · `set_device` | Ascend · `vllm_ascend/worker/worker.py` | 440 |
-| A-03 | 装配执行侧连接器 · `KVPoolWorker` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/ascend_store_connector.py` | 148 |
-| A-04 | 创建存储后端 · `real_backend` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py` | 460 |
-| A-05 | 声明贡献容量 · `global_segment_size` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/backend/mooncake_backend.py` | 269 |
-| A-06 | 选择 TE 后端 · `AscendDirectTransport` | Mooncake · `mooncake-transfer-engine/src/multi_transport.cpp` | 461 |
-| A-07 | 创建传输执行器 · `TransferExecutorBase::Create` | Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/ascend_direct_transport.cpp` | 147 |
-| A-08 | 选择同步分支 · `SyncTransferExecutor` | Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/transfer_executor_base.cpp` | 104 |
-| A-09 | 按端点初始化 ADXL · `Initialize` | Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/transfer_executor_base.cpp` | 277 |
-| A-10 | 引擎工厂选路 · `CreateEngine` | HIXL · `src/llm_datadist/api/adxl_engine_impl.cc` | 107 |
-| A-11 | 本图选择 HixlEngine · `HixlEngine` | HIXL · `src/hixl/engine/engine_factory.cc` | 49 |
-| A-12 | 装配默认线程池 · `DefaultSliceDispatcher` | Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/ascend_direct_transport.cpp` | 160 |
-| A-13 | 存储端分配段 · `allocate_buffer_allocator_memory` | Mooncake · `mooncake-store/src/real_client.cpp` | 1015 |
-| A-14 | 申请主机内存 · `aclrtMallocHost` | Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_allocator.cpp` | 217 |
-| A-15 | 发布可用存储段 · `MountSegment` | Mooncake · `mooncake-store/src/real_client.cpp` | 1072 |
-| A-16 | 注册本地 KV 缓存 · `register_kv_caches` | Ascend · `vllm_ascend/worker/model_runner_v1.py` | 4684 |
-| A-17 | 核对缓存组件布局 · `use_layerwise` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py` | 1012 |
-| A-18 | 按组件取传输片段 · `_get_cache_transfer_segments` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py` | 1130 |
-| A-19 | 启动 Store 发送线程 · `kv_send_thread.start` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py` | 804 |
-| A-20 | 启动 Store 接收线程 · `kv_recv_thread.start` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py` | 871 |
+| 图号 | 位置与符号 | 作用及条件 |
+|---|---|---|
+| C-05 | Mooncake · `mooncake-integration/store/store_py.cpp` L3085 · `batch_put_session_start` | 跨 Python 与 C++ 绑定。按名称调用写会话入口，选普通 RealClient。 |
+| C-06 | Mooncake · `mooncake-store/src/real_client.cpp` L5649 · `session_mutex_` | 核对重复写会话。保护实例内的会话表。Master RPC 在锁外。 |
+| C-07 | Mooncake · `mooncake-store/src/real_client.cpp` L5680 · `StartBatchPutForSizes` | 按大小组织申请。按键和目标尺寸准备申请。 |
+| C-08 | Mooncake · `mooncake-store/src/master_client.cpp` L614 · `invoke_batch_rpc` | 发送 BatchPutStart。申请控制面 RPC。 |
+| C-09 | Mooncake · `mooncake-store/src/rpc_service.cpp` L470 · `PutStart` | Master 处理单键。按对象及放置策略分配资源。 |
+| C-10 | Mooncake · `mooncake-store/src/master_service.cpp` L4098 · `Allocate` | 分配内存副本。候选空间由已挂载段和配置决定。 |
+| C-11 | Mooncake · `mooncake-store/src/real_client.cpp` L5700 · `put_sessions_` | 记录本地写会话。记录副本列表和对象大小，后续范围写复用。 |
 
-## B　请求与本轮调度
+### E　范围写入与 TE 提交
 
-下方选 V1 Runner、非混合组。F1 按实际连接器走 P 或 Q。Store 路径按方向走 C、K 或 S。
+写从 E-02 开始。读从 K-16 接 E-09。下文选传统 TE，TENT 走另一分支。
 
-| 图号 | 功能与源码符号 | 仓库 / 文件 | 行 |
-|---|---|---|---:|
-| B-01 | 接收聊天请求 · `create_chat_completion` | vLLM · `vllm/entrypoints/openai/chat_completion/api_router.py` | 62 |
-| B-02 | 登记请求 · `add_request` | vLLM · `vllm/v1/engine/async_llm.py` | 685 |
-| B-03 | 向 EngineCore 发送 ADD · `_send_input` | vLLM · `vllm/v1/engine/core_client.py` | 1221 |
-| B-04 | 送入输入队列 · `put_nowait` | vLLM · `vllm/v1/engine/core.py` | 1787 |
-| B-05 | 加入调度器 · `scheduler.add_request` | vLLM · `vllm/v1/engine/core.py` | 484 |
-| B-06 | 选择本轮请求 · `schedule` | vLLM · `vllm/v1/engine/core.py` | 600 |
-| B-07 | 查询外部前缀 · `get_num_new_matched_tokens` | vLLM · `vllm/v1/core/sched/scheduler.py` | 937 |
-| B-08 | 打包 KV 元数据 · `_build_kv_connector_meta` | vLLM · `vllm/v1/core/sched/scheduler.py` | 1436 |
-| B-09 | 投递本轮计算 · `execute_model` | vLLM · `vllm/v1/engine/core.py` | 601 |
-| B-10 | 向多个 rank 派发 · `collective_rpc` | vLLM · `vllm/v1/executor/multiproc_executor.py` | 343 |
-| B-11 | 进入 NPU Runner · `model_runner.execute_model` | Ascend · `vllm_ascend/worker/worker.py` | 808 |
-| B-12 | 进入前向上下文 · `maybe_get_kv_connector_output` | Ascend · `vllm_ascend/worker/model_runner_v1.py` | 2566 |
-| B-13 | 绑定本轮传输计划 · `bind_connector_metadata` | vLLM · `vllm/v1/worker/kv_connector_model_runner_mixin.py` | 80 |
-| B-14 | 准备各层任务 · `prepare_layerwise_step` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/ascend_store_connector.py` | 331 |
-| B-15 | 按协议建立会话 · `prepare_layerwise_sessions` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py` | 2985 |
+| 图号 | 位置与符号 | 作用及条件 |
+|---|---|---|
+| E-02 | Mooncake · `mooncake-integration/store/store_py.cpp` L3103 · `batch_put_from_multi_buffer_ranges` | 进入 C++ 写接口。绑定层释放 GIL，仍由当前调用者等待返回。 |
+| E-03 | Mooncake · `mooncake-store/src/real_client.cpp` L5740 · `session_mutex_` | 锁内校验。检查键是否可写，偏移和长度是否越界。 |
+| E-04 | Mooncake · `mooncake-store/src/real_client.cpp` L5771 · `inflight_transfers` | 逐键登记在途。登记后出锁。计数单位与切片数不同。 |
+| E-05 | Mooncake · `mooncake-store/src/real_client.cpp` L5806 · `BatchTransferWriteRanges` | 在锁外发起传输。退出守卫会重新加锁减计数。 |
+| E-06 | Mooncake · `mooncake-store/src/client_service.cpp` L4426 · `builder.Add` | 按内存副本和片段展开。外层条目、中层副本、内层源片段。 |
+| E-07 | Mooncake · `mooncake-store/src/client_service.cpp` L196 · `ScatterTransferRange` | 追加一条范围。这里每条范围只有一个片段。远端目标见 L198–200。 |
+| E-08 | Mooncake · `mooncake-store/src/client_service.cpp` L4442 · `SubmitScatter` | 循环外只提交一次。一批可以覆盖多个请求、key 和副本。 |
+| E-09 | Mooncake · `mooncake-store/src/transfer_task.cpp` L1122 · `submitScatter` | 进入 TE。由 Store 内部的提交器转交。 |
+| E-10 | Mooncake · `mooncake-transfer-engine/src/transfer_engine.cpp` L1388 · `ScatterTransferOperation` | 构造批操作。构造期间调用 build，等待句柄稍后返回。 |
+| E-11 | Mooncake · `mooncake-transfer-engine/src/transfer_engine.cpp` L1183 · `openSegment` | 解析对端段句柄。复用已打开的段，跳过零长度片段。 |
+| E-12 | Mooncake · `mooncake-transfer-engine/src/transfer_engine.cpp` L1194 · `TransferRequest` | 生成传输请求。目标位置等于副本基址加片段偏移。 |
+| E-13 | Mooncake · `mooncake-transfer-engine/src/transfer_engine.cpp` L1222 · `legacy->submitScatter` | 选传统 TE。TENT 在同文件 L1214–1218 分流。 |
+| E-14 | Mooncake · `mooncake-transfer-engine/src/multi_transport.cpp` L144 · `selectTransport` | 逐请求匹配后端。目标段描述和路由共同决定。 |
+| E-15 | Mooncake · `mooncake-transfer-engine/src/multi_transport.cpp` L159 · `supportsGroupedScatter` | 检查能否合组。连续、同组、同后端且支持才合组。Direct 默认不合。 |
+| E-16 | Mooncake · `mooncake-transfer-engine/src/multi_transport.cpp` L184 · `submitTransferTask` | 按后端实例提交。同一实例收到任务列表，提交次序不代表完成次序。 |
 
-## P　F1a　按块批量直传
+### F　切片分组与线程交接
 
-仅选下面一种实现。有效 KV 字节方向均为 P 到 D。READ 由 D 拉取，WRITE 由 P 推送。
+F-03 之后分两条执行线。调用方等批状态，工作线程执行回调。两者可重叠。
 
-| 图号 | 功能与源码符号 | 仓库 / 文件 | 行 |
-|---|---|---|---:|
-| P-01 | Ascend V1 · D 发起 · `kv_recv_thread.add_request` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_connector.py` | 3906 |
-| P-02 | 按对端维护请求队列 · `peer_key` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_connector.py` | 652 |
-| P-03 | 检查活跃处理者 · `active_peer_request_handlers` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_connector.py` | 657 |
-| P-04 | 提交对端处理循环 · `executor.submit` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_connector.py` | 662 |
-| P-05 | 构造块传输列表 · `_transfer_kv_cache_all_groups` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_connector.py` | 736 |
-| P-06 | D 端批量 READ · `batch_transfer_sync_read` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_connector.py` | 1042 |
-| P-07 | Ascend V2 / Pull · `add_requests` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_worker.py` | 1600 |
-| P-08 | 每个传输桶提交任务 · `executor.submit` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_worker.py` | 569 |
-| P-09 | D 端批量 READ · `batch_transfer_sync_read` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_worker.py` | 1415 |
-| P-10 | 回收各桶结果 · `as_completed` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_worker.py` | 590 |
-| P-11 | 上游同名实现 · D 请求 · `sock.send` | vLLM · `vllm/distributed/kv_transfer/kv_connector/v1/mooncake/mooncake_connector.py` | 1917 |
-| P-12 | P 等待发送条件 · `ready.wait` | vLLM · `vllm/distributed/kv_transfer/kv_connector/v1/mooncake/mooncake_connector.py` | 1306 |
-| P-13 | P 批量 WRITE · `batch_transfer_sync_write` | vLLM · `vllm/distributed/kv_transfer/kv_connector/v1/mooncake/mooncake_connector.py` | 1676 |
+| 图号 | 位置与符号 | 作用及条件 |
+|---|---|---|
+| F-01 | Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/ascend_direct_transport.cpp` L311 · `InitializeSlice` | 任务转切片。本 Direct 入口对每个任务建立切片。 |
+| F-02 | Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/slice_dispatcher.cpp` L72 · `seg_to_slices` | 第一次分组。按目标段 ID 和 READ 或 WRITE 分组。 |
+| F-03 | Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/slice_dispatcher.cpp` L78 · `pool->enqueue` | 每组投递一个池任务。同段同方向的多个地址在此可只形成一个池任务。 |
+| F-04 | Mooncake · `mooncake-transfer-engine/src/transfer_engine.cpp` L1387 · `return ScatterTransferOperation` | 提交栈返回。调用方取得批操作句柄，后端可已开始工作。 |
+| F-05 | Mooncake · `mooncake-store/src/client_service.cpp` L4452 · `operation->wait` | 执行线甲 · Store 等本批。等待者轮询软件状态。与下面的执行线乙重叠。 |
+| F-06 | Mooncake · `mooncake-transfer-engine/src/transfer_engine.cpp` L989 · `poll` | 执行线甲 · 循环检查。未结束时休眠再查。完成汇总见 J 段。 |
+| F-07 | Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/utils.cpp` L225 · `queue_mutex_` | 执行线乙 · 池线程取队。等待条件变量时放锁，取队后在锁外执行回调。 |
+| F-08 | Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/utils.cpp` L234 · `task()` | 执行入队的回调。回到 slice_dispatcher.cpp 第 98 行。 |
+| F-09 | Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/slice_dispatcher.cpp` L98 · `processSliceList` | 进入传输执行器。本组共享目标段和方向。 |
+| F-10 | Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/transfer_executor_base.cpp` L609 · `resolveTargetAdxlEngineName` | 第二次分组。按对端引擎名再分。一个段可映射多个端点。 |
+| F-11 | Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/transfer_executor_base.cpp` L614 · `processHomogeneousSliceList` | 组内依次执行。同一列表的各端点组顺序调用，其他池任务可重叠。 |
+| F-12 | Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/transfer_executor_base.cpp` L669 · `need_local_copy` | 判断同引擎快路径。本地走 Copy，跳过 G–I 和 J-01。远端见下一行。 |
+| F-13 | Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/transfer_executor_base.cpp` L682 · `execute` | 执行远端读写。此例走同步调用。可重试错误可能重入。 |
 
-## Q　F1b　逐层直接传输
+### G　显式建连与同步调用
 
-与 P 段互为候选。P 发送线程按 session 写 D 端设备缓冲，不经过 Store 对象提交。
+需要通信时进入此段，已建连可复用。写用 Put，读通过 L-07 换为 Get。
 
-| 图号 | 功能与源码符号 | 仓库 / 文件 | 行 |
-|---|---|---|---:|
-| Q-01 | P 绑定层元数据 · `prepare_layerwise_step` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py` | 826 |
-| Q-02 | P 启动逐层发送线程 · `KVCacheSendingLayerThread` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py` | 1533 |
-| Q-03 | P 侧层保存入口 · `is_kv_producer` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py` | 1891 |
-| Q-04 | 取当前层设备事件 · `_cache_write_events` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py` | 1908 |
-| Q-05 | 组织本层任务 · `SendTask` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py` | 2001 |
-| Q-06 | 投递逐层任务 · `send_queue.put` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py` | 2039 |
-| Q-07 | P 发送线程取任务 · `send_queue.get` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py` | 284 |
-| Q-08 | 生成传输描述 · `_transfer_kv_cache` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py` | 290 |
-| Q-09 | 等待发送条件 · `wait_event.synchronize` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py` | 549 |
-| Q-10 | 逐个 session 遍历 · `session_meta.items` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py` | 554 |
-| Q-11 | 本轮同步 WRITE · `batch_transfer_sync_write` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py` | 557 |
-| Q-12 | 返回后检查末层 · `total_layers` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py` | 302 |
-| Q-13 | 发送分块结束信号 · `callback_func` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py` | 313 |
-| Q-14 | 发送控制消息 · `ensure_zmq_send` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py` | 2149 |
-| Q-15 | D 按来源汇总完成 · `trans_count` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py` | 649 |
-| Q-16 | 层等待钩子为空 · `pass` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py` | 2184 |
+| 图号 | 位置与符号 | 作用及条件 |
+|---|---|---|
+| G-01 | Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/transfer_executor_base.cpp` L305 · `connection_mutex_` | 检查已连接集合。锁内查询并按需 Connect。命中可直接复用。 |
+| G-02 | Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/transfer_executor_base.cpp` L313 · `Connect` | 显式连接未命中。调用目标 ADXL 引擎的连接入口。 |
+| G-03 | HIXL · `src/hixl/engine/client_manager.cc` L69 · `client_lock` | 按对端串行建连。按远端引擎名查本地客户端并保护建连。 |
+| G-04 | HIXL · `src/hixl/engine/client_manager.cc` L59 · `MakeShared<HixlClient>` | 新建本地客户端。对象位于发起端，已有客户端则复用。 |
+| G-05 | HIXL · `src/hixl/engine/hixl_client.cc` L70 · `MatchEndpoints` | 匹配双方端点。选择实际处理器，以下要求 DIRECT。 |
+| G-06 | HIXL · `src/hixl/engine/client_handler_factory.cc` L21 · `DirectClientHandler::Create` | 创建 Direct 处理器。其他处理器不沿以下分支。 |
+| G-07 | HIXL · `src/hixl/engine/direct_client_handler.cc` L46 · `HixlCSClientCreate` | 取得 CS 客户端句柄。每个连接可复用，非逐 key 创建。 |
+| G-08 | HIXL · `src/hixl/engine/direct_client_handler.cc` L59 · `HixlCSClientConnect` | 连到对端。完成初始化并进入连接表。 |
+| G-09 | Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/sync_transfer_executor.cpp` L71 · `op_descs.emplace_back` | 组织一组描述符。每个切片贡献本地地址、对端地址和长度。 |
+| G-10 | Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/sync_transfer_executor.cpp` L75 · `TransferSync` | 工作线程同步调用。进入 ADXL。同步成功返回后才标记切片。 |
+| G-11 | HIXL · `src/llm_datadist/api/adxl_engine_impl.cc` L151 · `engine_->TransferSync` | ADXL 向引擎转交。由 A 段已选的实现接手。 |
+| G-12 | HIXL · `src/hixl/engine/hixl_engine.cc` L197 · `GetClient` | 查已连接客户端。按对端名查本地客户端。显式模式先建连。 |
+| G-13 | HIXL · `src/hixl/engine/hixl_client.cc` L148 · `mutex_` | 客户端锁。持锁执行到下层处理器返回。 |
+| G-14 | HIXL · `src/hixl/engine/direct_client_handler.cc` L108 · `mutex_` | Direct 处理器锁。保护同一处理器的同步调用。 |
+| G-15 | HIXL · `src/hixl/engine/direct_client_handler.cc` L117 · `HixlCSClientBatchPutSync` | 提交同步批写。读方向在 L119 调用对应的 Get 接口。 |
+| G-16 | HIXL · `src/hixl/cs/hixl_cs.cc` L179 · `BatchTransferSync` | 句柄转对象。写入传入 is_get 为 false。 |
+| G-17 | HIXL · `src/hixl/cs/hixl_cs_client.cc` L973 · `mutex_` | CS 客户端锁。持锁检查地址，执行设备或主机分支。 |
 
-## T　F1　直传的 TE 提交与返回
+### H　端点选择与设备批处理
 
-P 或 Q 进入本段。两种接口均在发起侧调用同步批包装。与 Store 的 E 段并列，互不串接。
+Host 走 H-02，Device 才继续往下看。主机等待与设备执行可以重叠。
 
-| 图号 | 功能与源码符号 | 仓库 / 文件 | 行 |
-|---|---|---|---:|
-| T-01 | 写入分支 · `TransferOpcode::WRITE` | Mooncake · `mooncake-integration/transfer_engine/transfer_engine_py.cpp` | 450 |
-| T-02 | 读取分支 · `TransferOpcode::READ` | Mooncake · `mooncake-integration/transfer_engine/transfer_engine_py.cpp` | 459 |
-| T-03 | 锁内查询段句柄 · `lock_guard` | Mooncake · `mooncake-integration/transfer_engine/transfer_engine_py.cpp` | 582 |
-| T-04 | 每个地址项构造请求 · `target_offset` | Mooncake · `mooncake-integration/transfer_engine/transfer_engine_py.cpp` | 614 |
-| T-05 | 分配 TE 批号 · `allocateBatchID` | Mooncake · `mooncake-integration/transfer_engine/transfer_engine_py.cpp` | 621 |
-| T-06 | 同步包装内部提交 · `submitTransfer` | Mooncake · `mooncake-integration/transfer_engine/transfer_engine_py.cpp` | 627 |
-| T-07 | 传统 TE 转交 · `submitTransfer` | Mooncake · `mooncake-transfer-engine/include/transfer_engine_impl.h` | 130 |
-| T-08 | 直传无 Scatter 合组表 · `nullptr` | Mooncake · `mooncake-transfer-engine/src/multi_transport.cpp` | 127 |
-| T-09 | 提交方轮询整批 · `getBatchTransferStatus` | Mooncake · `mooncake-integration/transfer_engine/transfer_engine_py.cpp` | 647 |
-| T-10 | 逐任务检查 · `getTransferStatus` | Mooncake · `mooncake-transfer-engine/src/multi_transport.cpp` | 380 |
-| T-11 | 成功后释放并返回 · `freeBatchID` | Mooncake · `mooncake-integration/transfer_engine/transfer_engine_py.cpp` | 650 |
+| 图号 | 位置与符号 | 作用及条件 |
+|---|---|---|
+| H-01 | HIXL · `src/hixl/cs/hixl_cs_client.cc` L984 · `IsDeviceEndpoint` | 按本地端点分支。有主机地址映射时先转换。端点类型与副本介质需分开核实。 |
+| H-02 | HIXL · `src/hixl/cs/hixl_cs_client.cc` L994 · `BatchTransferHostSync` | Host 端点旁路。内部异步发起并查询完成。成功后到 J-01。 |
+| H-03 | HIXL · `src/hixl/cs/hixl_cs_client.cc` L898 · `AcquireSharedSlot` | Device 端点取槽。流、任务和完成通知使用本次共享槽。 |
+| H-04 | HIXL · `src/hixl/cs/hixl_cs_client.cc` L921 · `LaunchDeviceChunkedKernels` | 按描述符数拆小批。仅在选中 Device 分支时按描述符数量拆分。 |
+| H-05 | HIXL · `src/hixl/cs/hixl_cs_client.cc` L822 · `aclrtLaunchKernelWithConfig` | 在设备流投递内核。与下方设备执行可重叠，依赖实际加载的内核。 |
+| H-06 | HIXL · `src/hixl/cs/hixl_cs_client.cc` L925 · `aclrtSynchronizeStreamWithTimeout` | 主机侧等共享流。这是等待方。下面切到设备执行，未结束前不能宣告批成功。 |
+| H-07 | HIXL · `src/ops/hixl_kernel/hixl_batch_transfer.cc` L204 · `HixlBatchTransfer` | 设备侧写内核示例。按 HixlBatchPut 同名入口对照，非普通函数跳转。 |
+| H-08 | HIXL · `src/ops/hixl_kernel/hixl_batch_transfer.cc` L168 · `transfer_lock` | 锁定传输上下文。仅在同一传输上下文中判断此锁的争用。 |
+| H-09 | HIXL · `src/ops/hixl_kernel/hixl_batch_transfer.cc` L185 · `HixlBatchTransferTask` | 进入批量任务。写入时构造本地源和对端目标描述。 |
+| H-10 | HIXL · `src/ops/hixl_kernel/hixl_batch_transfer.cc` L112 · `TransferWithBatch` | 批量调用或逐条回退。仅不支持批量的结果触发逐笔回退。 |
+| H-11 | HCOMM · `src/base_comm/primitives/api_c_adpt/aicpu_ts_primitives_c_adpt.cc` L782 · `BatchTransferAsync` | HCOMM 实际通道分派。下一段只在匹配 TransportDeviceIbverbs 时成立。 |
 
-## S　F4　D 侧 Decode 回写条件
+### I　条件分支 · QP 与门铃
 
-仅缓存增量符合条件时才进入共用 Store 写链。不同于 F1 的直传接收。
+仅当通道匹配 TransportDeviceIbverbs 时适用。I-01 回看配置，I-07 与 I-08 二选一。
 
-| 图号 | 功能与源码符号 | 仓库 / 文件 | 行 |
-|---|---|---|---:|
-| S-01 | 检查消费者写入权限 · `force_skip_save` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_scheduler.py` | 998 |
-| S-02 | 核对数据平面 · `use_layerwise_transfer` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_scheduler.py` | 81 |
-| S-03 | 核对复用布局 · `layerwise_offload` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_scheduler.py` | 237 |
-| S-04 | 检查本步是否跳过 · `new_block_ids` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_scheduler.py` | 1033 |
-| S-05 | 允许 Decode 增量 · `save_decode_cache` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_scheduler.py` | 911 |
-| S-06 | 计算保存边界 · `chunk_boundary` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/metadata.py` | 1167 |
-| S-07 | 检查可用块哈希 · `full_block_count` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/metadata.py` | 1191 |
-| S-08 | 检查已有加载计划 · `load_spec` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/metadata.py` | 1212 |
-| S-09 | 核对执行端的保存资格 · `can_save` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py` | 2596 |
-| S-10 | 按块计算终点 · `save_end_token` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py` | 2600 |
+| 图号 | 位置与符号 | 作用及条件 |
+|---|---|---|
+| I-01 | HIXL · `src/hixl/cs/endpoint.cc` L58 · `queueNum` | RoCE 通道配置回看。L25 默认值为 1，不能代表全卡活跃 QP。 |
+| I-02 | HCOMM · `src/legacy/ascend910/platform/resource/transport/device/transport_device_ibverbs.cc` L1451 · `BatchTransferImpl` | 设备批传入口。按描述符解析地址和传输类型。 |
+| I-03 | HCOMM · `src/legacy/ascend910/platform/resource/transport/device/transport_device_ibverbs.cc` L1436 · `ConstructPayLoadWqe` | 构造工作队列项。一个描述符与线上数据包并非一一映射。 |
+| I-04 | HCOMM · `src/legacy/ascend910/platform/resource/transport/device/transport_device_ibverbs.cc` L1443 · `SubmitWqeBatch` | 提交工作队列项。取本列表中的最大长度，准备选择队列。 |
+| I-05 | HCOMM · `src/legacy/ascend910/platform/resource/transport/device/transport_device_ibverbs.cc` L1520 · `multiQpThreshold_` | 计算本次备选 QP 数。依据最大项长度、每连接 QP 数和阈值。见 L1511–1528。 |
+| I-06 | HCOMM · `src/legacy/ascend910/platform/resource/transport/device/transport_device_ibverbs.cc` L1400 · `UseMultiQp` | 单 QP 与多 QP 分流。按长度、阈值与队列数选单或多 QP。 |
+| I-07 | HCOMM · `src/legacy/ascend910/platform/resource/transport/device/transport_device_ibverbs.cc` L579 · `RdmaSendAsync` | 单 QP 路径。提交给对应队列。不能推出只能有一笔在途。 |
+| I-08 | HCOMM · `src/legacy/ascend910/platform/resource/transport/device/transport_device_ibverbs.cc` L1567 · `RdmaSendAsync` | 多 QP 路径。按队列拆分后分别投递。实际选择需现场记录。 |
+| I-09 | HCOMM · `src/legacy/ascend910/platform/resource/transport/device/transport_device_ibverbs.cc` L837 · `TxWrList` | 提交 WR 列表。零长度项会改变提交方式，见同文件 L636–655。 |
+| I-10 | HCOMM · `src/legacy/ascend910/platform/resource/transport/device/transport_device_ibverbs.cc` L861 · `RdmaSend` | 派发门铃任务。可按条件只通知一次。此处不能推出链路利用率或包序。 |
 
-## C　F2 / F4　写入空间申请与层计划
+### J　切片完成、整批汇合与发布
 
-会话保存副本位置。Master 处理控制信息，实际 KV 数据经传输后端搬运。
+J-01 回写成功状态。J-02 起检查批结果。J-09 是单独的结束调用，不能当成每批自动发布。
 
-| 图号 | 功能与源码符号 | 仓库 / 文件 | 行 |
-|---|---|---|---:|
-| C-01 | 提取需保存的新键 · `_prepare_layerwise_put_session` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py` | 2758 |
-| C-02 | 生成对象 key · `_make_mooncake_layerwise_key` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py` | 2613 |
-| C-03 | 确定新增键及对象大小 · `_start_layerwise_put_keys` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py` | 2631 |
-| C-04 | 分批申请空间 · `batch_put_start` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py` | 2524 |
-| C-05 | 跨 Python 与 C++ 绑定 · `batch_put_session_start` | Mooncake · `mooncake-integration/store/store_py.cpp` | 3085 |
-| C-06 | 核对重复写会话 · `session_mutex_` | Mooncake · `mooncake-store/src/real_client.cpp` | 5649 |
-| C-07 | 按大小组织申请 · `StartBatchPutForSizes` | Mooncake · `mooncake-store/src/real_client.cpp` | 5680 |
-| C-08 | 发送 BatchPutStart · `invoke_batch_rpc` | Mooncake · `mooncake-store/src/master_client.cpp` | 614 |
-| C-09 | Master 处理单键 · `PutStart` | Mooncake · `mooncake-store/src/rpc_service.cpp` | 470 |
-| C-10 | 分配内存副本 · `Allocate` | Mooncake · `mooncake-store/src/master_service.cpp` | 4098 |
-| C-11 | 安装本地写会话 · `put_sessions_` | Mooncake · `mooncake-store/src/real_client.cpp` | 5700 |
-| C-12 | 构造当前层计划 · `_process_save_for_layer_batch` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py` | 2988 |
-| C-13 | 遍历多个请求 · `for request in requests` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py` | 1611 |
-| C-14 | 收集本层块范围 · `LayerTransferTask` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py` | 1685 |
-| C-15 | 排除重复保存键 · `seen_save_keys` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py` | 435 |
+| 图号 | 位置与符号 | 作用及条件 |
+|---|---|---|
+| J-01 | Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/sync_transfer_executor.cpp` L93 · `markSuccess` | 执行线乙 · 切片回写。下层同步成功返回后更新切片状态。失败另走重试或报错。 |
+| J-02 | Mooncake · `mooncake-transfer-engine/src/transfer_engine.cpp` L1276 · `getStatus` | 执行线甲 · 再读状态。承接 F-06。按任务汇总，与切片标记通过状态衔接。 |
+| J-03 | Mooncake · `mooncake-transfer-engine/src/multi_transport.cpp` L309 · `success_slice_count` | 核对切片结果。比较成功数、失败数和总数，未完成则继续检查。 |
+| J-04 | Mooncake · `mooncake-transfer-engine/src/transfer_engine.cpp` L1336 · `finish` | 批操作结束。完成状态汇总并释放批资源后结束。 |
+| J-05 | Mooncake · `mooncake-store/src/client_service.cpp` L4454 · `results` | 等待返回，逐项核验。检查每个对象的传输结果。 |
+| J-06 | Mooncake · `mooncake-store/src/real_client.cpp` L5799 · `inflight_transfers` | 退出守卫回收计数。重取会话锁并回收计数，通知可能的等待者。 |
+| J-09 | Mooncake · `mooncake-store/src/real_client.cpp` L5868 · `session_cv_.wait` | 封写并等在途归零。等待时释放会话锁，醒后重取并检查。 |
+| J-10 | Mooncake · `mooncake-store/src/real_client.cpp` L5890 · `BatchPutEnd` | 提交内存副本。经 MasterClient RPC 进入 Master 服务。 |
+| J-11 | Mooncake · `mooncake-store/src/master_service.cpp` L4583 · `mark_complete` | 发布副本。只处理仍在处理状态且符合条件的目标副本。 |
 
-## D　F2 / F4　逐层计算与发送队列
+### K　读会话与范围读取
 
-循环范围为每层、每组、每批。模型线程与后台发送线程可重叠，行距不表示耗时。
+读操作独立发起。K-16 提交后复用 E-09 起的路径。
 
-| 图号 | 功能与源码符号 | 仓库 / 文件 | 行 |
-|---|---|---|---:|
-| D-01 | 回到上下文主体 · `yield output` | vLLM · `vllm/v1/worker/kv_connector_model_runner_mixin.py` | 90 |
-| D-02 | 运行模型 · `_model_forward` | Ascend · `vllm_ascend/worker/model_runner_v1.py` | 2595 |
-| D-03 | 触发层保存钩子 · `maybe_save_kv_layer_to_connector` | Ascend · `vllm_ascend/attention/dsa_v1.py` | 1926 |
-| D-04 | 连接器转交执行侧 · `save_kv_layer` | Ascend · `vllm_ascend/attention/utils.py` | 610 |
-| D-05 | 记录 NPU 事件 · `record` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py` | 3203 |
-| D-06 | 投递本层任务列表 · `add_request` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py` | 3208 |
-| D-07 | 末层才检查排空 · `_wait_for_final_layer_save` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py` | 3222 |
-| D-08 | 发送线程取队 · `request_queue.get` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py` | 817 |
-| D-09 | 选范围处理路径 · `_handle_range_layer_tasks` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py` | 1888 |
-| D-10 | 生成各 key 地址行 · `build_addrs` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py` | 1848 |
-| D-11 | 计算对象内偏移 · `layer_object_offset` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py` | 476 |
-| D-12 | 等待本层源数据就绪 · `synchronize` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py` | 1793 |
-| D-13 | 读取分批配置 · `layerwise_max_transfer_blocks` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py` | 292 |
-| D-14 | 按字节上限分片 · `packet_size` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py` | 780 |
-| D-15 | 按键数切批 · `rows_per_batch` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py` | 789 |
-| D-16 | 调用本批范围写 · `batch_copy_put` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py` | 1810 |
+| 图号 | 位置与符号 | 作用及条件 |
+|---|---|---|
+| K-06 | Mooncake · `mooncake-store/src/real_client.cpp` L5463 · `BatchQuery` | 向 Master 查询副本。取回副本描述与租约，核对是否过期。 |
+| K-07 | Mooncake · `mooncake-store/src/real_client.cpp` L5482 · `SelectCompleteMemoryReplica` | 选一份完整内存副本。在客户端选一份完整内存副本并记录在读会话。 |
+| K-13 | Mooncake · `mooncake-integration/store/store_py.cpp` L3054 · `batch_get_into_multi_buffer_ranges` | 进入 C++ 客户端。核对租约和对象读取边界。 |
+| K-14 | Mooncake · `mooncake-store/src/real_client.cpp` L5581 · `BatchTransferReadRanges` | 传入选中副本列表。每个有效键按一份完整副本展开范围。 |
+| K-15 | Mooncake · `mooncake-store/src/client_service.cpp` L4343 · `builder.Add` | 构造 READ 请求。此处指定方向。数据从副本流向本地缓冲。 |
+| K-16 | Mooncake · `mooncake-store/src/client_service.cpp` L4354 · `SubmitScatter` | 提交读批次。复用 E-09 及之后的范围展开、F 段分组和等待机制。 |
 
-## E　F2 / F4　写会话校验与 Scatter
+### L　读路径差异与租约复核
 
-F2、F4 从 E-01 进入。F3 从 K-16 转 E-09。F1 从 T-08 转 E-14，直传不经 Store 写会话。
+本地读走 L-04、L-05。远端读走 L-06 起。返回后核对租约。
 
-| 图号 | 功能与源码符号 | 仓库 / 文件 | 行 |
-|---|---|---|---:|
-| E-01 | 确定底层方法名 · `batch_put_from_multi_buffer_ranges` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/backend/mooncake_backend.py` | 395 |
-| E-02 | 进入 C++ 写接口 · `batch_put_from_multi_buffer_ranges` | Mooncake · `mooncake-integration/store/store_py.cpp` | 3103 |
-| E-03 | 锁内校验 · `session_mutex_` | Mooncake · `mooncake-store/src/real_client.cpp` | 5740 |
-| E-04 | 逐键登记在途 · `inflight_transfers` | Mooncake · `mooncake-store/src/real_client.cpp` | 5771 |
-| E-05 | 在锁外发起传输 · `BatchTransferWriteRanges` | Mooncake · `mooncake-store/src/real_client.cpp` | 5806 |
-| E-06 | 按内存副本和片段展开 · `builder.Add` | Mooncake · `mooncake-store/src/client_service.cpp` | 4426 |
-| E-07 | 追加一条范围 · `ScatterTransferRange` | Mooncake · `mooncake-store/src/client_service.cpp` | 196 |
-| E-08 | 循环外只提交一次 · `SubmitScatter` | Mooncake · `mooncake-store/src/client_service.cpp` | 4442 |
-| E-09 | 进入 TE · `submitScatter` | Mooncake · `mooncake-store/src/transfer_task.cpp` | 1122 |
-| E-10 | 构造批操作 · `ScatterTransferOperation` | Mooncake · `mooncake-transfer-engine/src/transfer_engine.cpp` | 1388 |
-| E-11 | 解析对端段句柄 · `openSegment` | Mooncake · `mooncake-transfer-engine/src/transfer_engine.cpp` | 1183 |
-| E-12 | 生成传输请求 · `TransferRequest` | Mooncake · `mooncake-transfer-engine/src/transfer_engine.cpp` | 1194 |
-| E-13 | 选传统 TE · `legacy->submitScatter` | Mooncake · `mooncake-transfer-engine/src/transfer_engine.cpp` | 1222 |
-| E-14 | 逐请求匹配后端 · `selectTransport` | Mooncake · `mooncake-transfer-engine/src/multi_transport.cpp` | 144 |
-| E-15 | 检查能否合组 · `supportsGroupedScatter` | Mooncake · `mooncake-transfer-engine/src/multi_transport.cpp` | 159 |
-| E-16 | 按后端实例提交 · `submitTransferTask` | Mooncake · `mooncake-transfer-engine/src/multi_transport.cpp` | 184 |
-
-## F　共用后端　分组与线程交接
-
-F-04 至 F-06 只演示 Store 写方。F1 看 T-09 至 T-11，F3 看 L-09。F-07 起的工作线程可以与调用者等待重叠。
-
-| 图号 | 功能与源码符号 | 仓库 / 文件 | 行 |
-|---|---|---|---:|
-| F-01 | 任务转切片 · `InitializeSlice` | Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/ascend_direct_transport.cpp` | 311 |
-| F-02 | 第一次分组 · `seg_to_slices` | Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/slice_dispatcher.cpp` | 72 |
-| F-03 | 每组投递一个池任务 · `pool->enqueue` | Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/slice_dispatcher.cpp` | 78 |
-| F-04 | 提交栈返回 · `return ScatterTransferOperation` | Mooncake · `mooncake-transfer-engine/src/transfer_engine.cpp` | 1387 |
-| F-05 | 执行线甲 · Store 等本批 · `operation->wait` | Mooncake · `mooncake-store/src/client_service.cpp` | 4452 |
-| F-06 | 执行线甲 · 循环检查 · `poll` | Mooncake · `mooncake-transfer-engine/src/transfer_engine.cpp` | 989 |
-| F-07 | 执行线乙 · 池线程取队 · `queue_mutex_` | Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/utils.cpp` | 225 |
-| F-08 | 执行入队的回调 · `task()` | Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/utils.cpp` | 234 |
-| F-09 | 进入传输执行器 · `processSliceList` | Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/slice_dispatcher.cpp` | 98 |
-| F-10 | 第二次分组 · `resolveTargetAdxlEngineName` | Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/transfer_executor_base.cpp` | 609 |
-| F-11 | 组内依次执行 · `processHomogeneousSliceList` | Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/transfer_executor_base.cpp` | 614 |
-| F-12 | 判断同引擎快路径 · `need_local_copy` | Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/transfer_executor_base.cpp` | 669 |
-| F-13 | 执行远端读写 · `execute` | Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/transfer_executor_base.cpp` | 682 |
-
-## G　共用后端　显式建连与同步调用
-
-远端通信示例。首次显式建连看 G-02 至 G-08，复用可跳过。READ 换用 L-07 的 Get，数据方向与 WRITE 相反。
-
-| 图号 | 功能与源码符号 | 仓库 / 文件 | 行 |
-|---|---|---|---:|
-| G-01 | 检查已连接集合 · `connection_mutex_` | Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/transfer_executor_base.cpp` | 305 |
-| G-02 | 显式连接未命中 · `Connect` | Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/transfer_executor_base.cpp` | 313 |
-| G-03 | 按对端串行建连 · `client_lock` | HIXL · `src/hixl/engine/client_manager.cc` | 69 |
-| G-04 | 新建本地客户端 · `MakeShared<HixlClient>` | HIXL · `src/hixl/engine/client_manager.cc` | 59 |
-| G-05 | 匹配双方端点 · `MatchEndpoints` | HIXL · `src/hixl/engine/hixl_client.cc` | 70 |
-| G-06 | 创建 Direct 处理器 · `DirectClientHandler::Create` | HIXL · `src/hixl/engine/client_handler_factory.cc` | 21 |
-| G-07 | 取得 CS 客户端句柄 · `HixlCSClientCreate` | HIXL · `src/hixl/engine/direct_client_handler.cc` | 46 |
-| G-08 | 连到对端 · `HixlCSClientConnect` | HIXL · `src/hixl/engine/direct_client_handler.cc` | 59 |
-| G-09 | 组织一组描述符 · `op_descs.emplace_back` | Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/sync_transfer_executor.cpp` | 71 |
-| G-10 | 工作线程同步调用 · `TransferSync` | Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/sync_transfer_executor.cpp` | 75 |
-| G-11 | ADXL 向引擎转交 · `engine_->TransferSync` | HIXL · `src/llm_datadist/api/adxl_engine_impl.cc` | 151 |
-| G-12 | 查已连接客户端 · `GetClient` | HIXL · `src/hixl/engine/hixl_engine.cc` | 197 |
-| G-13 | 客户端锁 · `mutex_` | HIXL · `src/hixl/engine/hixl_client.cc` | 148 |
-| G-14 | Direct 处理器锁 · `mutex_` | HIXL · `src/hixl/engine/direct_client_handler.cc` | 108 |
-| G-15 | 提交同步批写 · `HixlCSClientBatchPutSync` | HIXL · `src/hixl/engine/direct_client_handler.cc` | 117 |
-| G-16 | 句柄转对象 · `BatchTransferSync` | HIXL · `src/hixl/cs/hixl_cs.cc` | 179 |
-| G-17 | CS 客户端锁 · `mutex_` | HIXL · `src/hixl/cs/hixl_cs_client.cc` | 973 |
-
-## H　共用后端　设备批处理与 HCOMM
-
-仅对照 Device 端点且匹配所示内核与通道的情形。Host 端点走 H-02，跳过其余设备步骤。
-
-| 图号 | 功能与源码符号 | 仓库 / 文件 | 行 |
-|---|---|---|---:|
-| H-01 | 按本地端点分支 · `IsDeviceEndpoint` | HIXL · `src/hixl/cs/hixl_cs_client.cc` | 984 |
-| H-02 | Host 端点旁路 · `BatchTransferHostSync` | HIXL · `src/hixl/cs/hixl_cs_client.cc` | 994 |
-| H-03 | Device 端点取槽 · `AcquireSharedSlot` | HIXL · `src/hixl/cs/hixl_cs_client.cc` | 898 |
-| H-04 | 按描述符数拆小批 · `LaunchDeviceChunkedKernels` | HIXL · `src/hixl/cs/hixl_cs_client.cc` | 921 |
-| H-05 | 在设备流投递内核 · `aclrtLaunchKernelWithConfig` | HIXL · `src/hixl/cs/hixl_cs_client.cc` | 822 |
-| H-06 | 主机侧等共享流 · `aclrtSynchronizeStreamWithTimeout` | HIXL · `src/hixl/cs/hixl_cs_client.cc` | 925 |
-| H-07 | 设备侧写内核示例 · `HixlBatchTransfer` | HIXL · `src/ops/hixl_kernel/hixl_batch_transfer.cc` | 204 |
-| H-08 | 锁定传输上下文 · `transfer_lock` | HIXL · `src/ops/hixl_kernel/hixl_batch_transfer.cc` | 168 |
-| H-09 | 进入批量任务 · `HixlBatchTransferTask` | HIXL · `src/ops/hixl_kernel/hixl_batch_transfer.cc` | 185 |
-| H-10 | 批量调用或逐条回退 · `TransferWithBatch` | HIXL · `src/ops/hixl_kernel/hixl_batch_transfer.cc` | 112 |
-| H-11 | HCOMM 实际通道分派 · `BatchTransferAsync` | HCOMM · `src/base_comm/primitives/api_c_adpt/aicpu_ts_primitives_c_adpt.cc` | 782 |
-
-## I　条件实现　工作队列与门铃
-
-硬件相关的条件分支。I-01 对照通道初始化的配置值，其余行定位设备实际发送代码。
-
-| 图号 | 功能与源码符号 | 仓库 / 文件 | 行 |
-|---|---|---|---:|
-| I-01 | RoCE 通道配置回看 · `queueNum` | HIXL · `src/hixl/cs/endpoint.cc` | 58 |
-| I-02 | 设备批传入口 · `BatchTransferImpl` | HCOMM · `src/legacy/ascend910/platform/resource/transport/device/transport_device_ibverbs.cc` | 1451 |
-| I-03 | 构造工作队列项 · `ConstructPayLoadWqe` | HCOMM · `src/legacy/ascend910/platform/resource/transport/device/transport_device_ibverbs.cc` | 1436 |
-| I-04 | 提交工作队列项 · `SubmitWqeBatch` | HCOMM · `src/legacy/ascend910/platform/resource/transport/device/transport_device_ibverbs.cc` | 1443 |
-| I-05 | 计算本次备选 QP 数 · `multiQpThreshold_` | HCOMM · `src/legacy/ascend910/platform/resource/transport/device/transport_device_ibverbs.cc` | 1520 |
-| I-06 | 单 QP 与多 QP 分流 · `UseMultiQp` | HCOMM · `src/legacy/ascend910/platform/resource/transport/device/transport_device_ibverbs.cc` | 1400 |
-| I-07 | 单 QP 路径 · `RdmaSendAsync` | HCOMM · `src/legacy/ascend910/platform/resource/transport/device/transport_device_ibverbs.cc` | 579 |
-| I-08 | 多 QP 路径 · `RdmaSendAsync` | HCOMM · `src/legacy/ascend910/platform/resource/transport/device/transport_device_ibverbs.cc` | 1567 |
-| I-09 | 提交 WR 列表 · `TxWrList` | HCOMM · `src/legacy/ascend910/platform/resource/transport/device/transport_device_ibverbs.cc` | 837 |
-| I-10 | 派发门铃任务 · `RdmaSend` | HCOMM · `src/legacy/ascend910/platform/resource/transport/device/transport_device_ibverbs.cc` | 861 |
-
-## J　切片回写与 Store 写方收尾
-
-J-01 为同步成功回写。F1 由 T-09 等待，F3 见 L-09。Store 写入在 J-02 起汇合，含本地 Copy 分支。
-
-| 图号 | 功能与源码符号 | 仓库 / 文件 | 行 |
-|---|---|---|---:|
-| J-01 | 执行线乙 · 切片回写 · `markSuccess` | Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/sync_transfer_executor.cpp` | 93 |
-| J-02 | 执行线甲 · 再读状态 · `getStatus` | Mooncake · `mooncake-transfer-engine/src/transfer_engine.cpp` | 1276 |
-| J-03 | 核对切片结果 · `success_slice_count` | Mooncake · `mooncake-transfer-engine/src/multi_transport.cpp` | 309 |
-| J-04 | 批操作结束 · `finish` | Mooncake · `mooncake-transfer-engine/src/transfer_engine.cpp` | 1336 |
-| J-05 | 等待返回，逐项核验 · `results` | Mooncake · `mooncake-store/src/client_service.cpp` | 4454 |
-| J-06 | 退出守卫回收计数 · `inflight_transfers` | Mooncake · `mooncake-store/src/real_client.cpp` | 5799 |
-| J-07 | 检查失败键 · `failed_keys` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py` | 1814 |
-| J-08 | 组末层提交 · `batch_commit` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py` | 1825 |
-| J-09 | 封写并等在途归零 · `session_cv_.wait` | Mooncake · `mooncake-store/src/real_client.cpp` | 5868 |
-| J-10 | 提交内存副本 · `BatchPutEnd` | Mooncake · `mooncake-store/src/real_client.cpp` | 5890 |
-| J-11 | 发布副本 · `mark_complete` | Mooncake · `mooncake-store/src/master_service.cpp` | 4583 |
-| J-12 | 本层任务收尾 · `layer_save_finished_events` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py` | 1871 |
-| J-13 | 回看写方末层等待 · `unfinished_tasks` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py` | 3234 |
-
-## K　F3　P 命中缓存与 GET 会话
-
-复用已有数据时可先走此段，再计算缺失部分。与前面的写入属于独立操作。此处按 P 读取举例。
-
-| 图号 | 功能与源码符号 | 仓库 / 文件 | 行 |
-|---|---|---|---:|
-| K-01 | 判断可读性 · `batch_is_readable` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_scheduler.py` | 415 |
-| K-02 | 登记本地缓存块 · `update_state_after_alloc` | vLLM · `vllm/v1/core/sched/scheduler.py` | 1187 |
-| K-03 | 派发读取计划 · `_build_kv_connector_meta` | vLLM · `vllm/v1/core/sched/scheduler.py` | 1436 |
-| K-04 | 为命中键开读会话 · `_open_layerwise_get_sessions` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py` | 2756 |
-| K-05 | 按批启动 GET · `batch_get_start` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py` | 2536 |
-| K-06 | 向 Master 查询副本 · `BatchQuery` | Mooncake · `mooncake-store/src/real_client.cpp` | 5463 |
-| K-07 | 选一份完整内存副本 · `SelectCompleteMemoryReplica` | Mooncake · `mooncake-store/src/real_client.cpp` | 5482 |
-| K-08 | 推进预取窗口 · `window_end` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py` | 3120 |
-| K-09 | 投递加载任务 · `recv_thread.add_request` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py` | 3110 |
-| K-10 | 按需等待旧槽释放 · `_wait_for_event` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py` | 2127 |
-| K-11 | 准备本地目标行 · `build_addrs` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py` | 2144 |
-| K-12 | 逐批发起读请求 · `batch_copy_get` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py` | 2107 |
-| K-13 | 进入 C++ 客户端 · `batch_get_into_multi_buffer_ranges` | Mooncake · `mooncake-integration/store/store_py.cpp` | 3054 |
-| K-14 | 传入选中副本列表 · `BatchTransferReadRanges` | Mooncake · `mooncake-store/src/real_client.cpp` | 5581 |
-| K-15 | 构造 READ 请求 · `builder.Add` | Mooncake · `mooncake-store/src/client_service.cpp` | 4343 |
-| K-16 | 提交读批次 · `SubmitScatter` | Mooncake · `mooncake-store/src/client_service.cpp` | 4354 |
-
-## L　F3　P 读取路径与计算恢复
-
-若 Store 在另一台主机，跟 L-06 到 L-08。本地分支仅供对照。L-09 等待与后端执行可重叠。
-
-| 图号 | 功能与源码符号 | 仓库 / 文件 | 行 |
-|---|---|---|---:|
-| L-01 | 定位读源段 · `target_id` | Mooncake · `mooncake-transfer-engine/src/transfer_engine.cpp` | 1198 |
-| L-02 | 交给池线程 · `enqueue` | Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/slice_dispatcher.cpp` | 78 |
-| L-03 | 判断本地拷贝 · `need_local_copy` | Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/transfer_executor_base.cpp` | 671 |
-| L-04 | 本地读 · 确认方向 · `ACL_MEMCPY_HOST_TO_DEVICE` | Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/local_copy_engine.cpp` | 145 |
-| L-05 | 本地读 · 拷贝数据 · `CopyWithBatch` | Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/local_copy_engine.cpp` | 118 |
-| L-06 | 远端读 · 复用通信路径 · `TransferSync` | Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/sync_transfer_executor.cpp` | 75 |
-| L-07 | 远端读 · 同步批取 · `HixlCSClientBatchGetSync` | HIXL · `src/hixl/engine/direct_client_handler.cc` | 119 |
-| L-08 | 远端读 · 设备示例 · `HixlBatchTransfer` | HIXL · `src/ops/hixl_kernel/hixl_batch_transfer.cc` | 214 |
-| L-09 | P 侧等整批 · `operation->wait` | Mooncake · `mooncake-store/src/client_service.cpp` | 4364 |
-| L-10 | 再次检查读租约 · `lease_deadlines` | Mooncake · `mooncake-store/src/real_client.cpp` | 5590 |
-| L-11 | 失败时标记无效块 · `_mark_invalid_range_indices` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py` | 2113 |
-| L-12 | 通知本层加载结束 · `layer_load_finished_events` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py` | 2160 |
-| L-13 | 计算侧进入等待钩子 · `wait_for_kv_layer_from_connector` | Ascend · `vllm_ascend/attention/dsa_v1.py` | 1887 |
-| L-14 | 有任务才等待 · `layer_load_finished_events` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py` | 3151 |
-| L-15 | 末层或中止时清理 · `_finish_current_layerwise_load_sessions` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py` | 3179 |
-| L-16 | 终止分支释放拥有者 · `_lock` | Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/backend/session_tracker.py` | 124 |
-| L-17 | 删除本地 GET 会话 · `get_sessions_.erase` | Mooncake · `mooncake-store/src/real_client.cpp` | 5608 |
-| L-18 | P 侧继续本层计算 · `_prepare_caches_before_attention` | Ascend · `vllm_ascend/attention/dsa_v1.py` | 1888 |
+| 图号 | 位置与符号 | 作用及条件 |
+|---|---|---|
+| L-01 | Mooncake · `mooncake-transfer-engine/src/transfer_engine.cpp` L1198 · `target_id` | 定位读源段。经 TE 按目标段和 READ 方向组织任务。 |
+| L-02 | Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/slice_dispatcher.cpp` L78 · `enqueue` | 交给池线程。按 F 段再解析对端名和实际路径。 |
+| L-03 | Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/transfer_executor_base.cpp` L671 · `need_local_copy` | 判断本地拷贝。须满足同引擎、非 FabricMem 且本地拷贝引擎可用。 |
+| L-04 | Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/local_copy_engine.cpp` L145 · `ACL_MEMCPY_HOST_TO_DEVICE` | 本地读 · 确认方向。本地目标为设备、源为 Host 时，READ 选 H2D。 |
+| L-05 | Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/local_copy_engine.cpp` L118 · `CopyWithBatch` | 本地读 · 拷贝数据。示例跟批量拷贝，另有同步和异步拷贝分支。转 L-09。 |
+| L-06 | Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/sync_transfer_executor.cpp` L75 · `TransferSync` | 远端读 · 复用通信路径。未走本地旁路时，按 G 段提交 READ。 |
+| L-07 | HIXL · `src/hixl/engine/direct_client_handler.cc` L119 · `HixlCSClientBatchGetSync` | 远端读 · 同步批取。hixl_cs.cc L197 传 true，再接 G-17。 |
+| L-08 | HIXL · `src/ops/hixl_kernel/hixl_batch_transfer.cc` L214 · `HixlBatchTransfer` | 远端读 · 设备示例。替代 H-07，接 H-08。使用 READ 描述。 |
+| L-09 | Mooncake · `mooncake-store/src/client_service.cpp` L4364 · `operation->wait` | 读方等待整批。等待可与后端执行重叠，返回后核对逐项结果。 |
+| L-10 | Mooncake · `mooncake-store/src/real_client.cpp` L5590 · `lease_deadlines` | 再次检查读租约。过期时撤销本地会话，不能把过期结果当成有效命中。 |

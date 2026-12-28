@@ -1,330 +1,34 @@
-# 关键方法与控制逻辑
+# Store、TE 与底层通信关键代码
 
-对应 [总图](KV-sequence.png) 的固定源码行。片段按实际行号截取，断行处用省略号表示省略的上下文。分支与返回约束见各节。所有片段仅用于代码审阅，版权归各上游项目。
+### 1　Store 如何记录位置并发起写入
 
-vLLM v0.30.0 · Ascend v0.30.0 · Mooncake v0.3.13-rc1 · HIXL v9.1.0 · HCOMM v9.1.0
+### C-11　写会话保存了什么
 
-## P-03　D 端接收调度
+Mooncake · `mooncake-store/src/real_client.cpp` · `StartBatchPutForSizes → PutSessionEntry`
 
-**同一对端又来一笔请求，会再启动一个处理者吗？**
-
-Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_connector.py` · `_submit_request`
-
-L656 先入队，L657 检查这个对端是否已有活跃处理者。若已有，第二笔留在队列里。只有需要新处理者时才在 L662 提交任务。
-
-**接着看**　沿 P-04 至 P-06 看处理者如何取出请求并向 P 读数据。
+先按键和对象大小申请。返回的副本列表里要有内存副本。成功后，客户端把副本位置、对象总大小和写模式记到键名下。此时已有写入位置，数据还没搬。
 
 ```text
- 655          with self.peer_request_queues_lock:
- 656              self.peer_request_queues[peer_key].append(request_data)
- 657              if peer_key not in self.active_peer_request_handlers:
- 658                  self.active_peer_request_handlers.add(peer_key)
- 659                  should_start_worker = True
- 660  
- 661          if should_start_worker:
- 662              self.executor.submit(self._handle_peer_requests, peer_key)
+5679      auto start_responses =
+5680          client_->StartBatchPutForSizes(start_keys, start_sizes, start_config);
+   …
+5692              auto replicas = std::move(start_responses[j].value());
+5693              if (!HasMemoryReplica(replicas)) {
+   …
+5700              put_sessions_[keys[i]] = PutSessionEntry{
+5701                  .replicas = std::move(replicas),
+5702                  .object_size = static_cast<uint64_t>(sizes[i]),
+5703                  .write_mode = write_mode,
+5704              };
 ```
 
-## P-06　D 端批量拉取
+**接着看**　沿 C-07 至 C-10 查 Master 分配，沿 E-04 查后续写入如何复用这条记录。
 
-**谁发起读取，谁接收数据？**
-
-Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_connector.py` · `_transfer_kv_cache_all_groups`
-
-L1013–1018 把本地地址、远端地址和长度按相同下标装入三个列表。L1042 的 READ 决定方向。第 i 项表示从 P 端取指定长度，写到 D 端本地缓冲。
-
-**接着看**　转 T-06 看这些地址如何变成带批号的请求。
-
-```text
-1013                          src = src_layer_base_addr + local_block_id[0] * block_stride + inner_offset * inner_block_len
-1014                          dst = dst_layer_base_addr + remote_block_id[0] * remote_block_stride
-1015                          length = inner_block_len * len(local_block_id)
-1016                          src_list.append(src)
-1017                          dst_list.append(dst)
-1018                          length_list.append(length)
-   …
-1042          ret = self.engine.batch_transfer_sync_read(session_id, src_list, dst_list, length_list)
-1043          if ret < 0:
-```
-
-## Q-06　按层交接
-
-**这一层算完时，模型线程交出了什么？**
-
-Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py` · `save_kv_layer`
-
-L2001–2009 把层号、缓存引用和等待事件装进 SendTask。L2039 把任务放进发送队列，此时只完成了交接。
-
-**接着看**　到 Q-10，看发送线程何时可以安全读这层数据。
-
-```text
-2001              layer_send_task = SendTask(
-2002                  wait_event=cache_write_event,
-2003                  k_cache=keys,
-   …
-2007                  layer_idx=self.current_layer,
-2008                  layer_name=layer_name,
-2009                  layer_names=layer_names,
-   …
-2039                  self.kv_send_layer_thread.send_queue.put(layer_send_task)
-```
-
-## Q-10　按会话批写
-
-**一层只调一次 TE 吗？**
-
-Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py` · `_transfer_kv_cache`
-
-L549 或 L551 等源数据就绪。L554–559 遍历会话。若两条会话都有数据，当前线程会先调完第一笔同步写，再调第二笔。
-
-**接着看**　每次写从 T-06 进入 TE，返回后才继续循环。
-
-```text
- 549              send_task.wait_event.synchronize()  # type:ignore
- 550          elif self.pd_head_ratio > 1:
- 551              self.resharding_stream.synchronize()
-   …
- 554          for session_id, transfer_meta in session_meta.items():
- 555              if len(transfer_meta.src) > 0:
- 556                  req_start_time = time.perf_counter()
- 557                  ret = self.engine.batch_transfer_sync_write(
- 558                      session_id, transfer_meta.src, transfer_meta.dst, transfer_meta.length
- 559                  )
-```
-
-## Q-13　传输结果通知
-
-**怎样判断逐层直传已经收尾？**
-
-Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py` · `_handle_request`
-
-L302 先判断末层。L310–311 跳过尚未完成的分块，L312–317 再把请求的成功或失败标记交给回调。收到通知仍要读标记。
-
-**接着看**　沿 Q-14、Q-15 查 D 端如何汇总信号。
-
-```text
- 302              if send_task.layer_idx == (self.total_layers - 1):
-   …
- 309                      for req_id, req_meta in completion_requests.items():
- 310                          if not req_meta.chunk_finish:
- 311                              continue
- 312                          transfer_succeeded = req_id not in self.failed_reqs
- 313                          self.callback_func(
- 314                              req_id,
- 315                              req_meta,
- 316                              primary_group_idx,
- 317                              trans_flag=transfer_succeeded,
-```
-
-## T-06　直传批号和完成点
-
-**拿到批号时，数据到 D 了吗？**
-
-Mooncake · `mooncake-integration/transfer_engine/transfer_engine_py.cpp` · `batchTransferSync`
-
-L611–617 逐项填写传输描述，L621 分配批号，L627 在无通知分支提交。L647–651 才用同一批号检查完成、释放并成功返回。
-
-**接着看**　看 T-08 理解提交过程，再看 T-09 理解等待过程。
-
-```text
- 611          entry.length = lengths[i];
- 612          entry.source = (void*)buffers[i];
- 613          entry.target_id = handle;
- 614          entry.target_offset = peer_buffer_addresses[i];
- 615          entry.advise_retry_cnt = 0;
- 616          entry.transport_hint = parseTransportHint(transport_hint);
- 617          entries.push_back(entry);
-   …
- 621          auto batch_id = engine_->allocateBatchID(batch_size);
- 622          Status s =
- 623              notify
- 624                  ? engine_->submitTransferWithNotify(
- 625                        batch_id, entries,
- 626                        TransferMetadata::NotifyDesc{notify->name, notify->msg})
- 627                  : engine_->submitTransfer(batch_id, entries);
-   …
- 646          while (!completed) {
- 647              Status s = engine_->getBatchTransferStatus(batch_id, status);
- 648              LOG_ASSERT(s.ok());
- 649              if (status.s == TransferStatusEnum::COMPLETED) {
- 650                  engine_->freeBatchID(batch_id);
- 651                  return 0;
-```
-
-## T-08　直传与 Scatter 的分界
-
-**为什么直传也进了分派器，却没有做 Scatter 合组？**
-
-Mooncake · `mooncake-transfer-engine/src/multi_transport.cpp` · `MultiTransport::submitTransfer`
-
-L127 传入空指针，L158 的合组条件因此不成立。L177 仍可把多个任务放入同一后端列表，L184 再把列表交给这个后端。
-
-**接着看**　转 F-03。把任务交给同一后端后，仍要按目标段和读写方向分组。
-
-```text
- 125  Status MultiTransport::submitTransfer(
- 126      BatchID batch_id, const std::vector<TransferRequest>& entries) {
- 127      return submitTransfer(batch_id, entries, nullptr);
- 128  }
- 129  
- 130  Status MultiTransport::submitTransfer(
- 131      BatchID batch_id, const std::vector<TransferRequest>& entries,
- 132      std::vector<size_t>* task_sizes) {
-   …
- 155      for (size_t i = 0; i < entries.size();) {
- 156          size_t count = 1;
- 157          const auto group_id = entries[i].task_group_id;
- 158          if (task_sizes && group_id != TransferRequest::kNoTaskGroup &&
- 159              transports[i]->supportsGroupedScatter()) {
- 160              while (i + count < entries.size() &&
- 161                     entries[i + count].task_group_id == group_id &&
- 162                     transports[i + count] == transports[i])
- 163                  ++count;
-   …
- 177          submit_tasks[transports[i]].push_back(&task);
- 178          if (task_sizes) task_sizes->push_back(count);
- 179          i += count;
- 180      }
- 181      if (task_sizes) batch_desc.batch_size = task_list.size();
- 182      Status overall_status = Status::OK();
- 183      for (auto& entry : submit_tasks) {
- 184          auto status = entry.first->submitTransferTask(entry.second);
-```
-
-## S-05　D 侧写回条件
-
-**D 每生成一个 token 就会写一次吗？**
-
-Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_scheduler.py` · `build_connector_meta → _process_running_cached_request`
-
-L998 判断 consumer 是否允许写，L1029 决定是否继续处理。L1051 调到 L909–912，解码状态下若两个相关开关都关闭，这里直接返回空结果。
-
-**接着看**　通过这一关后还要看 S-08 的增量和哈希条件。
-
-```text
- 998          force_skip_save = self.kv_role == "kv_consumer" and not self.consumer_is_to_put
-   …
-1028          cached_reqs = scheduler_output.scheduled_cached_reqs
-1029          if not force_skip_save:
-1030              for i, req_id in enumerate(cached_reqs.req_ids):
-1031                  new_block_ids = cached_reqs.new_block_ids[i]
-1032                  if (
-1033                      not new_block_ids
-1034                      and not self.tp_mismatch
-1035                      and not self.layerwise_offload
-1036                      and not self.save_decode_cache
-1037                  ):
-1038                      continue
-   …
-1050                  else:
-1051                      req_meta = self._process_running_cached_request(
-1052                          new_block_ids,
-1053                          req_id,
-1054                          i,
-1055                          cached_reqs,
-1056                          scheduler_output,
-1057                          force_skip_save,
-1058                      )
- 909          req_tuple = self._unfinished_requests.get(req_id)
- 910          is_decoding = req_tuple is not None and req_tuple[0].num_computed_tokens >= req_tuple[0].num_prompt_tokens
- 911          if is_decoding and not self.save_decode_cache and not self.layerwise_offload:
- 912              return None
-```
-
-## S-08　增量是否可持久化
-
-**有新 token，为什么仍没有可写的键？**
-
-Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/metadata.py` · `ReqMeta.from_request_tracker`
-
-举例，启用丢弃不完整块、粒度为 16、已有 16 个 token 保存、本轮累计 19 个。L1167–1176 算得下一边界为 32，只凑出 16 个完整 token。若无部分块例外，L1205–1207 跳过保存。
-
-**接着看**　再查 L1191–1192、L1212–1215 的可用哈希和读计划。满足写条件后转 C 段。
-
-```text
-1167          chunk_boundary = (
-1168              cdiv(tracker.num_saved_tokens + 1, cache_transfer_granularity) * cache_transfer_granularity
-1169              if discard_partial_chunks
-1170              else 0
-1171          )
-1172          num_tokens_to_save = (
-1173              (target_token_len // cache_transfer_granularity * cache_transfer_granularity)
-1174              if discard_partial_chunks
-1175              else target_token_len
-1176          )
-   …
-1181          hashes_per_transfer_block = cache_transfer_granularity // hash_block_size
-1182          full_block_count = target_token_len // cache_transfer_granularity
-1183          available_full_block_count = len(block_hashes) // hashes_per_transfer_block
-   …
-1191          if full_block_count > available_full_block_count:
-1192              num_tokens_to_save = available_full_block_count * cache_transfer_granularity
-   …
-1202          should_save_partial_block = save_partial_block and (
-1203              target_token_len % cache_transfer_granularity != 0 or full_block_count > available_full_block_count
-1204          )
-1205          skip_save = skip_save or (
-1206              num_tokens_to_save < chunk_boundary and partial_block_index is None and not should_save_partial_block
-1207          )
-1208          # A ReqMeta must never carry both a save AND a load.
-1209          # The save would also be wasted work — the bytes are being looked up
-1210          # in the store right now. Later cached_reqs steps save new tokens
-1211          # normally.
-1212          if load_spec is not None and load_spec.can_load and not save_partial_block:
-1213              skip_save = True
-1214          if skip_save and load_spec is None:
-1215              return None
-```
-
-## D-16　逐层范围写
-
-**上一层还在传，下一层算完了怎么办？**
-
-Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py` · `_handle_range_request`
-
-D-06 可先把后续层任务排进队列。当前发送线程在 L1793 等本层就绪，L1798–1810 逐批调用。若三个键按两行一批切分，就先处理前两个，再处理最后一个。
-
-**接着看**　每批进 E-04。回来后看 L1819–1825，只有到组末才对仍有效的键提交。
-
-```text
-1791          active_keys = [req_meta.keys[index] for index in active_indices]
-1792          if active_keys:
-1793              self.sync_save_events[layer_id].synchronize()
-1794              active_buffers = [req_meta.all_buffers[index] for index in active_indices]
-1795              active_sizes = [req_meta.all_sizes[index] for index in active_indices]
-1796              active_offsets = [req_meta.all_offsets[index] for index in active_indices]
-1797              results: list[int] = []
-1798              for keys, buffers, sizes, offsets in self._range_transfer_batches(
-1799                  active_keys,
-   …
-1803                  self.max_transfer_blocks,
-1804                  self.max_transfer_bytes,
-1805              ):
-1806                  results.extend(
-1807                      require_aligned_batch_results(
-1808                          "batch_copy_put",
-1809                          keys,
-1810                          self.m_store.batch_copy_put(keys, buffers, sizes, offsets),
-1811                      )
-   …
-1819          if not (layer_id == self.final_layer_id if final_group_layer is None else final_group_layer):
-1820              return
-1821          active_keys = [key for key in req_meta.keys if key in self._active_put_keys]
-1822          if active_keys:
-1823              try:
-1824                  commit_results = require_aligned_batch_results(
-1825                      "batch_commit", active_keys, self.m_store.batch_commit(active_keys)
-```
-
-## E-04　写会话的临界区
-
-**只检查能不能写，为什么还要加锁？**
+### E-04　只做检查，为什么需要锁
 
 Mooncake · `mooncake-store/src/real_client.cpp` · `batch_put_from_multi_buffer_ranges`
 
-若检查与登记之间可被打断，提交方可能先封写并误判没有在途写。L5740、L5750、L5771 把两步放进同一临界区。L5806 搬运时已经放锁。
-
-**接着看**　L5799 写在退出守卫里，实际在退出时执行。对照 J-09 看谁在等计数归零。
+假设检查通过后还没登记，另一线程就把键封写并检查在途数，它可能误判所有写入均已结束。因此 L5740 的锁覆盖可写检查、越界检查和在途登记。L5806 调起实际传输时锁已释放。
 
 ```text
 5740          std::lock_guard<std::mutex> lock(session_mutex_);
@@ -332,38 +36,38 @@ Mooncake · `mooncake-store/src/real_client.cpp` · `batch_put_from_multi_buffer
 5749              auto it = put_sessions_.find(keys[i]);
 5750              if (it == put_sessions_.end() || !it->second.writable) {
 5751                  continue;
+5752              }
    …
+5759                  if (is_object_range_overflow(
+5760                          offsets[j], sizes[j],
+5761                          static_cast<size_t>(it->second.object_size))) {
+5762                      overflow = true;
+5763                      break;
+5764                  }
+   …
+5768              if (overflow) {
+5769                  continue;  // results[i] stays INVALID_PARAMS
+5770              }
 5771              ++it->second.inflight_transfers;
 5772              inflight_keys.push_back(keys[i]);
 5773              replicas_per_entry.push_back(it->second.replicas);
-5774              slices.push_back(std::move(entry_slices));
-5775              dst_offsets.push_back(std::move(entry_offsets));
-5776              idx_map.push_back(i);
-5777          }
-5778      }
    …
-5792              std::lock_guard<std::mutex> lock(self->session_mutex_);
-   …
-5798                  if (it->second.inflight_transfers > 0) {
 5799                      --it->second.inflight_transfers;
-5800                  }
-5801              }
+   …
 5802              self->session_cv_.notify_all();
-5803          }
+   …
 5804      } inflight_guard{this, std::move(inflight_keys)};
-5805  
+   …
 5806      auto transfer = client_->BatchTransferWriteRanges(replicas_per_entry,
 ```
 
-## E-08　副本展开与批等待
+**接着看**　L5799 位于退出守卫，函数退出时才减计数并通知。对照 J-09 看等待者。
 
-**三个键为什么只调一次 SubmitScatter？**
+### E-08　一次提交中有几条范围
 
 Mooncake · `mooncake-store/src/client_service.cpp` · `BatchTransferWriteRanges`
 
-L4419 遍历一个键的内存副本，L4425–4427 再遍历片段。三个键、每键一份内存副本、每份两个有效片段，会追加六条范围。L4442 在循环外一次交出整个列表。
-
-**接着看**　L4452 等批，L4454 起逐项检查。想知道六条范围交给谁，沿 E-09 至 E-16 查。
+内层每次把本地片段、目标副本和对象内偏移配在一起。所有有效条目先追加到列表，非空才在 L4442 提交一次。L4452 等待，之后仍会把局部错误写回对应条目。
 
 ```text
 4419          for (const auto& replica : replicas_per_entry[i]) {
@@ -382,24 +86,118 @@ L4419 遍历一个键的内存副本，L4425–4427 再遍历片段。三个键�
 4440      }
 4441  
 4442      auto operation = SubmitScatter(builder.ranges());
-4443      if (!operation) {
    …
 4452      (void)operation->wait();
-4453  
+   …
 4454      for (size_t i = 0; i < results.size(); ++i) {
 4455          if (!results[i].has_value() || !entry_errors[i].has_value()) {
 4456              continue;
+4457          }
+   …
+4460          results[i] = tl::unexpected(entry_errors[i].value());
+4461      }
+4462      return results;
 ```
 
-## F-03　默认分发器入池
+**接着看**　提交进入 E-09。想知道等待如何结束，可直接对照 F-06 和 J-02。
 
-**六个切片需要六个池线程吗？**
+### 2　TE 如何把范围分给执行线程
+
+### E-12　从对象内偏移到传输请求
+
+Mooncake · `mooncake-transfer-engine/src/transfer_engine.cpp` · `ScatterTransferOperation · build`
+
+例如副本基址是 4096，片段偏移是 128，L1199 填入的目标位置为 4224。目标段句柄另存于 L1198。READ 的本地缓冲接收数据，WRITE 的本地缓冲提供数据。
+
+```text
+1194                  requests_.push_back(TransferRequest{
+1195                      .opcode = range.opcode,
+1196                      .source =
+1197                          static_cast<char*>(range.local_buffer) + local_offset,
+1198                      .target_id = *segment_handle,
+1199                      .target_offset = range.remote_base_offset + remote_offset,
+1200                      .length = length,
+1201                      .task_group_id = 1,
+1202                  });
+1203                  request_fragments_.emplace_back(range_index, fragment_index);
+   …
+1214          if (useTent()) {
+1215              task_sizes_.assign(requests_.size(), 1);
+1216              batch_id_ = engine.allocateBatchID(requests_.size());
+1217              if (batch_id_ != INVALID_BATCH_ID)
+1218                  submit_status = engine.submitTransfer(batch_id_, requests_);
+1219          } else {
+1220              MultiTransport::ScatterSubmission submission;
+1221              submit_status =
+1222                  backend_.legacy->submitScatter(requests_, submission);
+```
+
+**接着看**　L1214 的 useTent() 决定提交入口。只有进入 L1222 的传统实现，才沿这里的 E-15 继续。
+
+### E-15　先合组，还是先选后端
+
+Mooncake · `mooncake-transfer-engine/src/multi_transport.cpp` · `MultiTransport::submitTransfer`
+
+L144 先逐请求选后端。L158 起要求传入分组表、组号有效、后端支持，且连续条目同组同后端，才扩大一个任务包含的请求数。L177 把任务按后端实例收集。
+
+```text
+ 144          auto status = selectTransport(request, transport);
+ 145          if (!status.ok()) return status;
+ 146          assert(transport);
+ 147          transports.push_back(transport);
+   …
+ 155      for (size_t i = 0; i < entries.size();) {
+ 156          size_t count = 1;
+ 157          const auto group_id = entries[i].task_group_id;
+ 158          if (task_sizes && group_id != TransferRequest::kNoTaskGroup &&
+ 159              transports[i]->supportsGroupedScatter()) {
+ 160              while (i + count < entries.size() &&
+ 161                     entries[i + count].task_group_id == group_id &&
+ 162                     transports[i + count] == transports[i])
+ 163                  ++count;
+   …
+ 173          task.request_count = count;
+   …
+ 177          submit_tasks[transports[i]].push_back(&task);
+ 178          if (task_sizes) task_sizes->push_back(count);
+ 179          i += count;
+   …
+ 183      for (auto& entry : submit_tasks) {
+ 184          auto status = entry.first->submitTransferTask(entry.second);
+```
+
+**接着看**　L184 交给后端。这里的合组、按后端收集、F-03 投递池任务是三个不同步骤。
+
+### F-01　任务怎样变成切片
+
+Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/ascend_direct_transport.cpp` · `InitializeSlice → enqueue`
+
+所选 Direct 入口从每个任务取请求，创建一个切片，并把它关联回任务。后面回写切片结果时，就能按任务汇总。
+
+```text
+ 304      for (auto index : task_list) {
+ 305          assert(index);
+ 306          auto &task = *index;
+ 307          assert(task.request);
+ 308          auto &request = *task.request;
+ 309          task.total_bytes = request.length;
+ 310          Slice *slice = getSliceCache().allocate();
+ 311          InitializeSlice(request, current_engine_id, &task, slice);
+ 312          task.slice_list.push_back(slice);
+ 313          __sync_fetch_and_add(&task.slice_count, 1);
+ 314          slice_list.push_back(slice);
+   …
+ 317      if (dispatcher_) {
+ 318          dispatcher_->enqueue(std::move(slice_list));
+```
+
+**接着看**　先核对 A-12。仅在默认分发器分支继续看 F-03。
+
+### F-03　为什么六个切片只投递一次
 
 Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/slice_dispatcher.cpp` · `DefaultSliceDispatcher::enqueue`
 
-L72 仅取目标段 ID 和操作类型作为分组键。若六个切片写同一段，即使目标地址不同，L77–78 也只投递一个池任务。换成两个段则投递两个任务。
-
-**接着看**　L98 在池线程执行回调。转 F-11，检查这个任务内还要处理几个对端。
+L72 只用目标段 ID 和操作类型分组。六个地址不同，只要同段且都是写，就只产生一个组。L78 投递一次，L98 是稍后由池线程执行的回调。
 
 ```text
   71      for (auto slice : slice_list) {
@@ -415,15 +213,36 @@ L72 仅取目标段 ID 和操作类型作为分组键。若六个切片写同一
   99          });
 ```
 
-## F-11　按对端引擎再分
+**接着看**　F-07 至 F-09 看线程交接。A-12 所在文件 L156–161 另有两个模式同时启用时的替代分发器。
 
-**一个池任务有两个对端时，会再开一个线程吗？**
+### F-07　执行回调会一直占着队列锁吗
+
+Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/utils.cpp` · `queue_mutex_ → task()`
+
+L225 取得队列锁，条件变量等待时放锁。取到任务后，L233 退出持锁作用域，L234 才调用回调。因此其他线程仍可取队。
+
+```text
+ 223                  std::function<void()> task;
+ 224                  {
+ 225                      std::unique_lock<std::mutex> lock(queue_mutex_);
+ 226                      condition_.wait(
+ 227                          lock, [this] { return !running_ || !tasks_.empty(); });
+ 228  
+ 229                      if (!running_ && tasks_.empty()) return;
+ 230  
+ 231                      task = std::move(tasks_.front());
+ 232                      tasks_.pop();
+ 233                  }
+ 234                  task();
+```
+
+**接着看**　回调进入 F-11。能否并行还要看实际任务数量和后续共享锁。
+
+### F-11　同一池任务里出现两个对端怎么办
 
 Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/transfer_executor_base.cpp` · `processSliceList → processHomogeneousSliceList`
 
-L609 用每个目的地址解析对端引擎名。L613–615 在当前回调内依次处理各组。L669–673 检查本机拷贝条件，满足就拷贝并返回。
-
-**接着看**　需走通信的组从 L682 进入执行器。此处分组本身没有再次投递池任务。
+按目的地址解析对端引擎名，再分组。L613–615 在同一回调内依次处理，没有再次入池。未启用 FabricMem、对端名等于本地引擎名且存在本地拷贝引擎时，直接 Copy 并返回。
 
 ```text
  607      std::map<std::string, std::vector<Transport::Slice*>> groups;
@@ -447,18 +266,17 @@ L609 用每个目的地址解析对端引擎名。L613–615 在当前回调内�
  681  
  682          result = execute(local_engine_idx, target_adxl_engine_name, operation,
  683                           slice_list);
- 684          if (result.ret == 0 || !result.retryable ||
 ```
 
-## G-10　显式连接与同步提交
+**接着看**　本地路径跳过后面的通信调用。通信路径从 L682 进入执行器。
 
-**同步调用到底让谁等待？**
+### 3　远端同步调用在哪些地方会等
+
+### G-10　谁在等 TransferSync 返回
 
 Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/sync_transfer_executor.cpp` · `SyncTransferExecutor::execute`
 
-显式连接模式先看 L56–59。L65–71 把每个切片的本地地址、远端地址和长度填进列表。L75 由当前池线程调用并等待返回，成功路径在 L92–94 逐个标记切片。
-
-**接着看**　沿 G-11 至 G-17 看调用内部。返回后到 J-01，其他组仍可能未完成。
+当前池线程在显式连接模式下先检查连接。每个切片贡献本地地址、对端地址和长度，整组描述符一次交给 ADXL。成功返回后逐切片标记完成。
 
 ```text
   55      auto* engine = adxl_engines_[local_engine_idx].get();
@@ -467,8 +285,6 @@ Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_dire
   58          if (ret != 0) {
   59              return {.ret = -1, .status = adxl::FAILED, .retryable = true};
    …
-  63      std::vector<adxl::TransferOpDesc> op_descs;
-  64      op_descs.reserve(slice_list.size());
   65      for (const auto* slice : slice_list) {
   66          adxl::TransferOpDesc op_desc{};
   67          op_desc.local_addr = reinterpret_cast<uintptr_t>(slice->source_addr);
@@ -488,15 +304,13 @@ Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_dire
   95      return {.ret = 0, .status = status, .retryable = false};
 ```
 
-## G-13　客户端持锁下调
+**接着看**　G-01 的连接锁只覆盖连接检查和按需建连。G-11 将传输调用转给初始化时选中的引擎。
 
-**为什么两个池线程可能在这里排队？**
+### G-13　两条线程为何可能在客户端排队
 
 HIXL · `src/hixl/engine/hixl_client.cc` · `HixlClient::TransferSync`
 
-L148 获取当前客户端的锁，L165 在持锁期间调用下一层。如果两笔使用同一客户端，后到者要等前一笔释放锁。不同实例要分别判断。
-
-**接着看**　核对客户端身份和锁等待时间，再进 G-14。单看函数耗时无法定位等待原因。
+选中 HixlEngine 时，客户端在 L148 取得自身的锁，再在锁内检查连接状态并下调。两条线程若使用同一客户端实例，后到者需要等该实例的锁。
 
 ```text
  146  Status HixlClient::TransferSync(const std::vector<TransferOpDesc> &op_descs, TransferOp operation,
@@ -515,19 +329,15 @@ L148 获取当前客户端的锁，L165 在持锁期间调用下一层。如果�
  165    return client_handler_->TransferSync(op_descs, operation, timeout_ms);
 ```
 
-## G-14　处理器的第二层锁
+**接着看**　G-14 的处理器和 G-17 的 CS 客户端还各有自己的锁。只有共享同一实例才会争用同一把锁。
 
-**同一个入口怎样决定读还是写？**
+### G-14　读写在哪一行分开
 
 HIXL · `src/hixl/engine/direct_client_handler.cc` · `DirectClientHandler::TransferSync`
 
-L108 获取处理器的锁，L109–115 转换整组描述符。L116–119 按操作类型选择写入 Put 或读取 Get。两种操作都保留本地和远端地址。
-
-**接着看**　写跟 G-15、G-16，读看 L-07。再到 G-17 判断本端端点类型。
+L108 取得处理器锁，L109–115 逐项转换地址和长度。WRITE 调用批量 Put，读取分支走批量 Get。
 
 ```text
- 106  Status DirectClientHandler::TransferSync(const std::vector<TransferOpDesc> &op_descs, TransferOp operation,
- 107                                           uint32_t timeout_ms) {
  108    std::lock_guard<std::mutex> lock(mutex_);
  109    uint32_t list_num = static_cast<uint32_t>(op_descs.size());
  110    std::vector<HixlOneSideOpDesc> hixl_descs(list_num);
@@ -540,24 +350,18 @@ L108 获取处理器的锁，L109–115 转换整组描述符。L116–119 按�
  117      return static_cast<Status>(HixlCSClientBatchPutSync(handle_, list_num, hixl_descs.data(), timeout_ms));
  118    }
  119    return static_cast<Status>(HixlCSClientBatchGetSync(handle_, list_num, hixl_descs.data(), timeout_ms));
- 120  }
 ```
 
-## G-17　客户端的第三层锁
+**接着看**　写看 G-15、G-16，读看 L-07。接下来都要核对 G-17 的端点类型。
 
-**数据落在主机内存，一定走 Host 分支吗？**
+### G-17　写入主机内存就一定走 Host 吗
 
 HIXL · `src/hixl/cs/hixl_cs_client.cc` · `HixlCSClient::BatchTransferSync`
 
-L982 取本端端点。L984–991 的 Device 路径仍可能转换主机映射地址。只有命中 L993 条件才调 L994 的 Host 接口。
-
-**接着看**　Host 看 H-02，Device 看 H-06。当前锁包含下层同步调用，计时要避免重复相加。
+L982 查的是本端端点。Device 分支也可以处理需要映射的主机地址。仅依据远端副本在主机内存，无法判断这里走哪条路。L973 的锁覆盖了下面的同步传输。
 
 ```text
- 971  Status HixlCSClient::BatchTransferSync(bool is_get, uint32_t list_num, const HixlOneSideOpDesc *desc_list,
- 972                                         uint32_t timeout_ms) {
  973    std::lock_guard<std::mutex> lock(mutex_);
- 974    HIXL_CHK_BOOL_RET_STATUS(!transfer_failure_latched_, FAILED,
    …
  980    HIXL_CHK_STATUS_RET(ValidateAddress(list_num, desc_list), "[HixlClient] ValidateAddress failed.");
  981    HIXL_CHECK_NOTNULL(local_endpoint_);
@@ -565,33 +369,24 @@ L982 取本端端点。L984–991 的 Device 路径仍可能转换主机映射�
  983    Status ret = FAILED;
  984    if (IsDeviceEndpoint(endpoint)) {
  985      if (local_endpoint_->NeedHostVaMapping()) {
- 986        std::vector<HixlOneSideOpDesc> mutable_descs(desc_list, desc_list + list_num);
- 987        HIXL_CHK_STATUS_RET(ConvertHostMappedDescs(list_num, mutable_descs.data()),
- 988                            "[HixlClient] convert host mapped descs failed.");
+   …
  989        ret = BatchTransferDeviceSync(is_get, list_num, mutable_descs.data(), timeout_ms);
  990      } else {
  991        ret = BatchTransferDeviceSync(is_get, list_num, desc_list, timeout_ms);
  992      }
  993    } else if (endpoint.loc.locType == ENDPOINT_LOC_TYPE_HOST) {
  994      ret = BatchTransferHostSync(is_get, list_num, desc_list, timeout_ms);
- 995    } else {
 ```
 
-## H-06　设备流同步
+**接着看**　Host 走 H-02。Device 才接 H-06。三层锁的持有时间可能嵌套，不能把三段耗时直接相加。
 
-**主机线程等待时，设备在做什么？**
+### H-06　主机等待和设备执行能否重叠
 
 HIXL · `src/hixl/cs/hixl_cs_client.cc` · `BatchTransferDeviceSync`
 
-L921 启动分批通信内核，L925 才在主机侧等对应的流。两段活动可以重叠。若把等流时间和设备执行时间相加，就可能重复计时。
-
-**接着看**　继续到 H-07 和 I 段前，先核对实际内核及通道实现。
+L921 启动通信内核，L925 在主机上等待相应设备流。等待期间设备可以继续执行。只看到主机线程停在同步函数，无法判断设备空闲。
 
 ```text
- 916    HIXL_LOGI("[HixlClient] BatchTransferDeviceSync. is_get=%d list_num=%u slot=%u", static_cast<int32_t>(is_get),
- 917              list_num, handle->shared_slot->slot_index);
- 918  
- 919    {
  920      hixl::TemporaryRtContext ctx_guard(handle->shared_slot->ctx);
  921      HIXL_CHK_STATUS_RET(LaunchDeviceChunkedKernels(is_get, *handle, list_num),
  922                          "[HixlClient] LaunchDeviceChunkedKernels failed, is_get=%d, list_num=%u, slot=%u, thread=%lu",
@@ -600,15 +395,34 @@ L921 启动分批通信内核，L925 才在主机侧等对应的流。两段活�
  925      const aclError sync_ret = aclrtSynchronizeStreamWithTimeout(handle->shared_slot->stream, timeout_ms);
 ```
 
-## I-06　单连接内的队列选择
+**接着看**　核对实际加载内核和通道。H-07 至 H-11 是设备侧对照，不是从 L925 直接调用过去。
 
-**同样的总字节数，一定选相同数量的 QP 吗？**
+### 4　匹配设备通信实现时，怎样继续查到 RDMA
 
-HCOMM · `src/legacy/ascend910/platform/resource/transport/device/transport_device_ibverbs.cc` · `SubmitWqeBatch / UseMultiQp / GetActualQpNum`
+### H-11　怎样判断是否能继续追到 QP
 
-L1392–1399 取列表中最大单项。示例中四项各 1 MiB 与一项 4 MiB 的总量相同，参与判断的长度分别为 1 和 4 MiB。L1516–1528 还要结合每连接配置和阈值。
+HCOMM · `src/base_comm/primitives/api_c_adpt/aicpu_ts_primitives_c_adpt.cc` · `BatchTransferAsync`
 
-**接着看**　L1400–1403 决定单或多队列分支。QP 是队列对，现场活跃数仍需计数器核实。
+L780 从通道取得传输对象，L782 通过该对象调用批量接口。只有运行时对象确为 TransportDeviceIbverbs，下面两组代码才能解释该次传输。
+
+```text
+ 778          Stream *stream = GetStream(thread);
+ 779          CHK_PTR_NULL(stream);
+ 780          hccl::Transport *transport = reinterpret_cast<hccl::Transport *>(channel);
+ 781          CHK_PTR_NULL(transport);
+ 782          ret = transport->BatchTransferAsync(transferDescs, transferDescNum, *stream);
+ 783          if (ret == HCCL_E_NOT_SUPPORT) {
+ 784              return HCCL_E_NOT_SUPPORT;
+ 785          }
+```
+
+**接着看**　核对通道实现和调用记录，再看 I-02 至 I-06。若返回不支持，回看 H-10 的逐项回退。
+
+### I-06　选单个还是多个队列对
+
+HCOMM · `src/legacy/ascend910/platform/resource/transport/device/transport_device_ibverbs.cc` · `SubmitWqeBatch / GetActualQpNum`
+
+QP 指队列对。L1392–1399 用列表中的最大单项长度参与计算。四项各 1 MiB 与一项 4 MiB 的总量相同，传给判断函数的长度分别是 1 和 4 MiB。是否多 QP 还取决于每连接配置和阈值。
 
 ```text
 1392      u32 maxLength = 0;
@@ -629,39 +443,90 @@ L1392–1399 取列表中最大单项。示例中四项各 1 MiB 与一项 4 MiB
 1512  {
 1513      return qpsPerConnection_ != 1;
 1514  }
-1515  
-1516  u32 TransportDeviceIbverbs::GetActualQpNum(u32 maxLength)
-1517  {
-1518      u32 actualMultiQpNum = 1;
-1519      const u32 KByteToByte = 1024;  // 1024 多QP阈值单位是KB
+   …
 1520      if (maxLength / qpsPerConnection_ >= multiQpThreshold_ * KByteToByte) {
 1521          actualMultiQpNum = qpsPerConnection_;
 1522      } else {
 1523          u32 quotient = maxLength / (multiQpThreshold_ * KByteToByte);
 1524          u32 remainder =  maxLength % (multiQpThreshold_ * KByteToByte);
 1525          actualMultiQpNum = quotient + (remainder != 0 ? 1 : 0);
-1526      }
-1527  
-1528      return actualMultiQpNum;
-1529  }
 ```
 
-## J-09　发布前停止新写
+**接着看**　L1400–1403 决定进入 I-07 或 I-08。配置值、本次选择数和实际有进度的 QP 数要分别记录。
 
-**写完一批后，其他请求就能读到对象了吗？**
+### I-10　每个工作请求都要单独通知吗
+
+HCOMM · `src/legacy/ascend910/platform/resource/transport/device/transport_device_ibverbs.cc` · `TxWrList → RdmaSend`
+
+L837 先处理工作请求列表。启用 useOneDoorbell 时，循环跳过末项之前的通知，把当前列表一起交给门铃任务。否则逐项处理。门铃是通知设备处理已提交工作的机制。
+
+```text
+ 837      CHK_RET(TxWrList(wrInfoVec, stream, opRspVec, multiQpIndex));
+   …
+ 839      for (u32 i = 0; i < wrInfoVec.size(); i++) {
+ 840          if (useOneDoorbell && i != wrInfoVec.size() - 1) {
+ 841              // 如果useOneDoorbell为true，只敲最后一次doorbell
+ 842              continue;
+ 843          }
+   …
+ 850          if (useOneDoorbell) {
+ 851              // 如果useOneDoorbell为true，一次性传入所有wr
+ 852              taskInfo.wrInfos = wrInfoVec;
+ 853          } else {
+ 854              taskInfo.wrInfos.push_back(wrInfoVec[i]);
+ 855          }
+   …
+ 861          ret = dispatcher_->RdmaSend(dbIndex, dbInfo, stream, taskInfo);
+```
+
+**接着看**　L861 是派发位置。不能直接由调用次数推断网络包数、传输完成或实际带宽。
+
+### 5　回到 Store，批完成与对象发布在哪里分开
+
+### F-06　等待者到底在轮询什么
+
+Mooncake · `mooncake-transfer-engine/src/transfer_engine.cpp` · `ScatterTransferOperation · wait / poll`
+
+L989 轮询批操作的软件状态，尚未完成就短暂休眠。L1276 按批号和任务号查询。尚有任务或批资源仍忙时会继续等待。
+
+```text
+ 987      Status wait() {
+ 988          while (!completed_) {
+ 989              poll();
+ 990              if (!completed_) std::this_thread::sleep_for(kPollInterval);
+ 991          }
+ 992          return aggregate_status_;
+ 993      }
+   …
+1272              const size_t request_start = request_index;
+1273              request_index += task_sizes_[task_id];
+1274              if (done_[request_start]) continue;
+1275              TransferStatus status;
+1276              auto result = getStatus(batch_id_, task_id, status);
+1277              if (!result.ok()) {
+1278                  requestAbort(result);
+1279                  continue;
+   …
+1331          if (remaining_ != 0) return;
+1332          auto free_status = freeBatch(batch_id_);
+1333          if (free_status.IsBatchBusy()) return;
+1334          remember(free_status);
+1335          batch_id_ = INVALID_BATCH_ID;
+1336          finish();
+```
+
+**接着看**　这段代码不能说明网卡完成队列由谁轮询。J-05 回到 Store 核对每项，J-06 减在途计数。
+
+### J-09　什么条件下才能结束写会话
 
 Mooncake · `mooncake-store/src/real_client.cpp` · `batch_put_session_end`
 
-L5852 将会话设为不可再写。L5868–5877 检查相关键是否还有在途写。等待期间释放锁，其他写操作才有机会减计数并唤醒等待者。
-
-**接着看**　L5890 发起结束操作。到 J-11 核对 Master 是否成功发布，再由读方查询。
+这是独立的结束调用。先封写，阻止新范围进入。等待条件变量时释放会话锁，给已经在途的操作机会回收计数。醒来后再查相关键，归零后才发起 BatchPutEnd。
 
 ```text
 5837          std::unique_lock<std::mutex> lock(session_mutex_);
 5838          for (size_t i = 0; i < keys.size(); ++i) {
 5839              auto it = put_sessions_.find(keys[i]);
-5840              if (it == put_sessions_.end()) {
-5841                  results[i] = static_cast<int>(toInt(ErrorCode::INVALID_PARAMS));
    …
 5851              // Seal first so concurrent range writes cannot start.
 5852              it->second.writable = false;
@@ -681,24 +546,21 @@ L5852 将会话设为不可再写。L5868–5877 检查相关键是否还有在�
 5890      auto end_responses = client_->BatchPutEnd(end_metas, ReplicaType::MEMORY);
 ```
 
-## K-07　P 选择完整副本
+**接着看**　J-11 中 Master 对符合条件的目标副本执行 mark_complete。还应检查结束调用的返回结果。
 
-**P 命中缓存后从哪一份取？**
+### 6　范围读取与写入有哪些差别
+
+### K-07　从哪一个副本读取
 
 Mooncake · `mooncake-store/src/real_client.cpp` · `batch_get_session_start`
 
-L5463 先查询，L5475 排除过期租约。L5482 选一份完整内存副本，L5492–5494 把选择记在本地读会话里。此时只确定了读源。
-
-**接着看**　到 K-16 查真正的读操作。是否跨机取决于被选副本和读方的位置。
+先查 Master。客户端排除过期租约，选择一份完整内存副本，保存在本地读会话。读源由实际选中副本的位置决定。
 
 ```text
-5462      // Master interaction only here: query replicas + lease.
 5463      const auto query_results = client_->BatchQuery(keys);
 5464      auto local_endpoints = client_->GetLocalEndpoints();
 5465  
 5466      std::lock_guard<std::mutex> lock(session_mutex_);
-5467      for (size_t i = 0; i < keys.size(); ++i) {
-5468          if (!query_results[i]) {
    …
 5474          auto query_result = query_results[i].value();
 5475          if (query_result.IsLeaseExpired()) {
@@ -718,22 +580,15 @@ L5463 先查询，L5475 排除过期租约。L5482 选一份完整内存副本�
 5494          results[i] = 0;
 ```
 
-## K-16　范围读取与批等待
+**接着看**　K-13 至 K-16 使用这份副本构建读范围。
 
-**为什么是 P 发出的请求，字节却流回 P？**
+### K-16　同一套 TE 怎样反向搬运
 
 Mooncake · `mooncake-store/src/client_service.cpp` · `BatchTransferReadRanges`
 
-L4343–4344 用 READ 把远端副本和源偏移配到本地目标。L4354 提交列表，L4364 等待。与 E-08 对照，写入使用目标偏移，读取使用源偏移。
-
-**接着看**　转 L-09 至 L-12，继续核对租约、逐项结果与失败块。
+L4343 明确使用 READ，远端偏移指定读源。L4354 提交，L4364 等本批结果。读方本地缓冲是数据目的地。
 
 ```text
-4334          if (!replicas[i].is_memory_replica()) {
-4335              LOG(ERROR) << "Range read requires a memory replica, entry=" << i;
-4336              continue;
-4337          }
-4338  
 4339          const auto& handle =
 4340              replicas[i].get_memory_descriptor().buffer_descriptor;
 4341          int64_t transferred = 0;
@@ -755,34 +610,32 @@ L4343–4344 用 READ 把远端副本和源偏移配到本地目标。L4354 提�
 4367          if (!results[i].has_value() || !entry_errors[i].has_value()) {
 ```
 
-## L-12　读端事件与失败
+**接着看**　提交复用 E-09 以后的处理。L-04 至 L-05 是本地读示例，L-06 至 L-08 是远端读取。
 
-**加载事件亮了，能直接开始计算吗？**
+### L-10　字节已经搬完，为什么仍可能读失败
 
-Ascend · `vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py` · `_handle_range_layer_task`
+Mooncake · `mooncake-store/src/real_client.cpp` · `BatchTransferReadRanges 返回后的租约检查`
 
-L2149 处理读操作。异常时 L2152–2156 记录失败、标记无效块并发出中止信号。L2158–2160 的 finally 仍可能设置完成事件，让等待者醒来。
-
-**接着看**　沿 L-13 至 L-18 查等待和恢复。只有本层所需数据有效，才能把唤醒记为可用。
+L5581 下调读取。返回后，即使传输本身成功，L5590 仍检查等待期间租约是否过期。过期则返回租约错误并移除本地会话。
 
 ```text
-2144                  req_meta = builder.build_addrs(shared, task.layer_idx_in_group)
-2145                  if not isinstance(req_meta, LayerRangeReqMeta):
-2146                      raise TypeError(f"Expected layerwise range metadata, got {type(req_meta).__name__}")
-2147                  req_meta.layer_id = layer_id
-2148                  self._active_load_indices = self._group_load_indices.get(task.group_id)
-2149                  self._handle_range_request(req_meta, shared)
-2150                  self._group_load_indices[task.group_id] = None if task.final_group_layer else self._active_load_indices
-2151          except Exception as exc:
-2152              self._fatal_error = exc
-2153              if self._active_load_indices is not None:
-2154                  self._active_load_indices.clear()
-2155              self._mark_invalid_transfer_task_blocks(data.transfer_tasks)
-2156              self._load_abort_event.set()
-2157              raise
-2158          finally:
-2159              if not self.layer_load_finished_events[layer_id].is_set():
-2160                  self.layer_load_finished_events[layer_id].set()
-2161              self.request_queue.task_done()
-2162              self.get_event.set()
+5581          client_->BatchTransferReadRanges(replicas, slices, src_offsets);
+   …
+5584      {
+5585          std::lock_guard<std::mutex> lock(session_mutex_);
+5586          const auto now = std::chrono::steady_clock::now();
+5587          for (size_t k = 0; k < transfer.size(); ++k) {
+5588              const size_t i = idx_map[k];
+5589              if (transfer[k]) {
+5590                  if (now >= lease_deadlines[k]) {
+5591                      results[i] =
+5592                          static_cast<int>(toInt(ErrorCode::LEASE_EXPIRED));
+5593                      get_sessions_.erase(keys[i]);
+5594                  } else {
+5595                      results[i] = static_cast<int>(transfer[k].value());
+5596                  }
+5597              } else {
+5598                  results[i] = static_cast<int>(toInt(transfer[k].error()));
 ```
+
+**接着看**　判断是否可用应记录逐项结果和租约状态，不能只看传输计时结束。

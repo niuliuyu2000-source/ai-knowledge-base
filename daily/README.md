@@ -6,6 +6,7 @@
 
 ## Agent 日报
 
+- [2026-12-28 · Agent 日报](2026-12-28-agent.md)　Agent 技术与游戏应用
 - [2026-12-27 · Agent 日报](2026-12-27-agent.md)　Agent 技术与游戏应用
 - [2026-12-26 · Agent 日报](2026-12-26-agent.md)　Agent 技术与游戏应用
 - [2026-12-25 · Agent 日报](2026-12-25-agent.md)　Agent 技术与游戏应用

@@ -16,7 +16,7 @@ def main():
     snippets={x['row']:x for x in data['excerpts']}
     check(len(snippets)==24 and set(snippets)<=set(rows),'excerpt count')
     checked=set()
-    methods=(root/'core-methods.md').read_text('utf8')
+    methods=next(p for p in (root/'KV-Wiki.md',root/'README.md') if p.is_file()).read_text('utf8')
     with zipfile.ZipFile(file) as src:
         for spec in json.loads(src.read('source-review-r1/sources.lock.json')):
             wanted={}
@@ -37,7 +37,7 @@ def main():
                         n=row['line']
                         check(sig==row['sha256'] and 1<=n<=len(lines) and row['symbol'] in lines[n-1],code)
                         if code in snippets:
-                            section=methods.split('## '+code+'　',1)[1].split('\n## ',1)[0]
+                            section=methods.split('### '+code+'　',1)[1].split('\n##',1)[0]
                             for number,h in snippets[code]['lines'].items():
                                 line=lines[int(number)-1]
                                 check(digest(line.encode())==h and f'{int(number):>4}  '+line.rstrip() in section,(code,number))

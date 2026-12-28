@@ -1,4 +1,174 @@
-# Store、TE 与底层通信关键代码
+# P2P 直传、Store、TE 与底层通信关键代码
+
+### 直传　从 P 和 D 的缓冲区进入 TE
+
+### P-13　普通直传由谁调用写接口
+
+vLLM · `vllm/distributed/kv_transfer/kv_connector/v1/mooncake/mooncake_connector.py` · `send_kv_to_decode → _send_blocks`
+
+vLLM 默认注册分支中，D 发控制请求，P 按就绪情况把地址和长度交给发送执行器。L1676 的 WRITE 由 P 调用。
+
+```text
+1306              await send_meta.ready.wait()
+   …
+1382                  ret_value = await self.sender_loop.run_in_executor(
+1383                      self._sender_executor,
+1384                      self._send_blocks,
+1385                      remote_session,
+1386                      src_ptrs,
+1387                      dst_ptrs,
+1388                      lengths,
+1389                  )
+   …
+1668      def _send_blocks(
+   …
+1676          ret_value = self.engine.batch_transfer_sync_write(
+1677              remote_session, src_ptrs, dst_ptrs, lengths
+1678          )
+```
+
+**接着看**　转 T-06。批接口返回后看 P-18。若实际模块是 Ascend 拉取实现，则查 P-06 或 P-09。
+
+### P-18　一批传完就能算接收完成吗
+
+vLLM · `vllm/distributed/kv_transfer/kv_connector/v1/mooncake/mooncake_connector.py` · `process_pulling_result`
+
+D 处理返回的成功项时减少剩余任务计数。某个请求若有两项待收，第一项完成时计数只从 2 降到 1。到 0 才登记接收完成。
+
+```text
+1917                  await sock.send(encoded_data)
+1918                  while True:
+1919                      ret_msg = await sock.recv()
+1920                      response = self._xfer_resp_decoder.decode(ret_msg)
+1921                      if response.status == MooncakeXferResponseStatus.ERROR:
+   …
+1928                      self.process_pulling_result(response, pull_metas)
+1929                      if response.status == MooncakeXferResponseStatus.FINISH:
+1930                          break
+   …
+1983          ok_reqs: list[ReqId] = response.ok_reqs or []
+1984  
+1985          for req_id in ok_reqs:
+1986              pull_meta = pull_metas[req_id]
+1987              if pull_meta.failed:
+1988                  continue
+1989              # No race because we are in async loop.
+1990              pull_meta.pull_tasks_count -= 1
+1991              if pull_meta.pull_tasks_count == 0:
+1992                  self.finished_recving_reqs.add(pull_meta.d_req_id)
+```
+
+**接着看**　P 侧另看 P-15、P-16 的发送计数和结果响应。错误项有单独的处理路径。
+
+### Q-11　一层对应几个同步批写
+
+Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py` · `_transfer_kv_cache`
+
+事件或重排流就绪后，遍历当前层任务的目标会话。每个非空列表调用一次同步写，失败会记录相关请求。
+
+```text
+ 540          if send_task.k_quant_cache is not None:
+ 541              self.resharding_stream.synchronize()
+ 542          elif send_task.k_cache is None or self.pd_head_ratio == 1:
+   …
+ 549              send_task.wait_event.synchronize()  # type:ignore
+ 550          elif self.pd_head_ratio > 1:
+ 551              self.resharding_stream.synchronize()
+   …
+ 554          for session_id, transfer_meta in session_meta.items():
+ 555              if len(transfer_meta.src) > 0:
+ 556                  req_start_time = time.perf_counter()
+ 557                  ret = self.engine.batch_transfer_sync_write(
+ 558                      session_id, transfer_meta.src, transfer_meta.dst, transfer_meta.length
+ 559                  )
+ 560                  if ret < 0:
+ 561                      self.failed_reqs.update(transfer_meta.req_ids)
+```
+
+**接着看**　沿 T-06、T-09 看每批如何结束。回到 Q-12 至 Q-15 再查连接器通知。
+
+### Q-15　逐层发送如何确认收齐
+
+Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py` · `_handle_request → update_done_task`
+
+P 检查末层与 chunk_finish，回调中携带成功标记。D 在成功通知路径对来源去重，收齐预期数量后登记完成。
+
+```text
+ 302              if send_task.layer_idx == (self.total_layers - 1):
+   …
+ 309                      for req_id, req_meta in completion_requests.items():
+ 310                          if not req_meta.chunk_finish:
+ 311                              continue
+ 312                          transfer_succeeded = req_id not in self.failed_reqs
+ 313                          self.callback_func(
+ 314                              req_id,
+ 315                              req_meta,
+ 316                              primary_group_idx,
+ 317                              trans_flag=transfer_succeeded,
+   …
+ 645          with self.lock:
+ 646              if req_id not in self.task_tracker:
+ 647                  self.task_tracker[req_id] = set()
+ 648              self.task_tracker[req_id].add(side_channel_path)
+ 649              if len(self.task_tracker[req_id]) == trans_count:
+ 650                  self.task_tracker.pop(req_id)
+ 651                  self.done_requests.add(req_id)
+```
+
+**接着看**　Q-14 是通知链上的另一端，和数据写入分开。不能把第一层批写返回当成请求完成。
+
+### T-06　批写和批读怎样交给 TE
+
+Mooncake · `mooncake-integration/transfer_engine/transfer_engine_py.cpp` · `TransferEnginePy::batchTransferSync`
+
+读写包装使用不同操作码，均提供本地缓冲、对端地址及长度。这里传入空通知，L627 走普通提交。
+
+```text
+ 449      return batchTransferSync(target_hostname, buffers, peer_buffer_addresses,
+ 450                               lengths, TransferOpcode::WRITE, nullptr,
+ 451                               transport_hint);
+   …
+ 458      return batchTransferSync(target_hostname, buffers, peer_buffer_addresses,
+ 459                               lengths, TransferOpcode::READ, nullptr,
+ 460                               transport_hint);
+   …
+ 611          entry.length = lengths[i];
+ 612          entry.source = (void*)buffers[i];
+ 613          entry.target_id = handle;
+ 614          entry.target_offset = peer_buffer_addresses[i];
+   …
+ 617          entries.push_back(entry);
+   …
+ 621          auto batch_id = engine_->allocateBatchID(batch_size);
+ 622          Status s =
+ 623              notify
+ 624                  ? engine_->submitTransferWithNotify(
+ 625                        batch_id, entries,
+ 626                        TransferMetadata::NotifyDesc{notify->name, notify->msg})
+ 627                  : engine_->submitTransfer(batch_id, entries);
+```
+
+**接着看**　传统 TE 走 T-07、T-08，接 E-14 至 E-16。跳过 Store 申请和范围展开。
+
+### T-09　直传与 Store 等的是同一个接口吗
+
+Mooncake · `mooncake-integration/transfer_engine/transfer_engine_py.cpp` · `TransferEnginePy::batchTransferSync`
+
+这里按批号查询状态。成功时释放批号并返回，失败另有处理。调用者与后端池线程可以同时处在等待和推进状态。
+
+```text
+ 646          while (!completed) {
+ 647              Status s = engine_->getBatchTransferStatus(batch_id, status);
+ 648              LOG_ASSERT(s.ok());
+ 649              if (status.s == TransferStatusEnum::COMPLETED) {
+ 650                  engine_->freeBatchID(batch_id);
+ 651                  return 0;
+ 652              } else if (status.s == TransferStatusEnum::FAILED) {
+ 653                  engine_->freeBatchID(batch_id);
+ 654                  already_freed = true;
+```
+
+**接着看**　按来源返回 P 或 Q 段。只有 Store 范围分支才用 F-05 或 L-09 的等待方式。
 
 ### 1　Store 如何记录位置并发起写入
 

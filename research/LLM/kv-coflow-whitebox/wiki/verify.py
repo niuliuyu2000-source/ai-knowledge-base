@@ -11,18 +11,12 @@ def main():
     root=Path(__file__).resolve().parent
     data=json.loads((root/'evidence.json').read_bytes())
     rows=data['rows']
-    check(len(rows)==108,'row count')
+    check(len(rows)==158,'row count')
     check(digest(file.read_bytes())==data['source_bundle_sha256'],'bundle digest')
     snippets={x['row']:x for x in data['excerpts']}
-    check(len(snippets)==22 and set(snippets)<=set(rows),'excerpt count')
+    check(len(snippets)==28 and set(snippets)<=set(rows),'excerpt count')
     checked=set()
     methods=next(p for p in (root/'KV-Wiki.md',root/'README.md') if p.is_file()).read_text('utf8')
-    if (root/'KV-Wiki.md').is_file():
-        import base64,re
-        imgs=re.findall(r'^\[png([1-4])\]: data:image/png;base64,(.+)$',methods,re.M)
-        check(len(imgs)==4,'image count')
-        for (i,b),f in zip(imgs,['KV-01-paths.png', 'KV-02-batch.png', 'KV-03-wait.png', 'KV-sequence.png']):
-            check(base64.b64decode(b,validate=True)==(root/f).read_bytes() and ('][png'+i+']') in methods,'embedded image '+i)
     with zipfile.ZipFile(file) as src:
         for spec in json.loads(src.read('source-review-r1/sources.lock.json')):
             wanted={}

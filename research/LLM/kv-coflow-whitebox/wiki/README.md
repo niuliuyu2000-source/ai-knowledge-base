@@ -1,16 +1,54 @@
-# Mooncake Store 与 Transfer Engine 读写链路
+# Mooncake 的 P→D 直传、Store 读写与 TE 后端
 
 [下载单页 Wiki 包](KV-Wiki.zip)　·　[可编辑时序图](KV-sequence.drawio)
 
-**要回答的问题**　一批 KV 进入 Store 后，谁分配位置、谁搬数据、谁等结果，什么条件下才能读到写好的对象？
+**先看数据写到哪里。** P 指预填充端，D 指解码端。P2P（Peer-to-Peer，点对点）在本文指 P 和 D 直接对接 KV 缓冲区。即使 P2P 与写缓存池都把数据送到同一台 D 主机，前者的目标是 D 的接收缓冲，后者的目标是 Store 管理的对象副本。直传不要求先把 KV 发布为 Store 对象。物理路径是否经过主机中转仍需实测。
 
-Master 负责分配副本和更新状态。Store 客户端把本地缓冲区和远端位置组织成范围列表，传输引擎（TE）选择后端执行。**同步范围写调用要等这一批返回，但整批传完与对象发布仍是两个时间点。**
+![入口图　普通直传、逐层直传与 Store 写入](KV-00-direct.png)
 
-本文核对 Mooncake v0.3.13-rc1、HIXL v9.1.0、HCOMM v9.1.0 公开源码。示例选择内存副本、传统 TE、Ascend Direct 默认分发器和同步执行器。沿远端分支继续分析 ADXL 接口及 HixlEngine 的 Direct 实现。运行时需要核对构建选项、实例与通道类型。
+| 要跟的路径 | 触发与提交 | 成功时还要检查 |
+|---|---|---|
+| 普通直传 · `MooncakeConnector` | vLLM 默认注册实现由 D 发需求，P 等数据就绪，按地址列表批写 | T-09 整批状态，再看 P-15 至 P-18 的发送与接收计数 |
+| 逐层直传 · `MooncakeLayerwiseConnector` | P 将层任务交给发送线程，按非空会话同步批写 | 批写结果、末层、分块完成、D 收齐通知，见 Q-12 至 Q-15 |
+| Store 写 | 客户端向 Master 申请副本，按对象范围提交 Scatter | 逐项核验，另行结束会话并确认副本发布 |
+| Store 读 | 客户端选完整副本，提交 READ 范围 | 逐项结果和租约，见 L-10 |
+
+### 两种直传从哪里进入 TE
+
+```text
+普通批量   D 发接收需求 → P 等就绪 → P 发送执行器批写
+逐层发送   P 层任务入队 → 等数据就绪 → P 按会话批写
+拉取变体   D 组织读地址 → D 批读 P 的缓冲区
+
+直传入口   同步批接口 → submitTransfer
+Store 入口 对象范围 → SubmitScatter → 传统 submitScatter
+共同分派   传统 MultiTransport → 选后端 → 投递任务
+```
+
+**普通批量直传。** 先查 N-01、N-07。未指定外部模块且使用 vLLM 默认注册名时，D 发送接收需求（P-11），P 等待就绪（P-12），再由执行器（P-14）调用 `_send_blocks`（P-13）。一次调用能带多个地址，不能据此假设整个请求恰好只传一次。传完后，P 返回结果。D 对成功项减少待收任务数，归零时登记完成。
+
+**逐层直传。** 从 Q-06 的队列交接开始。P 发送线程在 Q-07 取任务，Q-09 按布局等待事件或重排流，Q-10 至 Q-11 逐个处理有数据的会话。若一层对应两个非空会话，同一发送线程会先等第一笔同步写返回，再调用第二笔。Q-16 的等待钩子为空，不能据此认定 D 每收到一层就立即开算。
+
+**同名类的例外。** 显式配置 `kv_connector_module_path` 时优先看外部模块。Ascend 的 `MooncakeConnectorV1` 和 `MooncakeConnectorV2` / `MooncakePullConnector` 在这里核对的路径上是 D 主动 READ，KV 仍从 P 到 D。请按实际模块、注册名和读写调用确定版本。连接器名描述软件入口，无法据此断言使用了某种网卡协议。
+
+### 哪些下层逻辑可以共用
+
+| 核对点 | 直传 | Store 范围读写 |
+|---|---|---|
+| 提交 | T-06 `submitTransfer`，T-08 不传 Scatter 分组表 | E-08、K-16 `SubmitScatter`，E-13 选择实现 |
+| 分派 | 传统 TE 在 E-14 至 E-16 选后端并投递 | 传统 TE 可进入同一段分派代码 |
+| 等待 | T-09 `getBatchTransferStatus` 检查整批 | F-05 或 L-09 `operation->wait()`，再看每项结果 |
+| 收尾 | 批号回收后由连接器处理收发结果 | 写会话单独发布，读会话复核租约 |
+
+**判断是否存在竞争。** 两条路径都能走同一段代码，不足以证明共享同一个 TE、线程池、客户端锁、连接或端口。先对齐两笔操作的提交和完成时间，再核对后端实例与端口，并确认同一时段两笔传输的字节数都在增长。
+
+源码版本为 vLLM 与 vLLM-Ascend v0.30.0、Mooncake v0.3.13-rc1、HIXL 和 HCOMM v9.1.0。下文仅沿已选择传统 TE、Ascend Direct、默认分发器及同步执行器时的代码展开。具体设备分支和实际运行参数仍需核对。
 
 ## 一　一次范围写从哪里开始，在哪里结束
 
 ![图 1　写会话、范围写与对象发布](KV-01-paths.png)
+
+**Store 的控制与搬运。** Master 分配副本并更新状态，Store 客户端把范围交给 TE。同步范围写返回前会等这一批，写完一批与发布对象仍是两个完成点。
 
 **先看写会话。** 例如一个对象要分多次写入，客户端先请求空间，再用返回的副本描述确定远端位置。每次范围写只提供本次要写的本地缓冲、长度和对象内偏移。后续可以继续写同一个对象的其他范围。最后由调用方单独结束写会话。
 
@@ -33,13 +71,13 @@ Master 负责分配副本和更新状态。Store 客户端把本地缓冲区和�
 | 同一段内的地址解析到两个远端引擎 | 仍是 1 个任务 | 在同一回调中依次处理 2 组 |
 | 同一后端，改写两个目标段 | 2 个任务 | 有机会重叠，还受可用线程、连接和实例锁限制 |
 
-分组发生在不同位置。E-15 按后端实例收集 TE 任务，F-03 用段 ID 和读写方向决定投递次数，F-11 在回调内按对端引擎名再分。要判断能否并发，应先数真实的入池次数，再看回调执行区间和共享锁。
+分组发生在不同位置。E-15 至 E-16 按后端实例收集 TE 任务，F-03 用段 ID 和读写方向决定投递次数，F-11 在回调内按对端引擎名再分。要判断能否并发，应先数真实的入池次数，再看回调执行区间和共享锁。
 
 ## 三　等待与锁怎样影响并发
 
 ![图 3　调用线程、池线程与会话锁](KV-03-wait.png)
 
-`SubmitScatter` 返回批操作句柄后，Store 调用线程可以在 `wait()` 中查询状态，同时池线程调用后端。图中两列表示可重叠的工作。池线程也可能在调用方拿到句柄之前就开始执行。
+`SubmitScatter` 返回批操作句柄后，Store 调用线程可以在 `wait()` 中查询状态，同时池线程调用后端。两个线程的工作可以重叠。池线程也可能在调用方拿到句柄之前就开始执行。
 
 | 哪把锁 | 保护范围 | 判断并发时要记录什么 |
 |---|---|---|
@@ -60,13 +98,183 @@ Master 负责分配副本和更新状态。Store 客户端把本地缓冲区和�
 | G-11、H-01 通信路径 | ADXL 转交给所选引擎。HixlEngine 中 Host 端点走 H-02，Device 才继续看通信内核 |
 | H-11、I-01 至 I-10 设备实现 | 只有核实 HCOMM 通道类型后才沿设备 RDMA 实现查队列对和门铃。源码不能确定现场活跃 QP 数、网口带宽和报文顺序 |
 
-![图 4　Store、TE 与通信后端源码时序总图](KV-sequence.png)
+![图 4　直传、Store、TE 与通信后端源码时序总图](KV-sequence.png)
 
-先找 E-08 的提交位置。沿 E-09 至 F-03 看请求如何入池，再横向对照 F-05 的等待和 F-07 起的回调。到 J-01 切片回写后，回到 J-02 至 J-05 检查状态。图号沿用原编号以便查找，中间跳号表示省略范围外节点。纵向间距不代表耗时。
+**直传**从 P-11 或 Q-06 开始，经 T-06、T-08 接 E-14。与工作线程并行的等待在 T-09。**Store 写入**先找 E-08 的提交位置。沿 E-09 至 F-03 看请求如何入池，再横向对照 F-05 的等待和 F-07 起的回调。到 J-01 切片回写后，回到 J-02 至 J-05 检查状态。图号沿用原编号以便查找，中间跳号表示省略范围外节点。纵向间距不代表耗时。
 
 ## 五　关键方法与代码摘录
 
-每个小节标明文件、函数或关键符号。行号来自对应版本的原文件，省略号表示跳过部分源码。顺着正文阅读时，先跟工作线程下到设备侧，再回到等待者。不同线程靠队列与状态交接，相邻两节不一定直接调用。
+每个小节标明文件、函数或关键符号。行号来自对应版本的原文件，省略号表示跳过部分源码。顺着正文阅读时，直传先读 P、Q、T。Store 写从 C 开始，读从 K 开始。共用后端沿 F、G、H、I 看。不同线程靠队列与状态交接，相邻两节不一定直接调用。
+
+### 直传　从 P 和 D 的缓冲区进入 TE
+
+### P-13　普通直传由谁调用写接口
+
+vLLM · `vllm/distributed/kv_transfer/kv_connector/v1/mooncake/mooncake_connector.py` · `send_kv_to_decode → _send_blocks`
+
+vLLM 默认注册分支中，D 发控制请求，P 按就绪情况把地址和长度交给发送执行器。L1676 的 WRITE 由 P 调用。
+
+```text
+1306              await send_meta.ready.wait()
+   …
+1382                  ret_value = await self.sender_loop.run_in_executor(
+1383                      self._sender_executor,
+1384                      self._send_blocks,
+1385                      remote_session,
+1386                      src_ptrs,
+1387                      dst_ptrs,
+1388                      lengths,
+1389                  )
+   …
+1668      def _send_blocks(
+   …
+1676          ret_value = self.engine.batch_transfer_sync_write(
+1677              remote_session, src_ptrs, dst_ptrs, lengths
+1678          )
+```
+
+**接着看**　转 T-06。批接口返回后看 P-18。若实际模块是 Ascend 拉取实现，则查 P-06 或 P-09。
+
+### P-18　一批传完就能算接收完成吗
+
+vLLM · `vllm/distributed/kv_transfer/kv_connector/v1/mooncake/mooncake_connector.py` · `process_pulling_result`
+
+D 处理返回的成功项时减少剩余任务计数。某个请求若有两项待收，第一项完成时计数只从 2 降到 1。到 0 才登记接收完成。
+
+```text
+1917                  await sock.send(encoded_data)
+1918                  while True:
+1919                      ret_msg = await sock.recv()
+1920                      response = self._xfer_resp_decoder.decode(ret_msg)
+1921                      if response.status == MooncakeXferResponseStatus.ERROR:
+   …
+1928                      self.process_pulling_result(response, pull_metas)
+1929                      if response.status == MooncakeXferResponseStatus.FINISH:
+1930                          break
+   …
+1983          ok_reqs: list[ReqId] = response.ok_reqs or []
+1984  
+1985          for req_id in ok_reqs:
+1986              pull_meta = pull_metas[req_id]
+1987              if pull_meta.failed:
+1988                  continue
+1989              # No race because we are in async loop.
+1990              pull_meta.pull_tasks_count -= 1
+1991              if pull_meta.pull_tasks_count == 0:
+1992                  self.finished_recving_reqs.add(pull_meta.d_req_id)
+```
+
+**接着看**　P 侧另看 P-15、P-16 的发送计数和结果响应。错误项有单独的处理路径。
+
+### Q-11　一层对应几个同步批写
+
+Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py` · `_transfer_kv_cache`
+
+事件或重排流就绪后，遍历当前层任务的目标会话。每个非空列表调用一次同步写，失败会记录相关请求。
+
+```text
+ 540          if send_task.k_quant_cache is not None:
+ 541              self.resharding_stream.synchronize()
+ 542          elif send_task.k_cache is None or self.pd_head_ratio == 1:
+   …
+ 549              send_task.wait_event.synchronize()  # type:ignore
+ 550          elif self.pd_head_ratio > 1:
+ 551              self.resharding_stream.synchronize()
+   …
+ 554          for session_id, transfer_meta in session_meta.items():
+ 555              if len(transfer_meta.src) > 0:
+ 556                  req_start_time = time.perf_counter()
+ 557                  ret = self.engine.batch_transfer_sync_write(
+ 558                      session_id, transfer_meta.src, transfer_meta.dst, transfer_meta.length
+ 559                  )
+ 560                  if ret < 0:
+ 561                      self.failed_reqs.update(transfer_meta.req_ids)
+```
+
+**接着看**　沿 T-06、T-09 看每批如何结束。回到 Q-12 至 Q-15 再查连接器通知。
+
+### Q-15　逐层发送如何确认收齐
+
+Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py` · `_handle_request → update_done_task`
+
+P 检查末层与 chunk_finish，回调中携带成功标记。D 在成功通知路径对来源去重，收齐预期数量后登记完成。
+
+```text
+ 302              if send_task.layer_idx == (self.total_layers - 1):
+   …
+ 309                      for req_id, req_meta in completion_requests.items():
+ 310                          if not req_meta.chunk_finish:
+ 311                              continue
+ 312                          transfer_succeeded = req_id not in self.failed_reqs
+ 313                          self.callback_func(
+ 314                              req_id,
+ 315                              req_meta,
+ 316                              primary_group_idx,
+ 317                              trans_flag=transfer_succeeded,
+   …
+ 645          with self.lock:
+ 646              if req_id not in self.task_tracker:
+ 647                  self.task_tracker[req_id] = set()
+ 648              self.task_tracker[req_id].add(side_channel_path)
+ 649              if len(self.task_tracker[req_id]) == trans_count:
+ 650                  self.task_tracker.pop(req_id)
+ 651                  self.done_requests.add(req_id)
+```
+
+**接着看**　Q-14 是通知链上的另一端，和数据写入分开。不能把第一层批写返回当成请求完成。
+
+### T-06　批写和批读怎样交给 TE
+
+Mooncake · `mooncake-integration/transfer_engine/transfer_engine_py.cpp` · `TransferEnginePy::batchTransferSync`
+
+读写包装使用不同操作码，均提供本地缓冲、对端地址及长度。这里传入空通知，L627 走普通提交。
+
+```text
+ 449      return batchTransferSync(target_hostname, buffers, peer_buffer_addresses,
+ 450                               lengths, TransferOpcode::WRITE, nullptr,
+ 451                               transport_hint);
+   …
+ 458      return batchTransferSync(target_hostname, buffers, peer_buffer_addresses,
+ 459                               lengths, TransferOpcode::READ, nullptr,
+ 460                               transport_hint);
+   …
+ 611          entry.length = lengths[i];
+ 612          entry.source = (void*)buffers[i];
+ 613          entry.target_id = handle;
+ 614          entry.target_offset = peer_buffer_addresses[i];
+   …
+ 617          entries.push_back(entry);
+   …
+ 621          auto batch_id = engine_->allocateBatchID(batch_size);
+ 622          Status s =
+ 623              notify
+ 624                  ? engine_->submitTransferWithNotify(
+ 625                        batch_id, entries,
+ 626                        TransferMetadata::NotifyDesc{notify->name, notify->msg})
+ 627                  : engine_->submitTransfer(batch_id, entries);
+```
+
+**接着看**　传统 TE 走 T-07、T-08，接 E-14 至 E-16。跳过 Store 申请和范围展开。
+
+### T-09　直传与 Store 等的是同一个接口吗
+
+Mooncake · `mooncake-integration/transfer_engine/transfer_engine_py.cpp` · `TransferEnginePy::batchTransferSync`
+
+这里按批号查询状态。成功时释放批号并返回，失败另有处理。调用者与后端池线程可以同时处在等待和推进状态。
+
+```text
+ 646          while (!completed) {
+ 647              Status s = engine_->getBatchTransferStatus(batch_id, status);
+ 648              LOG_ASSERT(s.ok());
+ 649              if (status.s == TransferStatusEnum::COMPLETED) {
+ 650                  engine_->freeBatchID(batch_id);
+ 651                  return 0;
+ 652              } else if (status.s == TransferStatusEnum::FAILED) {
+ 653                  engine_->freeBatchID(batch_id);
+ 654                  already_freed = true;
+```
+
+**接着看**　按来源返回 P 或 Q 段。只有 Store 范围分支才用 F-05 或 L-09 的等待方式。
 
 ### 1　Store 如何记录位置并发起写入
 
@@ -717,6 +925,8 @@ L5581 下调读取。返回后，即使传输本身成功，L5590 仍检查等�
 | kvcache-ai/Mooncake | v0.3.13-rc1 | `e5598b0992cc258b06d22f24d875480e8931a28e` |
 | hicann/hixl | v9.1.0 | `c12f9a56ab66299f62adb7f1f3f34d92e725e856` |
 | hicann/hcomm | v9.1.0 | `4ca1db912ce02a5f5075849a3fa3faaf731bdd60` |
+| vllm-project/vllm | v0.30.0 | `ced6857afa0ea7b2e3f0846a62e1394e90f15607` |
+| vllm-project/vllm-ascend | v0.30.0 | `c09d3e20b9c45c80b34ae3781440d90904a44023` |
 
 ### A　启动与资源注册
 
@@ -735,6 +945,84 @@ L5581 下调读取。返回后，即使传输本身成功，L5590 仍检查等�
 | A-14 | Mooncake · `mooncake-transfer-engine/src/transport/ascend_transport/ascend_allocator.cpp` L217 · `aclrtMallocHost` | 申请主机内存。此处是 Host RAM。设备缓冲另行登记。 |
 | A-15 | Mooncake · `mooncake-store/src/real_client.cpp` L1072 · `MountSegment` | 发布可用存储段。具体放置要核对写会话返回的副本描述。 |
 
+### N　先确认连接器身份
+
+显式模块路径优先。普通注册名和 Ascend 的 V1、V2 等注册名需分开核对。
+
+| 图号 | 位置与符号 | 作用及条件 |
+|---|---|---|
+| N-01 | vLLM · `vllm/distributed/kv_transfer/kv_connector/factory.py` L107 · `importlib.import_module` | 先检查外部模块。外部模块路径可能改变最终解析到的实现。 |
+| N-07 | vLLM · `vllm/distributed/kv_transfer/kv_connector/factory.py` L225 · `MooncakeConnector` | 默认批量直传注册。未覆盖模块时，按 vLLM 注册项选择。 |
+| N-03 | Ascend · `vllm_ascend/distributed/kv_transfer/__init__.py` L87 · `mooncake_layerwise_connector` | Ascend 逐层直传。独立连接器，向 D 侧目标地址写入。 |
+| N-08 | Ascend · `vllm_ascend/distributed/kv_transfer/__init__.py` L46 · `MooncakeConnectorV1` | Ascend V1 注册。注册名和代码中的类名不同。 |
+| N-02 | Ascend · `vllm_ascend/distributed/kv_transfer/__init__.py` L56 · `MooncakeConnectorV2` | Ascend 批量拉取。V1 与 V2 是不同实现。V2 / Pull 从 P 读。 |
+
+### P　按块批量直传
+
+默认 vLLM 注册名沿 P-11 至 P-18。Ascend 的 V1 看 P-01 至 P-06，V2 看 P-07 至 P-10。三者按实际实现择一。
+
+| 图号 | 位置与符号 | 作用及条件 |
+|---|---|---|
+| P-11 | vLLM · `vllm/distributed/kv_transfer/kv_connector/v1/mooncake/mooncake_connector.py` L1917 · `sock.send` | vLLM · D 发控制请求。D 发出接收需求。实际批写在 P-13。 |
+| P-12 | vLLM · `vllm/distributed/kv_transfer/kv_connector/v1/mooncake/mooncake_connector.py` L1306 · `ready.wait` | P 等待发送条件。按就绪情况整理传输参数，再看 P-14。 |
+| P-14 | vLLM · `vllm/distributed/kv_transfer/kv_connector/v1/mooncake/mooncake_connector.py` L1382 · `run_in_executor` | P 投递发送执行器。调用下方 P-13 的 _send_blocks，等结果返回。 |
+| P-13 | vLLM · `vllm/distributed/kv_transfer/kv_connector/v1/mooncake/mooncake_connector.py` L1676 · `batch_transfer_sync_write` | P 批量 WRITE。P-14 投递后执行，转 T-01。成功返回再看 P-15。 |
+| P-15 | vLLM · `vllm/distributed/kv_transfer/kv_connector/v1/mooncake/mooncake_connector.py` L1415 · `finished_sending_reqs` | P 汇总成功发送。检查 sent 与 need_send，按条件登记。 |
+| P-16 | vLLM · `vllm/distributed/kv_transfer/kv_connector/v1/mooncake/mooncake_connector.py` L1423 · `send_multipart` | P 返回批响应。成功和失败条目分别传回。 |
+| P-17 | vLLM · `vllm/distributed/kv_transfer/kv_connector/v1/mooncake/mooncake_connector.py` L1928 · `process_pulling_result` | D 处理接收结果。由 P-11 所在接收循环处理。 |
+| P-18 | vLLM · `vllm/distributed/kv_transfer/kv_connector/v1/mooncake/mooncake_connector.py` L1992 · `finished_recving_reqs` | D 登记接收完成。成功项减少待收计数，归零时登记。 |
+| P-01 | Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_connector.py` L3906 · `kv_recv_thread.add_request` | Ascend V1 · D 发起。D 交付本地与远端块信息，任务可按分片拆分。 |
+| P-02 | Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_connector.py` L652 · `peer_key` | 按对端维护请求队列。主机与握手端口构成 peer_key，队列操作见 L655。 |
+| P-03 | Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_connector.py` L657 · `active_peer_request_handlers` | 检查活跃处理者。有活跃处理者时先排队，不为每个请求立即开线程。 |
+| P-04 | Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_connector.py` L662 · `executor.submit` | 提交对端处理循环。出队后进入请求处理，非整卡独占线程。 |
+| P-05 | Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_connector.py` L736 · `_transfer_kv_cache_all_groups` | 构造块传输列表。按实际层、组与地址拼列表，不保证整请求一次发完。 |
+| P-06 | Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_connector.py` L1042 · `batch_transfer_sync_read` | D 端批量 READ。转 T 段。成功后再跟踪任务计数和远端释放通知。 |
+| P-07 | Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_worker.py` L1600 · `add_requests` | Ascend V2 / Pull。L1596 按对端分组，随后交给 D 接收线程。 |
+| P-08 | Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_worker.py` L569 · `executor.submit` | 每个传输桶提交任务。按远端并行角色及缓存规格组织描述符。 |
+| P-09 | Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_worker.py` L1415 · `batch_transfer_sync_read` | D 端批量 READ。同一请求可跨多个桶，调用量取决于实际布局。 |
+| P-10 | Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_worker.py` L590 · `as_completed` | 回收各桶结果。在接收侧汇总 Future 及错误，检查 finished_requests。 |
+
+### Q　逐层直传
+
+发送侧按层投递，按会话写。Q-11 进入 T 段，返回后再看 Q-12 至 Q-16。
+
+| 图号 | 位置与符号 | 作用及条件 |
+|---|---|---|
+| Q-01 | Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py` L826 · `prepare_layerwise_step` | P 绑定层元数据。为当前传输准备层元数据，独立于 Store 写会话。 |
+| Q-02 | Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py` L1533 · `KVCacheSendingLayerThread` | P 启动逐层发送线程。D 接收侧另有控制消息处理线程。 |
+| Q-03 | Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py` L1891 · `is_kv_producer` | P 侧层保存入口。检查生产者身份和本轮请求元数据。 |
+| Q-04 | Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py` L1908 · `_cache_write_events` | 取当前层设备事件。没有提前记录时可以补记事件。 |
+| Q-05 | Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py` L2001 · `SendTask` | 组织本层任务。携带层名列表、请求、块布局和等待事件。 |
+| Q-06 | Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py` L2039 · `send_queue.put` | 投递逐层任务。队列大小依配置而异。不要与 Store 发送队列混用。 |
+| Q-07 | Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py` L284 · `send_queue.get` | P 发送线程取任务。取队之后调用请求处理函数。 |
+| Q-08 | Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py` L290 · `_transfer_kv_cache` | 生成传输描述。根据实际分片、层列表及 session 构造源和目标地址。 |
+| Q-09 | Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py` L549 · `wait_event.synchronize` | 等待发送条件。只在对应分支等此事件，其他布局可能等待重排流。 |
+| Q-10 | Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py` L554 · `session_meta.items` | 逐个 session 遍历。一个层任务可分到多个目标会话。 |
+| Q-11 | Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py` L557 · `batch_transfer_sync_write` | 本轮同步 WRITE。非空会话逐次调用。预建连操作另计。 |
+| Q-12 | Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py` L302 · `total_layers` | 返回后检查末层。达到末层及分块结束条件才回调。 |
+| Q-13 | Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py` L313 · `callback_func` | 发送分块结束信号。还需 chunk_finish。成功和失败通过标记区分。 |
+| Q-14 | Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py` L2149 · `ensure_zmq_send` | 发送控制消息。D 侧分流成功与失败通知，见 L687、692。 |
+| Q-15 | Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py` L649 · `trans_count` | D 按来源汇总完成。按请求累计信号，达到预期数量才登记成功。 |
+| Q-16 | Ascend · `vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py` L2184 · `pass` | 层等待钩子为空。不能把逐层发送解释为 D 每收到一层就开始下一步。 |
+
+### T　直传批接口与等待
+
+T-08 接 E-14 至 E-16。T-09 与后端工作可重叠，成功返回连接器。直传不经过 Store 写会话。
+
+| 图号 | 位置与符号 | 作用及条件 |
+|---|---|---|
+| T-01 | Mooncake · `mooncake-integration/transfer_engine/transfer_engine_py.cpp` L450 · `TransferOpcode::WRITE` | 写入分支。P 主动写，peer 为 D。 |
+| T-02 | Mooncake · `mooncake-integration/transfer_engine/transfer_engine_py.cpp` L459 · `TransferOpcode::READ` | 读取分支。D 主动读，peer 为 P，数据仍到 D。 |
+| T-03 | Mooncake · `mooncake-integration/transfer_engine/transfer_engine_py.cpp` L582 · `lock_guard` | 锁内查询段句柄。保护缓存查找和打开，不覆盖整段网络传输。 |
+| T-04 | Mooncake · `mooncake-integration/transfer_engine/transfer_engine_py.cpp` L614 · `target_offset` | 每个地址项构造请求。本地地址、对端地址和长度一一对齐。 |
+| T-05 | Mooncake · `mooncake-integration/transfer_engine/transfer_engine_py.cpp` L621 · `allocateBatchID` | 分配 TE 批号。批大小来自传入缓冲列表。 |
+| T-06 | Mooncake · `mooncake-integration/transfer_engine/transfer_engine_py.cpp` L627 · `submitTransfer` | 同步包装内部提交。无通知参数时直接调用 submitTransfer。 |
+| T-07 | Mooncake · `mooncake-transfer-engine/include/transfer_engine_impl.h` L130 · `submitTransfer` | 传统 TE 转交。进入 MultiTransport，TENT 需要另核对。 |
+| T-08 | Mooncake · `mooncake-transfer-engine/src/multi_transport.cpp` L127 · `nullptr` | 直传无 Scatter 合组表。走 E-14 至 E-16、F-01 至 F-03 及 F-07 起。 |
+| T-09 | Mooncake · `mooncake-integration/transfer_engine/transfer_engine_py.cpp` L647 · `getBatchTransferStatus` | 提交方轮询整批。与后端工作并行，不调用 Store 的 operation->wait。 |
+| T-10 | Mooncake · `mooncake-transfer-engine/src/multi_transport.cpp` L380 · `getTransferStatus` | 逐任务检查。未命中整批完成快路径时，遍历各任务并处理失败。 |
+| T-11 | Mooncake · `mooncake-integration/transfer_engine/transfer_engine_py.cpp` L650 · `freeBatchID` | 成功后释放并返回。回到对应 P 或 Q 入口。另有失败、重试和超时处理。 |
+
 ### C　写会话与副本分配
 
 Master 分配副本。写会话保留副本描述、对象大小和写模式。
@@ -751,7 +1039,7 @@ Master 分配副本。写会话保留副本描述、对象大小和写模式。
 
 ### E　范围写入与 TE 提交
 
-写从 E-02 开始。读从 K-16 接 E-09。下文选传统 TE，TENT 走另一分支。
+Store 写从 E-02 开始，读从 K-16 接 E-09。直传由 T-08 接 E-14。
 
 | 图号 | 位置与符号 | 作用及条件 |
 |---|---|---|
@@ -773,7 +1061,7 @@ Master 分配副本。写会话保留副本描述、对象大小和写模式。
 
 ### F　切片分组与线程交接
 
-F-03 之后分两条执行线。调用方等批状态，工作线程执行回调。两者可重叠。
+F-03 后池线程从 F-07 取任务。直传等 T-09，Store 写等 F-05，读等 L-09。
 
 | 图号 | 位置与符号 | 作用及条件 |
 |---|---|---|
@@ -852,7 +1140,7 @@ Host 走 H-02，Device 才继续往下看。主机等待与设备执行可以重
 
 ### J　切片完成、整批汇合与发布
 
-J-01 回写成功状态。J-02 起检查批结果。J-09 是单独的结束调用，不能当成每批自动发布。
+J-01 回写成功状态。直传回 T-09。Store 在 J-02 起检查批状态，写会话通过 J-09 单独结束。
 
 | 图号 | 位置与符号 | 作用及条件 |
 |---|---|---|

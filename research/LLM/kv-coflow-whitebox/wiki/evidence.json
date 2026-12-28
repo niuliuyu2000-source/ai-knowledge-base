@@ -1,6 +1,78 @@
 {
   "source_bundle_sha256": "0bba5575c609e9699a872aa04ea69b33b3441e1524cef7e41fccc6a9ff03806a",
   "rows": {
+    "N-01": {
+      "row": "N-01",
+      "mode": "00b",
+      "reason": "先检查外部模块",
+      "condition": "外部模块路径可能改变最终解析到的实现。",
+      "symbol": "importlib.import_module",
+      "repo": "vllm-project/vllm",
+      "path": "vllm/distributed/kv_transfer/kv_connector/factory.py",
+      "line": 107,
+      "commit": "ced6857afa0ea7b2e3f0846a62e1394e90f15607",
+      "sha256": "add99c93c587b0098b90b1f8fd6940bdd1f15c236c5c6f1a258411863cb902d3"
+    },
+    "N-02": {
+      "row": "N-02",
+      "mode": "00b",
+      "reason": "Ascend 批量拉取",
+      "condition": "V1 与 V2 是不同实现。V2 / Pull 从 P 读。",
+      "symbol": "MooncakeConnectorV2",
+      "repo": "vllm-project/vllm-ascend",
+      "path": "vllm_ascend/distributed/kv_transfer/__init__.py",
+      "line": 56,
+      "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
+      "sha256": "0246650661223ecbaaad13ab4d2fa908c5fd47a59bdfd0b405f4efda6a14db5f"
+    },
+    "N-03": {
+      "row": "N-03",
+      "mode": "00b",
+      "reason": "Ascend 逐层直传",
+      "condition": "独立连接器，向 D 侧目标地址写入。",
+      "symbol": "mooncake_layerwise_connector",
+      "repo": "vllm-project/vllm-ascend",
+      "path": "vllm_ascend/distributed/kv_transfer/__init__.py",
+      "line": 87,
+      "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
+      "sha256": "0246650661223ecbaaad13ab4d2fa908c5fd47a59bdfd0b405f4efda6a14db5f"
+    },
+    "N-04": {
+      "row": "N-04",
+      "mode": "00b",
+      "reason": "Store 入口",
+      "condition": "该名与 AscendStoreConnector 注册到同一个类。",
+      "symbol": "MooncakeConnectorStoreV1",
+      "repo": "vllm-project/vllm-ascend",
+      "path": "vllm_ascend/distributed/kv_transfer/__init__.py",
+      "line": 74,
+      "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
+      "sha256": "0246650661223ecbaaad13ab4d2fa908c5fd47a59bdfd0b405f4efda6a14db5f"
+    },
+    "N-05": {
+      "row": "N-05",
+      "mode": "11b",
+      "reason": "逐层块键协议",
+      "condition": "Store 以键和对象偏移组织范围，不用直传的目标块表。",
+      "symbol": "block_key",
+      "repo": "vllm-project/vllm-ascend",
+      "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/backend/mooncake_layerwise.py",
+      "line": 27,
+      "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
+      "sha256": "e29153b884ee8981aa1fbbdc8d9fc8f34840be7b12805b86fa0c47791980aa4e"
+    },
+    "N-06": {
+      "row": "N-06",
+      "mode": "11b",
+      "reason": "组合连接器条件",
+      "condition": "若使用组合，按处理器顺序分派，不能据此认定同时启用。",
+      "symbol": "connector.save_kv_layer",
+      "repo": "vllm-project/vllm-ascend",
+      "path": "vllm_ascend/distributed/kv_transfer/ascend_multi_connector.py",
+      "line": 165,
+      "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
+      "sha256": "300fb9de9259ffc16f2680bcab0fb5b075ddb6f98c187639e511e8f1a703a2c7"
+    },
     "A-01": {
       "row": "A-01",
       "mode": "01a",
@@ -10,10 +82,8 @@
       "repo": "vllm-project/vllm",
       "path": "vllm/v1/executor/multiproc_executor.py",
       "line": 195,
-      "url": "https://github.com/vllm-project/vllm/blob/ced6857afa0ea7b2e3f0846a62e1394e90f15607/vllm/v1/executor/multiproc_executor.py#L195",
       "commit": "ced6857afa0ea7b2e3f0846a62e1394e90f15607",
-      "sha256": "3ed0149a8a8e1550c4f062af40e645d1b734e70f99981bc5bf15f0360507648a",
-      "anchor": "X49"
+      "sha256": "3ed0149a8a8e1550c4f062af40e645d1b734e70f99981bc5bf15f0360507648a"
     },
     "A-02": {
       "row": "A-02",
@@ -24,10 +94,8 @@
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/worker/worker.py",
       "line": 440,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/worker/worker.py#L440",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "9d938de914cb6a8c6366a11ec63b3d3487204bf3d216884e307650e2e2d0c608",
-      "anchor": "X50"
+      "sha256": "9d938de914cb6a8c6366a11ec63b3d3487204bf3d216884e307650e2e2d0c608"
     },
     "A-03": {
       "row": "A-03",
@@ -38,10 +106,8 @@
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/ascend_store_connector.py",
       "line": 148,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/ascend_store_connector.py#L148",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "8787ebfb8dd0ba13e1665b3f824c87bba90cd0d5b1d5b6322f697352b5f02b56",
-      "anchor": "P50@148"
+      "sha256": "8787ebfb8dd0ba13e1665b3f824c87bba90cd0d5b1d5b6322f697352b5f02b56"
     },
     "A-04": {
       "row": "A-04",
@@ -52,10 +118,8 @@
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py",
       "line": 460,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py#L460",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "0bbfc8f5407e146c755a9ece49bb8e8816a6cf5701847c2987887f3585b576f5",
-      "anchor": "P58@460"
+      "sha256": "0bbfc8f5407e146c755a9ece49bb8e8816a6cf5701847c2987887f3585b576f5"
     },
     "A-05": {
       "row": "A-05",
@@ -66,10 +130,8 @@
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/backend/mooncake_backend.py",
       "line": 269,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/backend/mooncake_backend.py#L269",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "d9be6bcf4df0da095e8c5614452bcd510356a1ce4c7cbf2ca824f82208f1bf2c",
-      "anchor": "Y07"
+      "sha256": "d9be6bcf4df0da095e8c5614452bcd510356a1ce4c7cbf2ca824f82208f1bf2c"
     },
     "A-06": {
       "row": "A-06",
@@ -80,10 +142,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-transfer-engine/src/multi_transport.cpp",
       "line": 461,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/multi_transport.cpp#L461",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "a26162194ad0c6eae1e7325cdb5bc49865d4398708d689f0bfadaedb6f7390f4",
-      "anchor": "D01"
+      "sha256": "a26162194ad0c6eae1e7325cdb5bc49865d4398708d689f0bfadaedb6f7390f4"
     },
     "A-07": {
       "row": "A-07",
@@ -94,10 +154,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/ascend_direct_transport.cpp",
       "line": 147,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/ascend_direct_transport.cpp#L147",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "b969466c5a26d434e6e4925cb887a793e5873bbcf3d754e0b0a6238c791026b4",
-      "anchor": "X01"
+      "sha256": "b969466c5a26d434e6e4925cb887a793e5873bbcf3d754e0b0a6238c791026b4"
     },
     "A-08": {
       "row": "A-08",
@@ -108,10 +166,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/transfer_executor_base.cpp",
       "line": 104,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/transfer_executor_base.cpp#L104",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "a5ac618607be39a8edeeda497f76438421ccdc4e910052331fbd0f1241311c7b",
-      "anchor": "D02@104"
+      "sha256": "a5ac618607be39a8edeeda497f76438421ccdc4e910052331fbd0f1241311c7b"
     },
     "A-09": {
       "row": "A-09",
@@ -122,10 +178,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/transfer_executor_base.cpp",
       "line": 277,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/transfer_executor_base.cpp#L277",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "a5ac618607be39a8edeeda497f76438421ccdc4e910052331fbd0f1241311c7b",
-      "anchor": "M48"
+      "sha256": "a5ac618607be39a8edeeda497f76438421ccdc4e910052331fbd0f1241311c7b"
     },
     "A-10": {
       "row": "A-10",
@@ -136,10 +190,8 @@
       "repo": "hicann/hixl",
       "path": "src/llm_datadist/api/adxl_engine_impl.cc",
       "line": 107,
-      "url": "https://github.com/hicann/hixl/blob/c12f9a56ab66299f62adb7f1f3f34d92e725e856/src/llm_datadist/api/adxl_engine_impl.cc#L107",
       "commit": "c12f9a56ab66299f62adb7f1f3f34d92e725e856",
-      "sha256": "13d01ee048b0027611d2e144c3a4c7129c8761c464cece39fc715a7df3942141",
-      "anchor": "N09"
+      "sha256": "13d01ee048b0027611d2e144c3a4c7129c8761c464cece39fc715a7df3942141"
     },
     "A-11": {
       "row": "A-11",
@@ -150,10 +202,8 @@
       "repo": "hicann/hixl",
       "path": "src/hixl/engine/engine_factory.cc",
       "line": 49,
-      "url": "https://github.com/hicann/hixl/blob/c12f9a56ab66299f62adb7f1f3f34d92e725e856/src/hixl/engine/engine_factory.cc#L49",
       "commit": "c12f9a56ab66299f62adb7f1f3f34d92e725e856",
-      "sha256": "0c83257b48381a72a60236d4b1701081f0caf4d258e20f89d03ca3f8325fdece",
-      "anchor": "R02@49"
+      "sha256": "0c83257b48381a72a60236d4b1701081f0caf4d258e20f89d03ca3f8325fdece"
     },
     "A-12": {
       "row": "A-12",
@@ -164,10 +214,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/ascend_direct_transport.cpp",
       "line": 160,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/ascend_direct_transport.cpp#L160",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "b969466c5a26d434e6e4925cb887a793e5873bbcf3d754e0b0a6238c791026b4",
-      "anchor": "C13@160"
+      "sha256": "b969466c5a26d434e6e4925cb887a793e5873bbcf3d754e0b0a6238c791026b4"
     },
     "A-13": {
       "row": "A-13",
@@ -178,10 +226,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-store/src/real_client.cpp",
       "line": 1015,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-store/src/real_client.cpp#L1015",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "70586a93081af55e9965d137148071c1592a1a90d9a916ee925dfaefddc3fb02",
-      "anchor": "Y02"
+      "sha256": "70586a93081af55e9965d137148071c1592a1a90d9a916ee925dfaefddc3fb02"
     },
     "A-14": {
       "row": "A-14",
@@ -192,10 +238,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-transfer-engine/src/transport/ascend_transport/ascend_allocator.cpp",
       "line": 217,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transport/ascend_transport/ascend_allocator.cpp#L217",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "52cead921e3c93ca38985041965e2ec8d672a107ec0e567894538ded39c51fd5",
-      "anchor": "Y04"
+      "sha256": "52cead921e3c93ca38985041965e2ec8d672a107ec0e567894538ded39c51fd5"
     },
     "A-15": {
       "row": "A-15",
@@ -206,10 +250,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-store/src/real_client.cpp",
       "line": 1072,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-store/src/real_client.cpp#L1072",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "70586a93081af55e9965d137148071c1592a1a90d9a916ee925dfaefddc3fb02",
-      "anchor": "Y05"
+      "sha256": "70586a93081af55e9965d137148071c1592a1a90d9a916ee925dfaefddc3fb02"
     },
     "A-16": {
       "row": "A-16",
@@ -220,10 +262,8 @@
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/worker/model_runner_v1.py",
       "line": 4684,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/worker/model_runner_v1.py#L4684",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "7fdd01b9e77c69a93282a7ca8e63bd80f30b3781e85a62369264efd5c312f75e",
-      "anchor": "P48"
+      "sha256": "7fdd01b9e77c69a93282a7ca8e63bd80f30b3781e85a62369264efd5c312f75e"
     },
     "A-17": {
       "row": "A-17",
@@ -234,10 +274,8 @@
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py",
       "line": 1012,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py#L1012",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "0bbfc8f5407e146c755a9ece49bb8e8816a6cf5701847c2987887f3585b576f5",
-      "anchor": "P58@1012"
+      "sha256": "0bbfc8f5407e146c755a9ece49bb8e8816a6cf5701847c2987887f3585b576f5"
     },
     "A-18": {
       "row": "A-18",
@@ -248,38 +286,32 @@
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py",
       "line": 1130,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py#L1130",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "0bbfc8f5407e146c755a9ece49bb8e8816a6cf5701847c2987887f3585b576f5",
-      "anchor": "P58@1130"
+      "sha256": "0bbfc8f5407e146c755a9ece49bb8e8816a6cf5701847c2987887f3585b576f5"
     },
     "A-19": {
       "row": "A-19",
       "mode": "12a",
-      "reason": "启动 KV 发送线程",
+      "reason": "启动 Store 发送线程",
       "condition": "逐层块键且可保存时，使用 LayerSendingThread。",
       "symbol": "kv_send_thread.start",
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py",
       "line": 804,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py#L804",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "0bbfc8f5407e146c755a9ece49bb8e8816a6cf5701847c2987887f3585b576f5",
-      "anchor": "A06@804"
+      "sha256": "0bbfc8f5407e146c755a9ece49bb8e8816a6cf5701847c2987887f3585b576f5"
     },
     "A-20": {
       "row": "A-20",
       "mode": "12a",
-      "reason": "启动 KV 接收线程",
+      "reason": "启动 Store 接收线程",
       "condition": "另有接收任务队列，实际读写取决于角色与任务。",
       "symbol": "kv_recv_thread.start",
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py",
       "line": 871,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py#L871",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "0bbfc8f5407e146c755a9ece49bb8e8816a6cf5701847c2987887f3585b576f5",
-      "anchor": "P72@871"
+      "sha256": "0bbfc8f5407e146c755a9ece49bb8e8816a6cf5701847c2987887f3585b576f5"
     },
     "B-01": {
       "row": "B-01",
@@ -290,10 +322,8 @@
       "repo": "vllm-project/vllm",
       "path": "vllm/entrypoints/openai/chat_completion/api_router.py",
       "line": 62,
-      "url": "https://github.com/vllm-project/vllm/blob/ced6857afa0ea7b2e3f0846a62e1394e90f15607/vllm/entrypoints/openai/chat_completion/api_router.py#L62",
       "commit": "ced6857afa0ea7b2e3f0846a62e1394e90f15607",
-      "sha256": "77f858fe0079b9dd131c26d22641c79d4ac0f2b22688d033863954a8a669d7d3",
-      "anchor": "P01"
+      "sha256": "77f858fe0079b9dd131c26d22641c79d4ac0f2b22688d033863954a8a669d7d3"
     },
     "B-02": {
       "row": "B-02",
@@ -304,10 +334,8 @@
       "repo": "vllm-project/vllm",
       "path": "vllm/v1/engine/async_llm.py",
       "line": 685,
-      "url": "https://github.com/vllm-project/vllm/blob/ced6857afa0ea7b2e3f0846a62e1394e90f15607/vllm/v1/engine/async_llm.py#L685",
       "commit": "ced6857afa0ea7b2e3f0846a62e1394e90f15607",
-      "sha256": "52cbf404f1dbc99c6bebf4a50a7eb18ff842a1f53106a45f365523192d816be1",
-      "anchor": "P08"
+      "sha256": "52cbf404f1dbc99c6bebf4a50a7eb18ff842a1f53106a45f365523192d816be1"
     },
     "B-03": {
       "row": "B-03",
@@ -318,10 +346,8 @@
       "repo": "vllm-project/vllm",
       "path": "vllm/v1/engine/core_client.py",
       "line": 1221,
-      "url": "https://github.com/vllm-project/vllm/blob/ced6857afa0ea7b2e3f0846a62e1394e90f15607/vllm/v1/engine/core_client.py#L1221",
       "commit": "ced6857afa0ea7b2e3f0846a62e1394e90f15607",
-      "sha256": "fd6ca0cb7499b3086eef2fc57674b7ace56ef1c648f09e92e144b255b79018f8",
-      "anchor": "P11"
+      "sha256": "fd6ca0cb7499b3086eef2fc57674b7ace56ef1c648f09e92e144b255b79018f8"
     },
     "B-04": {
       "row": "B-04",
@@ -332,10 +358,8 @@
       "repo": "vllm-project/vllm",
       "path": "vllm/v1/engine/core.py",
       "line": 1787,
-      "url": "https://github.com/vllm-project/vllm/blob/ced6857afa0ea7b2e3f0846a62e1394e90f15607/vllm/v1/engine/core.py#L1787",
       "commit": "ced6857afa0ea7b2e3f0846a62e1394e90f15607",
-      "sha256": "268bf40534a853812867ae8e80040f190983cb364b41182b55969aace20c93f5",
-      "anchor": "P14"
+      "sha256": "268bf40534a853812867ae8e80040f190983cb364b41182b55969aace20c93f5"
     },
     "B-05": {
       "row": "B-05",
@@ -346,10 +370,8 @@
       "repo": "vllm-project/vllm",
       "path": "vllm/v1/engine/core.py",
       "line": 484,
-      "url": "https://github.com/vllm-project/vllm/blob/ced6857afa0ea7b2e3f0846a62e1394e90f15607/vllm/v1/engine/core.py#L484",
       "commit": "ced6857afa0ea7b2e3f0846a62e1394e90f15607",
-      "sha256": "268bf40534a853812867ae8e80040f190983cb364b41182b55969aace20c93f5",
-      "anchor": "P17"
+      "sha256": "268bf40534a853812867ae8e80040f190983cb364b41182b55969aace20c93f5"
     },
     "B-06": {
       "row": "B-06",
@@ -360,10 +382,8 @@
       "repo": "vllm-project/vllm",
       "path": "vllm/v1/engine/core.py",
       "line": 600,
-      "url": "https://github.com/vllm-project/vllm/blob/ced6857afa0ea7b2e3f0846a62e1394e90f15607/vllm/v1/engine/core.py#L600",
       "commit": "ced6857afa0ea7b2e3f0846a62e1394e90f15607",
-      "sha256": "268bf40534a853812867ae8e80040f190983cb364b41182b55969aace20c93f5",
-      "anchor": "P20"
+      "sha256": "268bf40534a853812867ae8e80040f190983cb364b41182b55969aace20c93f5"
     },
     "B-07": {
       "row": "B-07",
@@ -374,10 +394,8 @@
       "repo": "vllm-project/vllm",
       "path": "vllm/v1/core/sched/scheduler.py",
       "line": 937,
-      "url": "https://github.com/vllm-project/vllm/blob/ced6857afa0ea7b2e3f0846a62e1394e90f15607/vllm/v1/core/sched/scheduler.py#L937",
       "commit": "ced6857afa0ea7b2e3f0846a62e1394e90f15607",
-      "sha256": "c1db45f3bbad3a875dd8638331b8870c4380ac1ab4734265ba5c863833a82884",
-      "anchor": "P22"
+      "sha256": "c1db45f3bbad3a875dd8638331b8870c4380ac1ab4734265ba5c863833a82884"
     },
     "B-08": {
       "row": "B-08",
@@ -388,10 +406,8 @@
       "repo": "vllm-project/vllm",
       "path": "vllm/v1/core/sched/scheduler.py",
       "line": 1436,
-      "url": "https://github.com/vllm-project/vllm/blob/ced6857afa0ea7b2e3f0846a62e1394e90f15607/vllm/v1/core/sched/scheduler.py#L1436",
       "commit": "ced6857afa0ea7b2e3f0846a62e1394e90f15607",
-      "sha256": "c1db45f3bbad3a875dd8638331b8870c4380ac1ab4734265ba5c863833a82884",
-      "anchor": "P25"
+      "sha256": "c1db45f3bbad3a875dd8638331b8870c4380ac1ab4734265ba5c863833a82884"
     },
     "B-09": {
       "row": "B-09",
@@ -402,10 +418,8 @@
       "repo": "vllm-project/vllm",
       "path": "vllm/v1/engine/core.py",
       "line": 601,
-      "url": "https://github.com/vllm-project/vllm/blob/ced6857afa0ea7b2e3f0846a62e1394e90f15607/vllm/v1/engine/core.py#L601",
       "commit": "ced6857afa0ea7b2e3f0846a62e1394e90f15607",
-      "sha256": "268bf40534a853812867ae8e80040f190983cb364b41182b55969aace20c93f5",
-      "anchor": "P20@601"
+      "sha256": "268bf40534a853812867ae8e80040f190983cb364b41182b55969aace20c93f5"
     },
     "B-10": {
       "row": "B-10",
@@ -416,10 +430,8 @@
       "repo": "vllm-project/vllm",
       "path": "vllm/v1/executor/multiproc_executor.py",
       "line": 343,
-      "url": "https://github.com/vllm-project/vllm/blob/ced6857afa0ea7b2e3f0846a62e1394e90f15607/vllm/v1/executor/multiproc_executor.py#L343",
       "commit": "ced6857afa0ea7b2e3f0846a62e1394e90f15607",
-      "sha256": "3ed0149a8a8e1550c4f062af40e645d1b734e70f99981bc5bf15f0360507648a",
-      "anchor": "P26"
+      "sha256": "3ed0149a8a8e1550c4f062af40e645d1b734e70f99981bc5bf15f0360507648a"
     },
     "B-11": {
       "row": "B-11",
@@ -430,10 +442,8 @@
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/worker/worker.py",
       "line": 808,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/worker/worker.py#L808",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "9d938de914cb6a8c6366a11ec63b3d3487204bf3d216884e307650e2e2d0c608",
-      "anchor": "P27"
+      "sha256": "9d938de914cb6a8c6366a11ec63b3d3487204bf3d216884e307650e2e2d0c608"
     },
     "B-12": {
       "row": "B-12",
@@ -444,24 +454,20 @@
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/worker/model_runner_v1.py",
       "line": 2566,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/worker/model_runner_v1.py#L2566",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "7fdd01b9e77c69a93282a7ca8e63bd80f30b3781e85a62369264efd5c312f75e",
-      "anchor": "P28@2566"
+      "sha256": "7fdd01b9e77c69a93282a7ca8e63bd80f30b3781e85a62369264efd5c312f75e"
     },
     "B-13": {
       "row": "B-13",
       "mode": "11s",
       "reason": "绑定本轮传输计划",
-      "condition": "进入 AscendStoreConnector 执行侧。",
+      "condition": "按实例分派。以下 B-14、15 仅 Store。",
       "symbol": "bind_connector_metadata",
       "repo": "vllm-project/vllm",
       "path": "vllm/v1/worker/kv_connector_model_runner_mixin.py",
       "line": 80,
-      "url": "https://github.com/vllm-project/vllm/blob/ced6857afa0ea7b2e3f0846a62e1394e90f15607/vllm/v1/worker/kv_connector_model_runner_mixin.py#L80",
       "commit": "ced6857afa0ea7b2e3f0846a62e1394e90f15607",
-      "sha256": "e1cc76d065a7e60aacddb190ae795a480b65cd02ba71a1fc699a02a85c1a3de2",
-      "anchor": "P29"
+      "sha256": "e1cc76d065a7e60aacddb190ae795a480b65cd02ba71a1fc699a02a85c1a3de2"
     },
     "B-14": {
       "row": "B-14",
@@ -472,10 +478,8 @@
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/ascend_store_connector.py",
       "line": 331,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/ascend_store_connector.py#L331",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "8787ebfb8dd0ba13e1665b3f824c87bba90cd0d5b1d5b6322f697352b5f02b56",
-      "anchor": "P52"
+      "sha256": "8787ebfb8dd0ba13e1665b3f824c87bba90cd0d5b1d5b6322f697352b5f02b56"
     },
     "B-15": {
       "row": "B-15",
@@ -486,10 +490,608 @@
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py",
       "line": 2985,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py#L2985",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "0bbfc8f5407e146c755a9ece49bb8e8816a6cf5701847c2987887f3585b576f5",
-      "anchor": "P54"
+      "sha256": "0bbfc8f5407e146c755a9ece49bb8e8816a6cf5701847c2987887f3585b576f5"
+    },
+    "P-01": {
+      "row": "P-01",
+      "mode": "12a",
+      "reason": "Ascend V1 · D 发起",
+      "condition": "D 交付本地与远端块信息，任务可按分片拆分。",
+      "symbol": "kv_recv_thread.add_request",
+      "repo": "vllm-project/vllm-ascend",
+      "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_connector.py",
+      "line": 3906,
+      "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
+      "sha256": "4e476a50afb5a7f13c274c071efc909ee823577383843b04e952bbdad21d1453"
+    },
+    "P-02": {
+      "row": "P-02",
+      "mode": "22s",
+      "reason": "按对端维护请求队列",
+      "condition": "主机与握手端口构成 peer_key，队列操作见 L655。",
+      "symbol": "peer_key",
+      "repo": "vllm-project/vllm-ascend",
+      "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_connector.py",
+      "line": 652,
+      "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
+      "sha256": "4e476a50afb5a7f13c274c071efc909ee823577383843b04e952bbdad21d1453"
+    },
+    "P-03": {
+      "row": "P-03",
+      "mode": "22l",
+      "reason": "检查活跃处理者",
+      "condition": "有活跃处理者时先排队，不为每个请求立即开线程。",
+      "symbol": "active_peer_request_handlers",
+      "repo": "vllm-project/vllm-ascend",
+      "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_connector.py",
+      "line": 657,
+      "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
+      "sha256": "4e476a50afb5a7f13c274c071efc909ee823577383843b04e952bbdad21d1453"
+    },
+    "P-04": {
+      "row": "P-04",
+      "mode": "22a",
+      "reason": "提交对端处理循环",
+      "condition": "出队后进入请求处理，非整卡独占线程。",
+      "symbol": "executor.submit",
+      "repo": "vllm-project/vllm-ascend",
+      "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_connector.py",
+      "line": 662,
+      "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
+      "sha256": "4e476a50afb5a7f13c274c071efc909ee823577383843b04e952bbdad21d1453"
+    },
+    "P-05": {
+      "row": "P-05",
+      "mode": "22s",
+      "reason": "构造块传输列表",
+      "condition": "按实际层、组与地址拼列表，不保证整请求一次发完。",
+      "symbol": "_transfer_kv_cache_all_groups",
+      "repo": "vllm-project/vllm-ascend",
+      "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_connector.py",
+      "line": 736,
+      "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
+      "sha256": "4e476a50afb5a7f13c274c071efc909ee823577383843b04e952bbdad21d1453"
+    },
+    "P-06": {
+      "row": "P-06",
+      "mode": "25w",
+      "reason": "D 端批量 READ",
+      "condition": "转 T 段。成功后再跟踪任务计数和远端释放通知。",
+      "symbol": "batch_transfer_sync_read",
+      "repo": "vllm-project/vllm-ascend",
+      "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_connector.py",
+      "line": 1042,
+      "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
+      "sha256": "4e476a50afb5a7f13c274c071efc909ee823577383843b04e952bbdad21d1453"
+    },
+    "P-07": {
+      "row": "P-07",
+      "mode": "12a",
+      "reason": "Ascend V2 / Pull",
+      "condition": "L1596 按对端分组，随后交给 D 接收线程。",
+      "symbol": "add_requests",
+      "repo": "vllm-project/vllm-ascend",
+      "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_worker.py",
+      "line": 1600,
+      "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
+      "sha256": "c4835b608eec85fafc976f4a688e64fd4823598c8f3fb81d38e4e07c98df641d"
+    },
+    "P-08": {
+      "row": "P-08",
+      "mode": "22a",
+      "reason": "每个传输桶提交任务",
+      "condition": "按远端并行角色及缓存规格组织描述符。",
+      "symbol": "executor.submit",
+      "repo": "vllm-project/vllm-ascend",
+      "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_worker.py",
+      "line": 569,
+      "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
+      "sha256": "c4835b608eec85fafc976f4a688e64fd4823598c8f3fb81d38e4e07c98df641d"
+    },
+    "P-09": {
+      "row": "P-09",
+      "mode": "25w",
+      "reason": "D 端批量 READ",
+      "condition": "同一请求可跨多个桶，调用量取决于实际布局。",
+      "symbol": "batch_transfer_sync_read",
+      "repo": "vllm-project/vllm-ascend",
+      "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_worker.py",
+      "line": 1415,
+      "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
+      "sha256": "c4835b608eec85fafc976f4a688e64fd4823598c8f3fb81d38e4e07c98df641d"
+    },
+    "P-10": {
+      "row": "P-10",
+      "mode": "22w",
+      "reason": "回收各桶结果",
+      "condition": "在接收侧汇总 Future 及错误，检查 finished_requests。",
+      "symbol": "as_completed",
+      "repo": "vllm-project/vllm-ascend",
+      "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_worker.py",
+      "line": 590,
+      "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
+      "sha256": "c4835b608eec85fafc976f4a688e64fd4823598c8f3fb81d38e4e07c98df641d"
+    },
+    "P-11": {
+      "row": "P-11",
+      "mode": "12a",
+      "reason": "上游同名实现 · D 请求",
+      "condition": "此处为 vLLM 自带连接器，仅作名称消歧。",
+      "symbol": "sock.send",
+      "repo": "vllm-project/vllm",
+      "path": "vllm/distributed/kv_transfer/kv_connector/v1/mooncake/mooncake_connector.py",
+      "line": 1917,
+      "commit": "ced6857afa0ea7b2e3f0846a62e1394e90f15607",
+      "sha256": "516be01320e64b0110e102eeb69a6ba766dd5ac8cb3036db6b97b7d54413323d"
+    },
+    "P-12": {
+      "row": "P-12",
+      "mode": "22w",
+      "reason": "P 等待发送条件",
+      "condition": "在 P 侧准备数据并构建地址表。",
+      "symbol": "ready.wait",
+      "repo": "vllm-project/vllm",
+      "path": "vllm/distributed/kv_transfer/kv_connector/v1/mooncake/mooncake_connector.py",
+      "line": 1306,
+      "commit": "ced6857afa0ea7b2e3f0846a62e1394e90f15607",
+      "sha256": "516be01320e64b0110e102eeb69a6ba766dd5ac8cb3036db6b97b7d54413323d"
+    },
+    "P-13": {
+      "row": "P-13",
+      "mode": "25w",
+      "reason": "P 批量 WRITE",
+      "condition": "同样的字节方向，发起方与 Ascend Pull 不同。",
+      "symbol": "batch_transfer_sync_write",
+      "repo": "vllm-project/vllm",
+      "path": "vllm/distributed/kv_transfer/kv_connector/v1/mooncake/mooncake_connector.py",
+      "line": 1676,
+      "commit": "ced6857afa0ea7b2e3f0846a62e1394e90f15607",
+      "sha256": "516be01320e64b0110e102eeb69a6ba766dd5ac8cb3036db6b97b7d54413323d"
+    },
+    "Q-01": {
+      "row": "Q-01",
+      "mode": "11s",
+      "reason": "P 绑定层元数据",
+      "condition": "从 B-13 接入，独立于 Store 生命周期。",
+      "symbol": "prepare_layerwise_step",
+      "repo": "vllm-project/vllm-ascend",
+      "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py",
+      "line": 826,
+      "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
+      "sha256": "d732a0fd26254a2119af13465d84d3ce159e1954084a077e0ef1dd5d8d2afbf7"
+    },
+    "Q-02": {
+      "row": "Q-02",
+      "mode": "12a",
+      "reason": "P 启动逐层发送线程",
+      "condition": "D 接收侧另有控制消息处理线程。",
+      "symbol": "KVCacheSendingLayerThread",
+      "repo": "vllm-project/vllm-ascend",
+      "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py",
+      "line": 1533,
+      "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
+      "sha256": "d732a0fd26254a2119af13465d84d3ce159e1954084a077e0ef1dd5d8d2afbf7"
+    },
+    "Q-03": {
+      "row": "Q-03",
+      "mode": "11b",
+      "reason": "P 侧层保存入口",
+      "condition": "检查生产者身份和本轮请求元数据。",
+      "symbol": "is_kv_producer",
+      "repo": "vllm-project/vllm-ascend",
+      "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py",
+      "line": 1891,
+      "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
+      "sha256": "d732a0fd26254a2119af13465d84d3ce159e1954084a077e0ef1dd5d8d2afbf7"
+    },
+    "Q-04": {
+      "row": "Q-04",
+      "mode": "11s",
+      "reason": "取当前层设备事件",
+      "condition": "没有提前记录时可以补记事件。",
+      "symbol": "_cache_write_events",
+      "repo": "vllm-project/vllm-ascend",
+      "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py",
+      "line": 1908,
+      "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
+      "sha256": "d732a0fd26254a2119af13465d84d3ce159e1954084a077e0ef1dd5d8d2afbf7"
+    },
+    "Q-05": {
+      "row": "Q-05",
+      "mode": "11s",
+      "reason": "组织本层任务",
+      "condition": "携带层名列表、请求、块布局和等待事件。",
+      "symbol": "SendTask",
+      "repo": "vllm-project/vllm-ascend",
+      "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py",
+      "line": 2001,
+      "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
+      "sha256": "d732a0fd26254a2119af13465d84d3ce159e1954084a077e0ef1dd5d8d2afbf7"
+    },
+    "Q-06": {
+      "row": "Q-06",
+      "mode": "12a",
+      "reason": "投递逐层任务",
+      "condition": "队列大小依配置而异。不要与 Store 发送队列混用。",
+      "symbol": "send_queue.put",
+      "repo": "vllm-project/vllm-ascend",
+      "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py",
+      "line": 2039,
+      "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
+      "sha256": "d732a0fd26254a2119af13465d84d3ce159e1954084a077e0ef1dd5d8d2afbf7"
+    },
+    "Q-07": {
+      "row": "Q-07",
+      "mode": "22a",
+      "reason": "P 发送线程取任务",
+      "condition": "取队之后调用请求处理函数。",
+      "symbol": "send_queue.get",
+      "repo": "vllm-project/vllm-ascend",
+      "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py",
+      "line": 284,
+      "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
+      "sha256": "d732a0fd26254a2119af13465d84d3ce159e1954084a077e0ef1dd5d8d2afbf7"
+    },
+    "Q-08": {
+      "row": "Q-08",
+      "mode": "22s",
+      "reason": "生成传输描述",
+      "condition": "根据实际分片、层列表及 session 构造源和目标地址。",
+      "symbol": "_transfer_kv_cache",
+      "repo": "vllm-project/vllm-ascend",
+      "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py",
+      "line": 290,
+      "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
+      "sha256": "d732a0fd26254a2119af13465d84d3ce159e1954084a077e0ef1dd5d8d2afbf7"
+    },
+    "Q-09": {
+      "row": "Q-09",
+      "mode": "22w",
+      "reason": "等待发送条件",
+      "condition": "只在对应分支等此事件，其他布局可能等待重排流。",
+      "symbol": "wait_event.synchronize",
+      "repo": "vllm-project/vllm-ascend",
+      "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py",
+      "line": 549,
+      "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
+      "sha256": "d732a0fd26254a2119af13465d84d3ce159e1954084a077e0ef1dd5d8d2afbf7"
+    },
+    "Q-10": {
+      "row": "Q-10",
+      "mode": "22s",
+      "reason": "逐个 session 遍历",
+      "condition": "一个层任务可分到多个目标会话。",
+      "symbol": "session_meta.items",
+      "repo": "vllm-project/vllm-ascend",
+      "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py",
+      "line": 554,
+      "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
+      "sha256": "d732a0fd26254a2119af13465d84d3ce159e1954084a077e0ef1dd5d8d2afbf7"
+    },
+    "Q-11": {
+      "row": "Q-11",
+      "mode": "25w",
+      "reason": "本轮同步 WRITE",
+      "condition": "每个非空列表走 T 段。L2115 的预建连流量另计。",
+      "symbol": "batch_transfer_sync_write",
+      "repo": "vllm-project/vllm-ascend",
+      "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py",
+      "line": 557,
+      "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
+      "sha256": "d732a0fd26254a2119af13465d84d3ce159e1954084a077e0ef1dd5d8d2afbf7"
+    },
+    "Q-12": {
+      "row": "Q-12",
+      "mode": "22b",
+      "reason": "返回后检查末层",
+      "condition": "达到末层及分块结束条件才回调。",
+      "symbol": "total_layers",
+      "repo": "vllm-project/vllm-ascend",
+      "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py",
+      "line": 302,
+      "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
+      "sha256": "d732a0fd26254a2119af13465d84d3ce159e1954084a077e0ef1dd5d8d2afbf7"
+    },
+    "Q-13": {
+      "row": "Q-13",
+      "mode": "21r",
+      "reason": "发送分块结束信号",
+      "condition": "还需 chunk_finish。成功和失败通过标记区分。",
+      "symbol": "callback_func",
+      "repo": "vllm-project/vllm-ascend",
+      "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py",
+      "line": 313,
+      "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
+      "sha256": "d732a0fd26254a2119af13465d84d3ce159e1954084a077e0ef1dd5d8d2afbf7"
+    },
+    "Q-14": {
+      "row": "Q-14",
+      "mode": "22a",
+      "reason": "发送控制消息",
+      "condition": "D 侧分流成功与失败通知，见 L687、692。",
+      "symbol": "ensure_zmq_send",
+      "repo": "vllm-project/vllm-ascend",
+      "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py",
+      "line": 2149,
+      "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
+      "sha256": "d732a0fd26254a2119af13465d84d3ce159e1954084a077e0ef1dd5d8d2afbf7"
+    },
+    "Q-15": {
+      "row": "Q-15",
+      "mode": "22r",
+      "reason": "D 按来源汇总完成",
+      "condition": "按请求累计信号，达到预期数量才登记成功。",
+      "symbol": "trans_count",
+      "repo": "vllm-project/vllm-ascend",
+      "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py",
+      "line": 649,
+      "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
+      "sha256": "d732a0fd26254a2119af13465d84d3ce159e1954084a077e0ef1dd5d8d2afbf7"
+    },
+    "Q-16": {
+      "row": "Q-16",
+      "mode": "11b",
+      "reason": "层等待钩子为空",
+      "condition": "不能把逐层发送解释为 D 每收到一层就开始下一步。",
+      "symbol": "pass",
+      "repo": "vllm-project/vllm-ascend",
+      "path": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py",
+      "line": 2184,
+      "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
+      "sha256": "d732a0fd26254a2119af13465d84d3ce159e1954084a077e0ef1dd5d8d2afbf7"
+    },
+    "T-01": {
+      "row": "T-01",
+      "mode": "55b",
+      "reason": "写入分支",
+      "condition": "P 主动写，peer 为 D。",
+      "symbol": "TransferOpcode::WRITE",
+      "repo": "kvcache-ai/Mooncake",
+      "path": "mooncake-integration/transfer_engine/transfer_engine_py.cpp",
+      "line": 450,
+      "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
+      "sha256": "6ca81bf5cfecc0212df131d0abb926e191135db99294b2662fcf7592f741e4ae"
+    },
+    "T-02": {
+      "row": "T-02",
+      "mode": "55b",
+      "reason": "读取分支",
+      "condition": "D 主动读，peer 为 P，数据仍到 D。",
+      "symbol": "TransferOpcode::READ",
+      "repo": "kvcache-ai/Mooncake",
+      "path": "mooncake-integration/transfer_engine/transfer_engine_py.cpp",
+      "line": 459,
+      "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
+      "sha256": "6ca81bf5cfecc0212df131d0abb926e191135db99294b2662fcf7592f741e4ae"
+    },
+    "T-03": {
+      "row": "T-03",
+      "mode": "55l",
+      "reason": "锁内查询段句柄",
+      "condition": "保护缓存查找和打开，不覆盖整段网络传输。",
+      "symbol": "lock_guard",
+      "repo": "kvcache-ai/Mooncake",
+      "path": "mooncake-integration/transfer_engine/transfer_engine_py.cpp",
+      "line": 582,
+      "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
+      "sha256": "6ca81bf5cfecc0212df131d0abb926e191135db99294b2662fcf7592f741e4ae"
+    },
+    "T-04": {
+      "row": "T-04",
+      "mode": "55s",
+      "reason": "每个地址项构造请求",
+      "condition": "本地地址、对端地址和长度一一对齐。",
+      "symbol": "target_offset",
+      "repo": "kvcache-ai/Mooncake",
+      "path": "mooncake-integration/transfer_engine/transfer_engine_py.cpp",
+      "line": 614,
+      "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
+      "sha256": "6ca81bf5cfecc0212df131d0abb926e191135db99294b2662fcf7592f741e4ae"
+    },
+    "T-05": {
+      "row": "T-05",
+      "mode": "55s",
+      "reason": "分配 TE 批号",
+      "condition": "批大小来自传入缓冲列表。",
+      "symbol": "allocateBatchID",
+      "repo": "kvcache-ai/Mooncake",
+      "path": "mooncake-integration/transfer_engine/transfer_engine_py.cpp",
+      "line": 621,
+      "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
+      "sha256": "6ca81bf5cfecc0212df131d0abb926e191135db99294b2662fcf7592f741e4ae"
+    },
+    "T-06": {
+      "row": "T-06",
+      "mode": "55s",
+      "reason": "同步包装内部提交",
+      "condition": "无通知参数时直接调用 submitTransfer。",
+      "symbol": "submitTransfer",
+      "repo": "kvcache-ai/Mooncake",
+      "path": "mooncake-integration/transfer_engine/transfer_engine_py.cpp",
+      "line": 627,
+      "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
+      "sha256": "6ca81bf5cfecc0212df131d0abb926e191135db99294b2662fcf7592f741e4ae"
+    },
+    "T-07": {
+      "row": "T-07",
+      "mode": "55s",
+      "reason": "传统 TE 转交",
+      "condition": "进入 MultiTransport，TENT 需要另核对。",
+      "symbol": "submitTransfer",
+      "repo": "kvcache-ai/Mooncake",
+      "path": "mooncake-transfer-engine/include/transfer_engine_impl.h",
+      "line": 130,
+      "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
+      "sha256": "0b50954e4088c89dd62c3d43b5f02cfc14e162d6dfac3b1ad3506513664cbbbf"
+    },
+    "T-08": {
+      "row": "T-08",
+      "mode": "55b",
+      "reason": "直传无 Scatter 合组表",
+      "condition": "走 E-14 至 E-16、F-01 至 F-03 及 F-07 起。",
+      "symbol": "nullptr",
+      "repo": "kvcache-ai/Mooncake",
+      "path": "mooncake-transfer-engine/src/multi_transport.cpp",
+      "line": 127,
+      "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
+      "sha256": "a26162194ad0c6eae1e7325cdb5bc49865d4398708d689f0bfadaedb6f7390f4"
+    },
+    "T-09": {
+      "row": "T-09",
+      "mode": "55w",
+      "reason": "提交方轮询整批",
+      "condition": "与后端工作并行，不调用 Store 的 operation->wait。",
+      "symbol": "getBatchTransferStatus",
+      "repo": "kvcache-ai/Mooncake",
+      "path": "mooncake-integration/transfer_engine/transfer_engine_py.cpp",
+      "line": 647,
+      "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
+      "sha256": "6ca81bf5cfecc0212df131d0abb926e191135db99294b2662fcf7592f741e4ae"
+    },
+    "T-10": {
+      "row": "T-10",
+      "mode": "55s",
+      "reason": "逐任务检查",
+      "condition": "未命中整批完成快路径时，遍历各任务并处理失败。",
+      "symbol": "getTransferStatus",
+      "repo": "kvcache-ai/Mooncake",
+      "path": "mooncake-transfer-engine/src/multi_transport.cpp",
+      "line": 380,
+      "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
+      "sha256": "a26162194ad0c6eae1e7325cdb5bc49865d4398708d689f0bfadaedb6f7390f4"
+    },
+    "T-11": {
+      "row": "T-11",
+      "mode": "52r",
+      "reason": "成功后释放并返回",
+      "condition": "回到对应 P 或 Q 入口。另有失败、重试和超时处理。",
+      "symbol": "freeBatchID",
+      "repo": "kvcache-ai/Mooncake",
+      "path": "mooncake-integration/transfer_engine/transfer_engine_py.cpp",
+      "line": 650,
+      "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
+      "sha256": "6ca81bf5cfecc0212df131d0abb926e191135db99294b2662fcf7592f741e4ae"
+    },
+    "S-01": {
+      "row": "S-01",
+      "mode": "00b",
+      "reason": "检查消费者写入权限",
+      "condition": "kv_consumer 默认不写，需要确认 consumer_is_to_put。",
+      "symbol": "force_skip_save",
+      "repo": "vllm-project/vllm-ascend",
+      "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_scheduler.py",
+      "line": 998,
+      "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
+      "sha256": "3f86ffd1c165229f64a601db01561b789cd3d9ab27a93b5ccef374201730096d"
+    },
+    "S-02": {
+      "row": "S-02",
+      "mode": "00b",
+      "reason": "核对数据平面",
+      "condition": "此变量对应 GVA，不能将其与 block_key 混同。",
+      "symbol": "use_layerwise_transfer",
+      "repo": "vllm-project/vllm-ascend",
+      "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_scheduler.py",
+      "line": 81,
+      "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
+      "sha256": "3f86ffd1c165229f64a601db01561b789cd3d9ab27a93b5ccef374201730096d"
+    },
+    "S-03": {
+      "row": "S-03",
+      "mode": "00b",
+      "reason": "核对复用布局",
+      "condition": "这里仅 GVA 条件可继续修改调度器的 offload 标志。",
+      "symbol": "layerwise_offload",
+      "repo": "vllm-project/vllm-ascend",
+      "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_scheduler.py",
+      "line": 237,
+      "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
+      "sha256": "3f86ffd1c165229f64a601db01561b789cd3d9ab27a93b5ccef374201730096d"
+    },
+    "S-04": {
+      "row": "S-04",
+      "mode": "00b",
+      "reason": "检查本步是否跳过",
+      "condition": "无新块时还要核对 TP 差异、保存策略和缓存选项。",
+      "symbol": "new_block_ids",
+      "repo": "vllm-project/vllm-ascend",
+      "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_scheduler.py",
+      "line": 1033,
+      "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
+      "sha256": "3f86ffd1c165229f64a601db01561b789cd3d9ab27a93b5ccef374201730096d"
+    },
+    "S-05": {
+      "row": "S-05",
+      "mode": "00b",
+      "reason": "允许 Decode 增量",
+      "condition": "在本文块键分支，运行中请求还需开启相应保存选项。",
+      "symbol": "save_decode_cache",
+      "repo": "vllm-project/vllm-ascend",
+      "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_scheduler.py",
+      "line": 911,
+      "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
+      "sha256": "3f86ffd1c165229f64a601db01561b789cd3d9ab27a93b5ccef374201730096d"
+    },
+    "S-06": {
+      "row": "S-06",
+      "mode": "00b",
+      "reason": "计算保存边界",
+      "condition": "是否舍弃尾块会影响本轮可保存长度。",
+      "symbol": "chunk_boundary",
+      "repo": "vllm-project/vllm-ascend",
+      "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/metadata.py",
+      "line": 1167,
+      "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
+      "sha256": "f33da59499420b4031d8df810a3db4ef6daebe30049604a08b7e4df924e12296"
+    },
+    "S-07": {
+      "row": "S-07",
+      "mode": "00b",
+      "reason": "检查可用块哈希",
+      "condition": "实际可写完整块受可用哈希数量约束。",
+      "symbol": "full_block_count",
+      "repo": "vllm-project/vllm-ascend",
+      "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/metadata.py",
+      "line": 1191,
+      "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
+      "sha256": "f33da59499420b4031d8df810a3db4ef6daebe30049604a08b7e4df924e12296"
+    },
+    "S-08": {
+      "row": "S-08",
+      "mode": "00b",
+      "reason": "检查已有加载计划",
+      "condition": "有加载计划时可能跳过保存。本图不展开 D 侧 GET。",
+      "symbol": "load_spec",
+      "repo": "vllm-project/vllm-ascend",
+      "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/metadata.py",
+      "line": 1212,
+      "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
+      "sha256": "f33da59499420b4031d8df810a3db4ef6daebe30049604a08b7e4df924e12296"
+    },
+    "S-09": {
+      "row": "S-09",
+      "mode": "11b",
+      "reason": "核对执行端的保存资格",
+      "condition": "只处理可保存且本 rank 属于保存方的范围。",
+      "symbol": "can_save",
+      "repo": "vllm-project/vllm-ascend",
+      "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py",
+      "line": 2596,
+      "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
+      "sha256": "0bbfc8f5407e146c755a9ece49bb8e8816a6cf5701847c2987887f3585b576f5"
+    },
+    "S-10": {
+      "row": "S-10",
+      "mode": "11s",
+      "reason": "按块计算终点",
+      "condition": "有新 token 不保证生成新的写入。满足条件转 C-02。",
+      "symbol": "save_end_token",
+      "repo": "vllm-project/vllm-ascend",
+      "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py",
+      "line": 2600,
+      "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
+      "sha256": "0bbfc8f5407e146c755a9ece49bb8e8816a6cf5701847c2987887f3585b576f5"
     },
     "C-01": {
       "row": "C-01",
@@ -500,10 +1102,8 @@
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py",
       "line": 2758,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py#L2758",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "0bbfc8f5407e146c755a9ece49bb8e8816a6cf5701847c2987887f3585b576f5",
-      "anchor": "P56@2758"
+      "sha256": "0bbfc8f5407e146c755a9ece49bb8e8816a6cf5701847c2987887f3585b576f5"
     },
     "C-02": {
       "row": "C-02",
@@ -514,10 +1114,8 @@
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py",
       "line": 2613,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py#L2613",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "0bbfc8f5407e146c755a9ece49bb8e8816a6cf5701847c2987887f3585b576f5",
-      "anchor": "X53"
+      "sha256": "0bbfc8f5407e146c755a9ece49bb8e8816a6cf5701847c2987887f3585b576f5"
     },
     "C-03": {
       "row": "C-03",
@@ -528,10 +1126,8 @@
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py",
       "line": 2631,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py#L2631",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "0bbfc8f5407e146c755a9ece49bb8e8816a6cf5701847c2987887f3585b576f5",
-      "anchor": "P58"
+      "sha256": "0bbfc8f5407e146c755a9ece49bb8e8816a6cf5701847c2987887f3585b576f5"
     },
     "C-04": {
       "row": "C-04",
@@ -542,10 +1138,8 @@
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py",
       "line": 2524,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py#L2524",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "0bbfc8f5407e146c755a9ece49bb8e8816a6cf5701847c2987887f3585b576f5",
-      "anchor": "B01"
+      "sha256": "0bbfc8f5407e146c755a9ece49bb8e8816a6cf5701847c2987887f3585b576f5"
     },
     "C-05": {
       "row": "C-05",
@@ -556,10 +1150,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-integration/store/store_py.cpp",
       "line": 3085,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-integration/store/store_py.cpp#L3085",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "0fcfc37404caafe582d814f134b4b4d84d49c0b59e1799b659acdeb2bacb785d",
-      "anchor": "U02"
+      "sha256": "0fcfc37404caafe582d814f134b4b4d84d49c0b59e1799b659acdeb2bacb785d"
     },
     "C-06": {
       "row": "C-06",
@@ -570,10 +1162,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-store/src/real_client.cpp",
       "line": 5649,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-store/src/real_client.cpp#L5649",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "70586a93081af55e9965d137148071c1592a1a90d9a916ee925dfaefddc3fb02",
-      "anchor": "M02"
+      "sha256": "70586a93081af55e9965d137148071c1592a1a90d9a916ee925dfaefddc3fb02"
     },
     "C-07": {
       "row": "C-07",
@@ -584,10 +1174,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-store/src/real_client.cpp",
       "line": 5680,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-store/src/real_client.cpp#L5680",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "70586a93081af55e9965d137148071c1592a1a90d9a916ee925dfaefddc3fb02",
-      "anchor": "M03"
+      "sha256": "70586a93081af55e9965d137148071c1592a1a90d9a916ee925dfaefddc3fb02"
     },
     "C-08": {
       "row": "C-08",
@@ -598,10 +1186,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-store/src/master_client.cpp",
       "line": 614,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-store/src/master_client.cpp#L614",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "174b74fb2209591449a0d1d82a61a77c6ec91de9d4cb5f3c352ff6cd98e67384",
-      "anchor": "M06"
+      "sha256": "174b74fb2209591449a0d1d82a61a77c6ec91de9d4cb5f3c352ff6cd98e67384"
     },
     "C-09": {
       "row": "C-09",
@@ -612,10 +1198,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-store/src/rpc_service.cpp",
       "line": 470,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-store/src/rpc_service.cpp#L470",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "2d52dd0fd49f1b6f1555161f03ddadae04c9a7af911ffd225cfa7c626073f509",
-      "anchor": "M07"
+      "sha256": "2d52dd0fd49f1b6f1555161f03ddadae04c9a7af911ffd225cfa7c626073f509"
     },
     "C-10": {
       "row": "C-10",
@@ -626,10 +1210,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-store/src/master_service.cpp",
       "line": 4098,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-store/src/master_service.cpp#L4098",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "9face0294209e17423f51ea73f3c37dda7d1d25d4c86901b1d48e99485397967",
-      "anchor": "Y01"
+      "sha256": "9face0294209e17423f51ea73f3c37dda7d1d25d4c86901b1d48e99485397967"
     },
     "C-11": {
       "row": "C-11",
@@ -640,10 +1222,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-store/src/real_client.cpp",
       "line": 5700,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-store/src/real_client.cpp#L5700",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "70586a93081af55e9965d137148071c1592a1a90d9a916ee925dfaefddc3fb02",
-      "anchor": "M03@5700"
+      "sha256": "70586a93081af55e9965d137148071c1592a1a90d9a916ee925dfaefddc3fb02"
     },
     "C-12": {
       "row": "C-12",
@@ -654,10 +1234,8 @@
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py",
       "line": 2988,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py#L2988",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "0bbfc8f5407e146c755a9ece49bb8e8816a6cf5701847c2987887f3585b576f5",
-      "anchor": "P54@2988"
+      "sha256": "0bbfc8f5407e146c755a9ece49bb8e8816a6cf5701847c2987887f3585b576f5"
     },
     "C-13": {
       "row": "C-13",
@@ -668,10 +1246,8 @@
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py",
       "line": 1611,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py#L1611",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "0bbfc8f5407e146c755a9ece49bb8e8816a6cf5701847c2987887f3585b576f5",
-      "anchor": "P58@1611"
+      "sha256": "0bbfc8f5407e146c755a9ece49bb8e8816a6cf5701847c2987887f3585b576f5"
     },
     "C-14": {
       "row": "C-14",
@@ -682,10 +1258,8 @@
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py",
       "line": 1685,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py#L1685",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "0bbfc8f5407e146c755a9ece49bb8e8816a6cf5701847c2987887f3585b576f5",
-      "anchor": "P58@1685"
+      "sha256": "0bbfc8f5407e146c755a9ece49bb8e8816a6cf5701847c2987887f3585b576f5"
     },
     "C-15": {
       "row": "C-15",
@@ -696,10 +1270,8 @@
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py",
       "line": 435,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py#L435",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "e10b394bff0e0702ed61f0def9b9c5cfe5c2eb8cff6ecf8ed5650341753e8b4b",
-      "anchor": "X44"
+      "sha256": "e10b394bff0e0702ed61f0def9b9c5cfe5c2eb8cff6ecf8ed5650341753e8b4b"
     },
     "D-01": {
       "row": "D-01",
@@ -710,10 +1282,8 @@
       "repo": "vllm-project/vllm",
       "path": "vllm/v1/worker/kv_connector_model_runner_mixin.py",
       "line": 90,
-      "url": "https://github.com/vllm-project/vllm/blob/ced6857afa0ea7b2e3f0846a62e1394e90f15607/vllm/v1/worker/kv_connector_model_runner_mixin.py#L90",
       "commit": "ced6857afa0ea7b2e3f0846a62e1394e90f15607",
-      "sha256": "e1cc76d065a7e60aacddb190ae795a480b65cd02ba71a1fc699a02a85c1a3de2",
-      "anchor": "P29@90"
+      "sha256": "e1cc76d065a7e60aacddb190ae795a480b65cd02ba71a1fc699a02a85c1a3de2"
     },
     "D-02": {
       "row": "D-02",
@@ -724,10 +1294,8 @@
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/worker/model_runner_v1.py",
       "line": 2595,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/worker/model_runner_v1.py#L2595",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "7fdd01b9e77c69a93282a7ca8e63bd80f30b3781e85a62369264efd5c312f75e",
-      "anchor": "P28"
+      "sha256": "7fdd01b9e77c69a93282a7ca8e63bd80f30b3781e85a62369264efd5c312f75e"
     },
     "D-03": {
       "row": "D-03",
@@ -738,10 +1306,8 @@
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/attention/dsa_v1.py",
       "line": 1926,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/attention/dsa_v1.py#L1926",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "555c7589a6af0b790d4da15fba99c15ba70064404420c01baf2af27dd4d79ef2",
-      "anchor": "P35"
+      "sha256": "555c7589a6af0b790d4da15fba99c15ba70064404420c01baf2af27dd4d79ef2"
     },
     "D-04": {
       "row": "D-04",
@@ -752,10 +1318,8 @@
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/attention/utils.py",
       "line": 610,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/attention/utils.py#L610",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "92d5a59aac2dd02f7ea764ec28a635bce336431dd95a33b2e187d3a1c2da8d47",
-      "anchor": "P36"
+      "sha256": "92d5a59aac2dd02f7ea764ec28a635bce336431dd95a33b2e187d3a1c2da8d47"
     },
     "D-05": {
       "row": "D-05",
@@ -766,10 +1330,8 @@
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py",
       "line": 3203,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py#L3203",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "0bbfc8f5407e146c755a9ece49bb8e8816a6cf5701847c2987887f3585b576f5",
-      "anchor": "A08@3203"
+      "sha256": "0bbfc8f5407e146c755a9ece49bb8e8816a6cf5701847c2987887f3585b576f5"
     },
     "D-06": {
       "row": "D-06",
@@ -780,10 +1342,8 @@
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py",
       "line": 3208,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py#L3208",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "0bbfc8f5407e146c755a9ece49bb8e8816a6cf5701847c2987887f3585b576f5",
-      "anchor": "A08"
+      "sha256": "0bbfc8f5407e146c755a9ece49bb8e8816a6cf5701847c2987887f3585b576f5"
     },
     "D-07": {
       "row": "D-07",
@@ -794,10 +1354,8 @@
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py",
       "line": 3222,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py#L3222",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "0bbfc8f5407e146c755a9ece49bb8e8816a6cf5701847c2987887f3585b576f5",
-      "anchor": "P58@3222"
+      "sha256": "0bbfc8f5407e146c755a9ece49bb8e8816a6cf5701847c2987887f3585b576f5"
     },
     "D-08": {
       "row": "D-08",
@@ -808,10 +1366,8 @@
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py",
       "line": 817,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py#L817",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "e10b394bff0e0702ed61f0def9b9c5cfe5c2eb8cff6ecf8ed5650341753e8b4b",
-      "anchor": "A09@817"
+      "sha256": "e10b394bff0e0702ed61f0def9b9c5cfe5c2eb8cff6ecf8ed5650341753e8b4b"
     },
     "D-09": {
       "row": "D-09",
@@ -822,10 +1378,8 @@
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py",
       "line": 1888,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py#L1888",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "e10b394bff0e0702ed61f0def9b9c5cfe5c2eb8cff6ecf8ed5650341753e8b4b",
-      "anchor": "U03"
+      "sha256": "e10b394bff0e0702ed61f0def9b9c5cfe5c2eb8cff6ecf8ed5650341753e8b4b"
     },
     "D-10": {
       "row": "D-10",
@@ -836,10 +1390,8 @@
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py",
       "line": 1848,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py#L1848",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "e10b394bff0e0702ed61f0def9b9c5cfe5c2eb8cff6ecf8ed5650341753e8b4b",
-      "anchor": "A13@1848"
+      "sha256": "e10b394bff0e0702ed61f0def9b9c5cfe5c2eb8cff6ecf8ed5650341753e8b4b"
     },
     "D-11": {
       "row": "D-11",
@@ -850,10 +1402,8 @@
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py",
       "line": 476,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py#L476",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "e10b394bff0e0702ed61f0def9b9c5cfe5c2eb8cff6ecf8ed5650341753e8b4b",
-      "anchor": "P75"
+      "sha256": "e10b394bff0e0702ed61f0def9b9c5cfe5c2eb8cff6ecf8ed5650341753e8b4b"
     },
     "D-12": {
       "row": "D-12",
@@ -864,10 +1414,8 @@
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py",
       "line": 1793,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py#L1793",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "e10b394bff0e0702ed61f0def9b9c5cfe5c2eb8cff6ecf8ed5650341753e8b4b",
-      "anchor": "B02@1793"
+      "sha256": "e10b394bff0e0702ed61f0def9b9c5cfe5c2eb8cff6ecf8ed5650341753e8b4b"
     },
     "D-13": {
       "row": "D-13",
@@ -878,10 +1426,8 @@
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py",
       "line": 292,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py#L292",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "0bbfc8f5407e146c755a9ece49bb8e8816a6cf5701847c2987887f3585b576f5",
-      "anchor": "V01"
+      "sha256": "0bbfc8f5407e146c755a9ece49bb8e8816a6cf5701847c2987887f3585b576f5"
     },
     "D-14": {
       "row": "D-14",
@@ -892,10 +1438,8 @@
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py",
       "line": 780,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py#L780",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "e10b394bff0e0702ed61f0def9b9c5cfe5c2eb8cff6ecf8ed5650341753e8b4b",
-      "anchor": "P74"
+      "sha256": "e10b394bff0e0702ed61f0def9b9c5cfe5c2eb8cff6ecf8ed5650341753e8b4b"
     },
     "D-15": {
       "row": "D-15",
@@ -906,10 +1450,8 @@
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py",
       "line": 789,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py#L789",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "e10b394bff0e0702ed61f0def9b9c5cfe5c2eb8cff6ecf8ed5650341753e8b4b",
-      "anchor": "P74@789"
+      "sha256": "e10b394bff0e0702ed61f0def9b9c5cfe5c2eb8cff6ecf8ed5650341753e8b4b"
     },
     "D-16": {
       "row": "D-16",
@@ -920,10 +1462,8 @@
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py",
       "line": 1810,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py#L1810",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "e10b394bff0e0702ed61f0def9b9c5cfe5c2eb8cff6ecf8ed5650341753e8b4b",
-      "anchor": "B02"
+      "sha256": "e10b394bff0e0702ed61f0def9b9c5cfe5c2eb8cff6ecf8ed5650341753e8b4b"
     },
     "E-01": {
       "row": "E-01",
@@ -934,10 +1474,8 @@
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/backend/mooncake_backend.py",
       "line": 395,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/backend/mooncake_backend.py#L395",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "d9be6bcf4df0da095e8c5614452bcd510356a1ce4c7cbf2ca824f82208f1bf2c",
-      "anchor": "B03"
+      "sha256": "d9be6bcf4df0da095e8c5614452bcd510356a1ce4c7cbf2ca824f82208f1bf2c"
     },
     "E-02": {
       "row": "E-02",
@@ -948,10 +1486,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-integration/store/store_py.cpp",
       "line": 3103,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-integration/store/store_py.cpp#L3103",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "0fcfc37404caafe582d814f134b4b4d84d49c0b59e1799b659acdeb2bacb785d",
-      "anchor": "B04"
+      "sha256": "0fcfc37404caafe582d814f134b4b4d84d49c0b59e1799b659acdeb2bacb785d"
     },
     "E-03": {
       "row": "E-03",
@@ -962,10 +1498,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-store/src/real_client.cpp",
       "line": 5740,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-store/src/real_client.cpp#L5740",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "70586a93081af55e9965d137148071c1592a1a90d9a916ee925dfaefddc3fb02",
-      "anchor": "M08@5740"
+      "sha256": "70586a93081af55e9965d137148071c1592a1a90d9a916ee925dfaefddc3fb02"
     },
     "E-04": {
       "row": "E-04",
@@ -976,10 +1510,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-store/src/real_client.cpp",
       "line": 5771,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-store/src/real_client.cpp#L5771",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "70586a93081af55e9965d137148071c1592a1a90d9a916ee925dfaefddc3fb02",
-      "anchor": "M08"
+      "sha256": "70586a93081af55e9965d137148071c1592a1a90d9a916ee925dfaefddc3fb02"
     },
     "E-05": {
       "row": "E-05",
@@ -990,10 +1522,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-store/src/real_client.cpp",
       "line": 5806,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-store/src/real_client.cpp#L5806",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "70586a93081af55e9965d137148071c1592a1a90d9a916ee925dfaefddc3fb02",
-      "anchor": "M09@5806"
+      "sha256": "70586a93081af55e9965d137148071c1592a1a90d9a916ee925dfaefddc3fb02"
     },
     "E-06": {
       "row": "E-06",
@@ -1004,10 +1534,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-store/src/client_service.cpp",
       "line": 4426,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-store/src/client_service.cpp#L4426",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "2d2e6864efaf9674157f427b24c82f69c4b1b4d1cafa70bbfd4dc1147f24f9a5",
-      "anchor": "M11"
+      "sha256": "2d2e6864efaf9674157f427b24c82f69c4b1b4d1cafa70bbfd4dc1147f24f9a5"
     },
     "E-07": {
       "row": "E-07",
@@ -1018,10 +1546,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-store/src/client_service.cpp",
       "line": 196,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-store/src/client_service.cpp#L196",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "2d2e6864efaf9674157f427b24c82f69c4b1b4d1cafa70bbfd4dc1147f24f9a5",
-      "anchor": "M10@196"
+      "sha256": "2d2e6864efaf9674157f427b24c82f69c4b1b4d1cafa70bbfd4dc1147f24f9a5"
     },
     "E-08": {
       "row": "E-08",
@@ -1032,10 +1558,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-store/src/client_service.cpp",
       "line": 4442,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-store/src/client_service.cpp#L4442",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "2d2e6864efaf9674157f427b24c82f69c4b1b4d1cafa70bbfd4dc1147f24f9a5",
-      "anchor": "B06@4442"
+      "sha256": "2d2e6864efaf9674157f427b24c82f69c4b1b4d1cafa70bbfd4dc1147f24f9a5"
     },
     "E-09": {
       "row": "E-09",
@@ -1046,10 +1570,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-store/src/transfer_task.cpp",
       "line": 1122,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-store/src/transfer_task.cpp#L1122",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "f101d25b44a15152fa8bd1caff5a167228d72b394d9d0d31da85332f2172d7f0",
-      "anchor": "B08"
+      "sha256": "f101d25b44a15152fa8bd1caff5a167228d72b394d9d0d31da85332f2172d7f0"
     },
     "E-10": {
       "row": "E-10",
@@ -1060,10 +1582,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-transfer-engine/src/transfer_engine.cpp",
       "line": 1388,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transfer_engine.cpp#L1388",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "2f0def7db41ca8b95d69379b174f92e59c34349dd5097cad126045659ad756e9",
-      "anchor": "M44"
+      "sha256": "2f0def7db41ca8b95d69379b174f92e59c34349dd5097cad126045659ad756e9"
     },
     "E-11": {
       "row": "E-11",
@@ -1074,10 +1594,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-transfer-engine/src/transfer_engine.cpp",
       "line": 1183,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transfer_engine.cpp#L1183",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "2f0def7db41ca8b95d69379b174f92e59c34349dd5097cad126045659ad756e9",
-      "anchor": "M12@1183"
+      "sha256": "2f0def7db41ca8b95d69379b174f92e59c34349dd5097cad126045659ad756e9"
     },
     "E-12": {
       "row": "E-12",
@@ -1088,10 +1606,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-transfer-engine/src/transfer_engine.cpp",
       "line": 1194,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transfer_engine.cpp#L1194",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "2f0def7db41ca8b95d69379b174f92e59c34349dd5097cad126045659ad756e9",
-      "anchor": "M12@1194"
+      "sha256": "2f0def7db41ca8b95d69379b174f92e59c34349dd5097cad126045659ad756e9"
     },
     "E-13": {
       "row": "E-13",
@@ -1102,10 +1618,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-transfer-engine/src/transfer_engine.cpp",
       "line": 1222,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transfer_engine.cpp#L1222",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "2f0def7db41ca8b95d69379b174f92e59c34349dd5097cad126045659ad756e9",
-      "anchor": "M13"
+      "sha256": "2f0def7db41ca8b95d69379b174f92e59c34349dd5097cad126045659ad756e9"
     },
     "E-14": {
       "row": "E-14",
@@ -1116,10 +1630,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-transfer-engine/src/multi_transport.cpp",
       "line": 144,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/multi_transport.cpp#L144",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "a26162194ad0c6eae1e7325cdb5bc49865d4398708d689f0bfadaedb6f7390f4",
-      "anchor": "M16@144"
+      "sha256": "a26162194ad0c6eae1e7325cdb5bc49865d4398708d689f0bfadaedb6f7390f4"
     },
     "E-15": {
       "row": "E-15",
@@ -1130,10 +1642,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-transfer-engine/src/multi_transport.cpp",
       "line": 159,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/multi_transport.cpp#L159",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "a26162194ad0c6eae1e7325cdb5bc49865d4398708d689f0bfadaedb6f7390f4",
-      "anchor": "M16"
+      "sha256": "a26162194ad0c6eae1e7325cdb5bc49865d4398708d689f0bfadaedb6f7390f4"
     },
     "E-16": {
       "row": "E-16",
@@ -1144,10 +1654,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-transfer-engine/src/multi_transport.cpp",
       "line": 184,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/multi_transport.cpp#L184",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "a26162194ad0c6eae1e7325cdb5bc49865d4398708d689f0bfadaedb6f7390f4",
-      "anchor": "M16@184"
+      "sha256": "a26162194ad0c6eae1e7325cdb5bc49865d4398708d689f0bfadaedb6f7390f4"
     },
     "F-01": {
       "row": "F-01",
@@ -1158,10 +1666,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/ascend_direct_transport.cpp",
       "line": 311,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/ascend_direct_transport.cpp#L311",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "b969466c5a26d434e6e4925cb887a793e5873bbcf3d754e0b0a6238c791026b4",
-      "anchor": "M19@311"
+      "sha256": "b969466c5a26d434e6e4925cb887a793e5873bbcf3d754e0b0a6238c791026b4"
     },
     "F-02": {
       "row": "F-02",
@@ -1172,10 +1678,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/slice_dispatcher.cpp",
       "line": 72,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/slice_dispatcher.cpp#L72",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "c329b2f1b178e00bddfbaf01c70bc03038eb0f32a24838d1a0e6ec1873a60f43",
-      "anchor": "M21"
+      "sha256": "c329b2f1b178e00bddfbaf01c70bc03038eb0f32a24838d1a0e6ec1873a60f43"
     },
     "F-03": {
       "row": "F-03",
@@ -1186,10 +1690,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/slice_dispatcher.cpp",
       "line": 78,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/slice_dispatcher.cpp#L78",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "c329b2f1b178e00bddfbaf01c70bc03038eb0f32a24838d1a0e6ec1873a60f43",
-      "anchor": "M21@78"
+      "sha256": "c329b2f1b178e00bddfbaf01c70bc03038eb0f32a24838d1a0e6ec1873a60f43"
     },
     "F-04": {
       "row": "F-04",
@@ -1200,10 +1702,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-transfer-engine/src/transfer_engine.cpp",
       "line": 1387,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transfer_engine.cpp#L1387",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "2f0def7db41ca8b95d69379b174f92e59c34349dd5097cad126045659ad756e9",
-      "anchor": "M44@1387"
+      "sha256": "2f0def7db41ca8b95d69379b174f92e59c34349dd5097cad126045659ad756e9"
     },
     "F-05": {
       "row": "F-05",
@@ -1214,10 +1714,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-store/src/client_service.cpp",
       "line": 4452,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-store/src/client_service.cpp#L4452",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "2d2e6864efaf9674157f427b24c82f69c4b1b4d1cafa70bbfd4dc1147f24f9a5",
-      "anchor": "B06"
+      "sha256": "2d2e6864efaf9674157f427b24c82f69c4b1b4d1cafa70bbfd4dc1147f24f9a5"
     },
     "F-06": {
       "row": "F-06",
@@ -1228,10 +1726,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-transfer-engine/src/transfer_engine.cpp",
       "line": 989,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transfer_engine.cpp#L989",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "2f0def7db41ca8b95d69379b174f92e59c34349dd5097cad126045659ad756e9",
-      "anchor": "B10@989"
+      "sha256": "2f0def7db41ca8b95d69379b174f92e59c34349dd5097cad126045659ad756e9"
     },
     "F-07": {
       "row": "F-07",
@@ -1242,10 +1738,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/utils.cpp",
       "line": 225,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/utils.cpp#L225",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "75f6c49c6cb0b7e52b8f66e2d2e66aa7ba5a969e6f70b70a73d12c137883bf71",
-      "anchor": "M24@225"
+      "sha256": "75f6c49c6cb0b7e52b8f66e2d2e66aa7ba5a969e6f70b70a73d12c137883bf71"
     },
     "F-08": {
       "row": "F-08",
@@ -1256,10 +1750,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/utils.cpp",
       "line": 234,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/utils.cpp#L234",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "75f6c49c6cb0b7e52b8f66e2d2e66aa7ba5a969e6f70b70a73d12c137883bf71",
-      "anchor": "M24"
+      "sha256": "75f6c49c6cb0b7e52b8f66e2d2e66aa7ba5a969e6f70b70a73d12c137883bf71"
     },
     "F-09": {
       "row": "F-09",
@@ -1270,10 +1762,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/slice_dispatcher.cpp",
       "line": 98,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/slice_dispatcher.cpp#L98",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "c329b2f1b178e00bddfbaf01c70bc03038eb0f32a24838d1a0e6ec1873a60f43",
-      "anchor": "M21@98"
+      "sha256": "c329b2f1b178e00bddfbaf01c70bc03038eb0f32a24838d1a0e6ec1873a60f43"
     },
     "F-10": {
       "row": "F-10",
@@ -1284,10 +1774,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/transfer_executor_base.cpp",
       "line": 609,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/transfer_executor_base.cpp#L609",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "a5ac618607be39a8edeeda497f76438421ccdc4e910052331fbd0f1241311c7b",
-      "anchor": "M25@609"
+      "sha256": "a5ac618607be39a8edeeda497f76438421ccdc4e910052331fbd0f1241311c7b"
     },
     "F-11": {
       "row": "F-11",
@@ -1298,38 +1786,32 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/transfer_executor_base.cpp",
       "line": 614,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/transfer_executor_base.cpp#L614",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "a5ac618607be39a8edeeda497f76438421ccdc4e910052331fbd0f1241311c7b",
-      "anchor": "M25"
+      "sha256": "a5ac618607be39a8edeeda497f76438421ccdc4e910052331fbd0f1241311c7b"
     },
     "F-12": {
       "row": "F-12",
       "mode": "66b",
       "reason": "判断同引擎快路径",
-      "condition": "满足本地条件走 Copy。远端写进入下方执行器。",
+      "condition": "本地走 Copy，跳过 G–I 和 J-01。远端见下一行。",
       "symbol": "need_local_copy",
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/transfer_executor_base.cpp",
       "line": 669,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/transfer_executor_base.cpp#L669",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "a5ac618607be39a8edeeda497f76438421ccdc4e910052331fbd0f1241311c7b",
-      "anchor": "M26@669"
+      "sha256": "a5ac618607be39a8edeeda497f76438421ccdc4e910052331fbd0f1241311c7b"
     },
     "F-13": {
       "row": "F-13",
       "mode": "66s",
-      "reason": "执行远端操作",
+      "reason": "执行远端读写",
       "condition": "此例走同步调用。可重试错误可能重入。",
       "symbol": "execute",
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/transfer_executor_base.cpp",
       "line": 682,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/transfer_executor_base.cpp#L682",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "a5ac618607be39a8edeeda497f76438421ccdc4e910052331fbd0f1241311c7b",
-      "anchor": "M26@682"
+      "sha256": "a5ac618607be39a8edeeda497f76438421ccdc4e910052331fbd0f1241311c7b"
     },
     "G-01": {
       "row": "G-01",
@@ -1340,10 +1822,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/transfer_executor_base.cpp",
       "line": 305,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/transfer_executor_base.cpp#L305",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "a5ac618607be39a8edeeda497f76438421ccdc4e910052331fbd0f1241311c7b",
-      "anchor": "M27"
+      "sha256": "a5ac618607be39a8edeeda497f76438421ccdc4e910052331fbd0f1241311c7b"
     },
     "G-02": {
       "row": "G-02",
@@ -1354,10 +1834,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/transfer_executor_base.cpp",
       "line": 313,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/transfer_executor_base.cpp#L313",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "a5ac618607be39a8edeeda497f76438421ccdc4e910052331fbd0f1241311c7b",
-      "anchor": "M27@313"
+      "sha256": "a5ac618607be39a8edeeda497f76438421ccdc4e910052331fbd0f1241311c7b"
     },
     "G-03": {
       "row": "G-03",
@@ -1368,10 +1846,8 @@
       "repo": "hicann/hixl",
       "path": "src/hixl/engine/client_manager.cc",
       "line": 69,
-      "url": "https://github.com/hicann/hixl/blob/c12f9a56ab66299f62adb7f1f3f34d92e725e856/src/hixl/engine/client_manager.cc#L69",
       "commit": "c12f9a56ab66299f62adb7f1f3f34d92e725e856",
-      "sha256": "a853d702adf7b08489677bceabcea2daf0a4ea3e7174bcf5b9d597c735896a39",
-      "anchor": "X11@69"
+      "sha256": "a853d702adf7b08489677bceabcea2daf0a4ea3e7174bcf5b9d597c735896a39"
     },
     "G-04": {
       "row": "G-04",
@@ -1382,10 +1858,8 @@
       "repo": "hicann/hixl",
       "path": "src/hixl/engine/client_manager.cc",
       "line": 59,
-      "url": "https://github.com/hicann/hixl/blob/c12f9a56ab66299f62adb7f1f3f34d92e725e856/src/hixl/engine/client_manager.cc#L59",
       "commit": "c12f9a56ab66299f62adb7f1f3f34d92e725e856",
-      "sha256": "a853d702adf7b08489677bceabcea2daf0a4ea3e7174bcf5b9d597c735896a39",
-      "anchor": "X12"
+      "sha256": "a853d702adf7b08489677bceabcea2daf0a4ea3e7174bcf5b9d597c735896a39"
     },
     "G-05": {
       "row": "G-05",
@@ -1396,10 +1870,8 @@
       "repo": "hicann/hixl",
       "path": "src/hixl/engine/hixl_client.cc",
       "line": 70,
-      "url": "https://github.com/hicann/hixl/blob/c12f9a56ab66299f62adb7f1f3f34d92e725e856/src/hixl/engine/hixl_client.cc#L70",
       "commit": "c12f9a56ab66299f62adb7f1f3f34d92e725e856",
-      "sha256": "7b2b84820f47cc478f0b12389ac9a3b0093f4a690d6c43c56e05cd62efbd95bd",
-      "anchor": "X15"
+      "sha256": "7b2b84820f47cc478f0b12389ac9a3b0093f4a690d6c43c56e05cd62efbd95bd"
     },
     "G-06": {
       "row": "G-06",
@@ -1410,10 +1882,8 @@
       "repo": "hicann/hixl",
       "path": "src/hixl/engine/client_handler_factory.cc",
       "line": 21,
-      "url": "https://github.com/hicann/hixl/blob/c12f9a56ab66299f62adb7f1f3f34d92e725e856/src/hixl/engine/client_handler_factory.cc#L21",
       "commit": "c12f9a56ab66299f62adb7f1f3f34d92e725e856",
-      "sha256": "2b64f735e22b9a426be69124d03aab1a54cf5fbe88fd90398e5ca07b6f432962",
-      "anchor": "X16"
+      "sha256": "2b64f735e22b9a426be69124d03aab1a54cf5fbe88fd90398e5ca07b6f432962"
     },
     "G-07": {
       "row": "G-07",
@@ -1424,10 +1894,8 @@
       "repo": "hicann/hixl",
       "path": "src/hixl/engine/direct_client_handler.cc",
       "line": 46,
-      "url": "https://github.com/hicann/hixl/blob/c12f9a56ab66299f62adb7f1f3f34d92e725e856/src/hixl/engine/direct_client_handler.cc#L46",
       "commit": "c12f9a56ab66299f62adb7f1f3f34d92e725e856",
-      "sha256": "a92bf32dfda10b0fd695f9e28c10740d93cbc209036430a2e556db7e8c2c22d1",
-      "anchor": "X17"
+      "sha256": "a92bf32dfda10b0fd695f9e28c10740d93cbc209036430a2e556db7e8c2c22d1"
     },
     "G-08": {
       "row": "G-08",
@@ -1438,10 +1906,8 @@
       "repo": "hicann/hixl",
       "path": "src/hixl/engine/direct_client_handler.cc",
       "line": 59,
-      "url": "https://github.com/hicann/hixl/blob/c12f9a56ab66299f62adb7f1f3f34d92e725e856/src/hixl/engine/direct_client_handler.cc#L59",
       "commit": "c12f9a56ab66299f62adb7f1f3f34d92e725e856",
-      "sha256": "a92bf32dfda10b0fd695f9e28c10740d93cbc209036430a2e556db7e8c2c22d1",
-      "anchor": "X18"
+      "sha256": "a92bf32dfda10b0fd695f9e28c10740d93cbc209036430a2e556db7e8c2c22d1"
     },
     "G-09": {
       "row": "G-09",
@@ -1452,10 +1918,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/sync_transfer_executor.cpp",
       "line": 71,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/sync_transfer_executor.cpp#L71",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "9377b0ab8a0eb6f96f59a2be00952e671ada3481ab617e21c14ad7ee87d5e91f",
-      "anchor": "D03@71"
+      "sha256": "9377b0ab8a0eb6f96f59a2be00952e671ada3481ab617e21c14ad7ee87d5e91f"
     },
     "G-10": {
       "row": "G-10",
@@ -1466,10 +1930,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/sync_transfer_executor.cpp",
       "line": 75,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/sync_transfer_executor.cpp#L75",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "9377b0ab8a0eb6f96f59a2be00952e671ada3481ab617e21c14ad7ee87d5e91f",
-      "anchor": "D03"
+      "sha256": "9377b0ab8a0eb6f96f59a2be00952e671ada3481ab617e21c14ad7ee87d5e91f"
     },
     "G-11": {
       "row": "G-11",
@@ -1480,10 +1942,8 @@
       "repo": "hicann/hixl",
       "path": "src/llm_datadist/api/adxl_engine_impl.cc",
       "line": 151,
-      "url": "https://github.com/hicann/hixl/blob/c12f9a56ab66299f62adb7f1f3f34d92e725e856/src/llm_datadist/api/adxl_engine_impl.cc#L151",
       "commit": "c12f9a56ab66299f62adb7f1f3f34d92e725e856",
-      "sha256": "13d01ee048b0027611d2e144c3a4c7129c8761c464cece39fc715a7df3942141",
-      "anchor": "T06"
+      "sha256": "13d01ee048b0027611d2e144c3a4c7129c8761c464cece39fc715a7df3942141"
     },
     "G-12": {
       "row": "G-12",
@@ -1494,10 +1954,8 @@
       "repo": "hicann/hixl",
       "path": "src/hixl/engine/hixl_engine.cc",
       "line": 197,
-      "url": "https://github.com/hicann/hixl/blob/c12f9a56ab66299f62adb7f1f3f34d92e725e856/src/hixl/engine/hixl_engine.cc#L197",
       "commit": "c12f9a56ab66299f62adb7f1f3f34d92e725e856",
-      "sha256": "e6d648281bd38d98d2c01f55d7901d1d8581cc4dd3a79d688bf51a86caf74fea",
-      "anchor": "N27@197"
+      "sha256": "e6d648281bd38d98d2c01f55d7901d1d8581cc4dd3a79d688bf51a86caf74fea"
     },
     "G-13": {
       "row": "G-13",
@@ -1508,10 +1966,8 @@
       "repo": "hicann/hixl",
       "path": "src/hixl/engine/hixl_client.cc",
       "line": 148,
-      "url": "https://github.com/hicann/hixl/blob/c12f9a56ab66299f62adb7f1f3f34d92e725e856/src/hixl/engine/hixl_client.cc#L148",
       "commit": "c12f9a56ab66299f62adb7f1f3f34d92e725e856",
-      "sha256": "7b2b84820f47cc478f0b12389ac9a3b0093f4a690d6c43c56e05cd62efbd95bd",
-      "anchor": "N28@148"
+      "sha256": "7b2b84820f47cc478f0b12389ac9a3b0093f4a690d6c43c56e05cd62efbd95bd"
     },
     "G-14": {
       "row": "G-14",
@@ -1522,10 +1978,8 @@
       "repo": "hicann/hixl",
       "path": "src/hixl/engine/direct_client_handler.cc",
       "line": 108,
-      "url": "https://github.com/hicann/hixl/blob/c12f9a56ab66299f62adb7f1f3f34d92e725e856/src/hixl/engine/direct_client_handler.cc#L108",
       "commit": "c12f9a56ab66299f62adb7f1f3f34d92e725e856",
-      "sha256": "a92bf32dfda10b0fd695f9e28c10740d93cbc209036430a2e556db7e8c2c22d1",
-      "anchor": "N29@108"
+      "sha256": "a92bf32dfda10b0fd695f9e28c10740d93cbc209036430a2e556db7e8c2c22d1"
     },
     "G-15": {
       "row": "G-15",
@@ -1536,10 +1990,8 @@
       "repo": "hicann/hixl",
       "path": "src/hixl/engine/direct_client_handler.cc",
       "line": 117,
-      "url": "https://github.com/hicann/hixl/blob/c12f9a56ab66299f62adb7f1f3f34d92e725e856/src/hixl/engine/direct_client_handler.cc#L117",
       "commit": "c12f9a56ab66299f62adb7f1f3f34d92e725e856",
-      "sha256": "a92bf32dfda10b0fd695f9e28c10740d93cbc209036430a2e556db7e8c2c22d1",
-      "anchor": "N29"
+      "sha256": "a92bf32dfda10b0fd695f9e28c10740d93cbc209036430a2e556db7e8c2c22d1"
     },
     "G-16": {
       "row": "G-16",
@@ -1550,10 +2002,8 @@
       "repo": "hicann/hixl",
       "path": "src/hixl/cs/hixl_cs.cc",
       "line": 179,
-      "url": "https://github.com/hicann/hixl/blob/c12f9a56ab66299f62adb7f1f3f34d92e725e856/src/hixl/cs/hixl_cs.cc#L179",
       "commit": "c12f9a56ab66299f62adb7f1f3f34d92e725e856",
-      "sha256": "e9409b55edf0f8dc72bf5b144eb72d610fc7439d25c5f14c02d211e1cc2643da",
-      "anchor": "X38"
+      "sha256": "e9409b55edf0f8dc72bf5b144eb72d610fc7439d25c5f14c02d211e1cc2643da"
     },
     "G-17": {
       "row": "G-17",
@@ -1564,10 +2014,8 @@
       "repo": "hicann/hixl",
       "path": "src/hixl/cs/hixl_cs_client.cc",
       "line": 973,
-      "url": "https://github.com/hicann/hixl/blob/c12f9a56ab66299f62adb7f1f3f34d92e725e856/src/hixl/cs/hixl_cs_client.cc#L973",
       "commit": "c12f9a56ab66299f62adb7f1f3f34d92e725e856",
-      "sha256": "5c36bec67a7bcfb10de8c6ec85c660dc8a4ee8b669a76c01f3f31f29d454ad31",
-      "anchor": "N31@973"
+      "sha256": "5c36bec67a7bcfb10de8c6ec85c660dc8a4ee8b669a76c01f3f31f29d454ad31"
     },
     "H-01": {
       "row": "H-01",
@@ -1578,10 +2026,8 @@
       "repo": "hicann/hixl",
       "path": "src/hixl/cs/hixl_cs_client.cc",
       "line": 984,
-      "url": "https://github.com/hicann/hixl/blob/c12f9a56ab66299f62adb7f1f3f34d92e725e856/src/hixl/cs/hixl_cs_client.cc#L984",
       "commit": "c12f9a56ab66299f62adb7f1f3f34d92e725e856",
-      "sha256": "5c36bec67a7bcfb10de8c6ec85c660dc8a4ee8b669a76c01f3f31f29d454ad31",
-      "anchor": "N31@984"
+      "sha256": "5c36bec67a7bcfb10de8c6ec85c660dc8a4ee8b669a76c01f3f31f29d454ad31"
     },
     "H-02": {
       "row": "H-02",
@@ -1592,10 +2038,8 @@
       "repo": "hicann/hixl",
       "path": "src/hixl/cs/hixl_cs_client.cc",
       "line": 994,
-      "url": "https://github.com/hicann/hixl/blob/c12f9a56ab66299f62adb7f1f3f34d92e725e856/src/hixl/cs/hixl_cs_client.cc#L994",
       "commit": "c12f9a56ab66299f62adb7f1f3f34d92e725e856",
-      "sha256": "5c36bec67a7bcfb10de8c6ec85c660dc8a4ee8b669a76c01f3f31f29d454ad31",
-      "anchor": "N31@994"
+      "sha256": "5c36bec67a7bcfb10de8c6ec85c660dc8a4ee8b669a76c01f3f31f29d454ad31"
     },
     "H-03": {
       "row": "H-03",
@@ -1606,10 +2050,8 @@
       "repo": "hicann/hixl",
       "path": "src/hixl/cs/hixl_cs_client.cc",
       "line": 898,
-      "url": "https://github.com/hicann/hixl/blob/c12f9a56ab66299f62adb7f1f3f34d92e725e856/src/hixl/cs/hixl_cs_client.cc#L898",
       "commit": "c12f9a56ab66299f62adb7f1f3f34d92e725e856",
-      "sha256": "5c36bec67a7bcfb10de8c6ec85c660dc8a4ee8b669a76c01f3f31f29d454ad31",
-      "anchor": "X19"
+      "sha256": "5c36bec67a7bcfb10de8c6ec85c660dc8a4ee8b669a76c01f3f31f29d454ad31"
     },
     "H-04": {
       "row": "H-04",
@@ -1620,10 +2062,8 @@
       "repo": "hicann/hixl",
       "path": "src/hixl/cs/hixl_cs_client.cc",
       "line": 921,
-      "url": "https://github.com/hicann/hixl/blob/c12f9a56ab66299f62adb7f1f3f34d92e725e856/src/hixl/cs/hixl_cs_client.cc#L921",
       "commit": "c12f9a56ab66299f62adb7f1f3f34d92e725e856",
-      "sha256": "5c36bec67a7bcfb10de8c6ec85c660dc8a4ee8b669a76c01f3f31f29d454ad31",
-      "anchor": "N38@921"
+      "sha256": "5c36bec67a7bcfb10de8c6ec85c660dc8a4ee8b669a76c01f3f31f29d454ad31"
     },
     "H-05": {
       "row": "H-05",
@@ -1634,10 +2074,8 @@
       "repo": "hicann/hixl",
       "path": "src/hixl/cs/hixl_cs_client.cc",
       "line": 822,
-      "url": "https://github.com/hicann/hixl/blob/c12f9a56ab66299f62adb7f1f3f34d92e725e856/src/hixl/cs/hixl_cs_client.cc#L822",
       "commit": "c12f9a56ab66299f62adb7f1f3f34d92e725e856",
-      "sha256": "5c36bec67a7bcfb10de8c6ec85c660dc8a4ee8b669a76c01f3f31f29d454ad31",
-      "anchor": "X23"
+      "sha256": "5c36bec67a7bcfb10de8c6ec85c660dc8a4ee8b669a76c01f3f31f29d454ad31"
     },
     "H-06": {
       "row": "H-06",
@@ -1648,24 +2086,20 @@
       "repo": "hicann/hixl",
       "path": "src/hixl/cs/hixl_cs_client.cc",
       "line": 925,
-      "url": "https://github.com/hicann/hixl/blob/c12f9a56ab66299f62adb7f1f3f34d92e725e856/src/hixl/cs/hixl_cs_client.cc#L925",
       "commit": "c12f9a56ab66299f62adb7f1f3f34d92e725e856",
-      "sha256": "5c36bec67a7bcfb10de8c6ec85c660dc8a4ee8b669a76c01f3f31f29d454ad31",
-      "anchor": "N38"
+      "sha256": "5c36bec67a7bcfb10de8c6ec85c660dc8a4ee8b669a76c01f3f31f29d454ad31"
     },
     "H-07": {
       "row": "H-07",
       "mode": "88b",
-      "reason": "设备侧写内核",
+      "reason": "设备侧写内核示例",
       "condition": "按 HixlBatchPut 同名入口对照，非普通函数跳转。",
       "symbol": "HixlBatchTransfer",
       "repo": "hicann/hixl",
       "path": "src/ops/hixl_kernel/hixl_batch_transfer.cc",
       "line": 204,
-      "url": "https://github.com/hicann/hixl/blob/c12f9a56ab66299f62adb7f1f3f34d92e725e856/src/ops/hixl_kernel/hixl_batch_transfer.cc#L204",
       "commit": "c12f9a56ab66299f62adb7f1f3f34d92e725e856",
-      "sha256": "d7f99e5555389e7e4f1cf57f8ca34251dda91a82483e8a04decb8330c062c3fa",
-      "anchor": "X40"
+      "sha256": "d7f99e5555389e7e4f1cf57f8ca34251dda91a82483e8a04decb8330c062c3fa"
     },
     "H-08": {
       "row": "H-08",
@@ -1676,10 +2110,8 @@
       "repo": "hicann/hixl",
       "path": "src/ops/hixl_kernel/hixl_batch_transfer.cc",
       "line": 168,
-      "url": "https://github.com/hicann/hixl/blob/c12f9a56ab66299f62adb7f1f3f34d92e725e856/src/ops/hixl_kernel/hixl_batch_transfer.cc#L168",
       "commit": "c12f9a56ab66299f62adb7f1f3f34d92e725e856",
-      "sha256": "d7f99e5555389e7e4f1cf57f8ca34251dda91a82483e8a04decb8330c062c3fa",
-      "anchor": "X26"
+      "sha256": "d7f99e5555389e7e4f1cf57f8ca34251dda91a82483e8a04decb8330c062c3fa"
     },
     "H-09": {
       "row": "H-09",
@@ -1690,10 +2122,8 @@
       "repo": "hicann/hixl",
       "path": "src/ops/hixl_kernel/hixl_batch_transfer.cc",
       "line": 185,
-      "url": "https://github.com/hicann/hixl/blob/c12f9a56ab66299f62adb7f1f3f34d92e725e856/src/ops/hixl_kernel/hixl_batch_transfer.cc#L185",
       "commit": "c12f9a56ab66299f62adb7f1f3f34d92e725e856",
-      "sha256": "d7f99e5555389e7e4f1cf57f8ca34251dda91a82483e8a04decb8330c062c3fa",
-      "anchor": "X27"
+      "sha256": "d7f99e5555389e7e4f1cf57f8ca34251dda91a82483e8a04decb8330c062c3fa"
     },
     "H-10": {
       "row": "H-10",
@@ -1704,10 +2134,8 @@
       "repo": "hicann/hixl",
       "path": "src/ops/hixl_kernel/hixl_batch_transfer.cc",
       "line": 112,
-      "url": "https://github.com/hicann/hixl/blob/c12f9a56ab66299f62adb7f1f3f34d92e725e856/src/ops/hixl_kernel/hixl_batch_transfer.cc#L112",
       "commit": "c12f9a56ab66299f62adb7f1f3f34d92e725e856",
-      "sha256": "d7f99e5555389e7e4f1cf57f8ca34251dda91a82483e8a04decb8330c062c3fa",
-      "anchor": "N32"
+      "sha256": "d7f99e5555389e7e4f1cf57f8ca34251dda91a82483e8a04decb8330c062c3fa"
     },
     "H-11": {
       "row": "H-11",
@@ -1718,10 +2146,8 @@
       "repo": "hicann/hcomm",
       "path": "src/base_comm/primitives/api_c_adpt/aicpu_ts_primitives_c_adpt.cc",
       "line": 782,
-      "url": "https://github.com/hicann/hcomm/blob/4ca1db912ce02a5f5075849a3fa3faaf731bdd60/src/base_comm/primitives/api_c_adpt/aicpu_ts_primitives_c_adpt.cc#L782",
       "commit": "4ca1db912ce02a5f5075849a3fa3faaf731bdd60",
-      "sha256": "bf8ef3de888bda8f57eeb456dbf7ba8879e79de7282a40985d650fea58759919",
-      "anchor": "N33"
+      "sha256": "bf8ef3de888bda8f57eeb456dbf7ba8879e79de7282a40985d650fea58759919"
     },
     "I-01": {
       "row": "I-01",
@@ -1732,10 +2158,8 @@
       "repo": "hicann/hixl",
       "path": "src/hixl/cs/endpoint.cc",
       "line": 58,
-      "url": "https://github.com/hicann/hixl/blob/c12f9a56ab66299f62adb7f1f3f34d92e725e856/src/hixl/cs/endpoint.cc#L58",
       "commit": "c12f9a56ab66299f62adb7f1f3f34d92e725e856",
-      "sha256": "d2cd5ef4fdba5bd7f4a725d0db7a947ed99c3f3f0044bf229ff25c3f146bffa1",
-      "anchor": "N30@58"
+      "sha256": "d2cd5ef4fdba5bd7f4a725d0db7a947ed99c3f3f0044bf229ff25c3f146bffa1"
     },
     "I-02": {
       "row": "I-02",
@@ -1746,10 +2170,8 @@
       "repo": "hicann/hcomm",
       "path": "src/legacy/ascend910/platform/resource/transport/device/transport_device_ibverbs.cc",
       "line": 1451,
-      "url": "https://github.com/hicann/hcomm/blob/4ca1db912ce02a5f5075849a3fa3faaf731bdd60/src/legacy/ascend910/platform/resource/transport/device/transport_device_ibverbs.cc#L1451",
       "commit": "4ca1db912ce02a5f5075849a3fa3faaf731bdd60",
-      "sha256": "1f926921f3368c0ba6d3f12834ec0bad9ccee8a3cfe00d9267b0e6d2a7ca437a",
-      "anchor": "N34@1451"
+      "sha256": "1f926921f3368c0ba6d3f12834ec0bad9ccee8a3cfe00d9267b0e6d2a7ca437a"
     },
     "I-03": {
       "row": "I-03",
@@ -1760,10 +2182,8 @@
       "repo": "hicann/hcomm",
       "path": "src/legacy/ascend910/platform/resource/transport/device/transport_device_ibverbs.cc",
       "line": 1436,
-      "url": "https://github.com/hicann/hcomm/blob/4ca1db912ce02a5f5075849a3fa3faaf731bdd60/src/legacy/ascend910/platform/resource/transport/device/transport_device_ibverbs.cc#L1436",
       "commit": "4ca1db912ce02a5f5075849a3fa3faaf731bdd60",
-      "sha256": "1f926921f3368c0ba6d3f12834ec0bad9ccee8a3cfe00d9267b0e6d2a7ca437a",
-      "anchor": "N34@1436"
+      "sha256": "1f926921f3368c0ba6d3f12834ec0bad9ccee8a3cfe00d9267b0e6d2a7ca437a"
     },
     "I-04": {
       "row": "I-04",
@@ -1774,10 +2194,8 @@
       "repo": "hicann/hcomm",
       "path": "src/legacy/ascend910/platform/resource/transport/device/transport_device_ibverbs.cc",
       "line": 1443,
-      "url": "https://github.com/hicann/hcomm/blob/4ca1db912ce02a5f5075849a3fa3faaf731bdd60/src/legacy/ascend910/platform/resource/transport/device/transport_device_ibverbs.cc#L1443",
       "commit": "4ca1db912ce02a5f5075849a3fa3faaf731bdd60",
-      "sha256": "1f926921f3368c0ba6d3f12834ec0bad9ccee8a3cfe00d9267b0e6d2a7ca437a",
-      "anchor": "N34"
+      "sha256": "1f926921f3368c0ba6d3f12834ec0bad9ccee8a3cfe00d9267b0e6d2a7ca437a"
     },
     "I-05": {
       "row": "I-05",
@@ -1788,10 +2206,8 @@
       "repo": "hicann/hcomm",
       "path": "src/legacy/ascend910/platform/resource/transport/device/transport_device_ibverbs.cc",
       "line": 1520,
-      "url": "https://github.com/hicann/hcomm/blob/4ca1db912ce02a5f5075849a3fa3faaf731bdd60/src/legacy/ascend910/platform/resource/transport/device/transport_device_ibverbs.cc#L1520",
       "commit": "4ca1db912ce02a5f5075849a3fa3faaf731bdd60",
-      "sha256": "1f926921f3368c0ba6d3f12834ec0bad9ccee8a3cfe00d9267b0e6d2a7ca437a",
-      "anchor": "N34@1520"
+      "sha256": "1f926921f3368c0ba6d3f12834ec0bad9ccee8a3cfe00d9267b0e6d2a7ca437a"
     },
     "I-06": {
       "row": "I-06",
@@ -1802,10 +2218,8 @@
       "repo": "hicann/hcomm",
       "path": "src/legacy/ascend910/platform/resource/transport/device/transport_device_ibverbs.cc",
       "line": 1400,
-      "url": "https://github.com/hicann/hcomm/blob/4ca1db912ce02a5f5075849a3fa3faaf731bdd60/src/legacy/ascend910/platform/resource/transport/device/transport_device_ibverbs.cc#L1400",
       "commit": "4ca1db912ce02a5f5075849a3fa3faaf731bdd60",
-      "sha256": "1f926921f3368c0ba6d3f12834ec0bad9ccee8a3cfe00d9267b0e6d2a7ca437a",
-      "anchor": "X29"
+      "sha256": "1f926921f3368c0ba6d3f12834ec0bad9ccee8a3cfe00d9267b0e6d2a7ca437a"
     },
     "I-07": {
       "row": "I-07",
@@ -1816,10 +2230,8 @@
       "repo": "hicann/hcomm",
       "path": "src/legacy/ascend910/platform/resource/transport/device/transport_device_ibverbs.cc",
       "line": 579,
-      "url": "https://github.com/hicann/hcomm/blob/4ca1db912ce02a5f5075849a3fa3faaf731bdd60/src/legacy/ascend910/platform/resource/transport/device/transport_device_ibverbs.cc#L579",
       "commit": "4ca1db912ce02a5f5075849a3fa3faaf731bdd60",
-      "sha256": "1f926921f3368c0ba6d3f12834ec0bad9ccee8a3cfe00d9267b0e6d2a7ca437a",
-      "anchor": "X30"
+      "sha256": "1f926921f3368c0ba6d3f12834ec0bad9ccee8a3cfe00d9267b0e6d2a7ca437a"
     },
     "I-08": {
       "row": "I-08",
@@ -1830,10 +2242,8 @@
       "repo": "hicann/hcomm",
       "path": "src/legacy/ascend910/platform/resource/transport/device/transport_device_ibverbs.cc",
       "line": 1567,
-      "url": "https://github.com/hicann/hcomm/blob/4ca1db912ce02a5f5075849a3fa3faaf731bdd60/src/legacy/ascend910/platform/resource/transport/device/transport_device_ibverbs.cc#L1567",
       "commit": "4ca1db912ce02a5f5075849a3fa3faaf731bdd60",
-      "sha256": "1f926921f3368c0ba6d3f12834ec0bad9ccee8a3cfe00d9267b0e6d2a7ca437a",
-      "anchor": "X31"
+      "sha256": "1f926921f3368c0ba6d3f12834ec0bad9ccee8a3cfe00d9267b0e6d2a7ca437a"
     },
     "I-09": {
       "row": "I-09",
@@ -1844,10 +2254,8 @@
       "repo": "hicann/hcomm",
       "path": "src/legacy/ascend910/platform/resource/transport/device/transport_device_ibverbs.cc",
       "line": 837,
-      "url": "https://github.com/hicann/hcomm/blob/4ca1db912ce02a5f5075849a3fa3faaf731bdd60/src/legacy/ascend910/platform/resource/transport/device/transport_device_ibverbs.cc#L837",
       "commit": "4ca1db912ce02a5f5075849a3fa3faaf731bdd60",
-      "sha256": "1f926921f3368c0ba6d3f12834ec0bad9ccee8a3cfe00d9267b0e6d2a7ca437a",
-      "anchor": "N35"
+      "sha256": "1f926921f3368c0ba6d3f12834ec0bad9ccee8a3cfe00d9267b0e6d2a7ca437a"
     },
     "I-10": {
       "row": "I-10",
@@ -1858,10 +2266,8 @@
       "repo": "hicann/hcomm",
       "path": "src/legacy/ascend910/platform/resource/transport/device/transport_device_ibverbs.cc",
       "line": 861,
-      "url": "https://github.com/hicann/hcomm/blob/4ca1db912ce02a5f5075849a3fa3faaf731bdd60/src/legacy/ascend910/platform/resource/transport/device/transport_device_ibverbs.cc#L861",
       "commit": "4ca1db912ce02a5f5075849a3fa3faaf731bdd60",
-      "sha256": "1f926921f3368c0ba6d3f12834ec0bad9ccee8a3cfe00d9267b0e6d2a7ca437a",
-      "anchor": "N35@861"
+      "sha256": "1f926921f3368c0ba6d3f12834ec0bad9ccee8a3cfe00d9267b0e6d2a7ca437a"
     },
     "J-01": {
       "row": "J-01",
@@ -1872,24 +2278,20 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/sync_transfer_executor.cpp",
       "line": 93,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/sync_transfer_executor.cpp#L93",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "9377b0ab8a0eb6f96f59a2be00952e671ada3481ab617e21c14ad7ee87d5e91f",
-      "anchor": "M32"
+      "sha256": "9377b0ab8a0eb6f96f59a2be00952e671ada3481ab617e21c14ad7ee87d5e91f"
     },
     "J-02": {
       "row": "J-02",
       "mode": "55w",
       "reason": "执行线甲 · 再读状态",
-      "condition": "承接 F-06。按任务汇总，不是由 markSuccess 直接调用。",
+      "condition": "承接 F-06。按任务汇总，与切片标记通过状态衔接。",
       "symbol": "getStatus",
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-transfer-engine/src/transfer_engine.cpp",
       "line": 1276,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transfer_engine.cpp#L1276",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "2f0def7db41ca8b95d69379b174f92e59c34349dd5097cad126045659ad756e9",
-      "anchor": "B11@1276"
+      "sha256": "2f0def7db41ca8b95d69379b174f92e59c34349dd5097cad126045659ad756e9"
     },
     "J-03": {
       "row": "J-03",
@@ -1900,10 +2302,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-transfer-engine/src/multi_transport.cpp",
       "line": 309,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/multi_transport.cpp#L309",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "a26162194ad0c6eae1e7325cdb5bc49865d4398708d689f0bfadaedb6f7390f4",
-      "anchor": "M33@309"
+      "sha256": "a26162194ad0c6eae1e7325cdb5bc49865d4398708d689f0bfadaedb6f7390f4"
     },
     "J-04": {
       "row": "J-04",
@@ -1914,10 +2314,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-transfer-engine/src/transfer_engine.cpp",
       "line": 1336,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transfer_engine.cpp#L1336",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "2f0def7db41ca8b95d69379b174f92e59c34349dd5097cad126045659ad756e9",
-      "anchor": "B11@1336"
+      "sha256": "2f0def7db41ca8b95d69379b174f92e59c34349dd5097cad126045659ad756e9"
     },
     "J-05": {
       "row": "J-05",
@@ -1928,10 +2326,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-store/src/client_service.cpp",
       "line": 4454,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-store/src/client_service.cpp#L4454",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "2d2e6864efaf9674157f427b24c82f69c4b1b4d1cafa70bbfd4dc1147f24f9a5",
-      "anchor": "B06@4454"
+      "sha256": "2d2e6864efaf9674157f427b24c82f69c4b1b4d1cafa70bbfd4dc1147f24f9a5"
     },
     "J-06": {
       "row": "J-06",
@@ -1942,10 +2338,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-store/src/real_client.cpp",
       "line": 5799,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-store/src/real_client.cpp#L5799",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "70586a93081af55e9965d137148071c1592a1a90d9a916ee925dfaefddc3fb02",
-      "anchor": "M09@5799"
+      "sha256": "70586a93081af55e9965d137148071c1592a1a90d9a916ee925dfaefddc3fb02"
     },
     "J-07": {
       "row": "J-07",
@@ -1956,10 +2350,8 @@
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py",
       "line": 1814,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py#L1814",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "e10b394bff0e0702ed61f0def9b9c5cfe5c2eb8cff6ecf8ed5650341753e8b4b",
-      "anchor": "B12@1814"
+      "sha256": "e10b394bff0e0702ed61f0def9b9c5cfe5c2eb8cff6ecf8ed5650341753e8b4b"
     },
     "J-08": {
       "row": "J-08",
@@ -1970,10 +2362,8 @@
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py",
       "line": 1825,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py#L1825",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "e10b394bff0e0702ed61f0def9b9c5cfe5c2eb8cff6ecf8ed5650341753e8b4b",
-      "anchor": "B12"
+      "sha256": "e10b394bff0e0702ed61f0def9b9c5cfe5c2eb8cff6ecf8ed5650341753e8b4b"
     },
     "J-09": {
       "row": "J-09",
@@ -1984,10 +2374,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-store/src/real_client.cpp",
       "line": 5868,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-store/src/real_client.cpp#L5868",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "70586a93081af55e9965d137148071c1592a1a90d9a916ee925dfaefddc3fb02",
-      "anchor": "M35"
+      "sha256": "70586a93081af55e9965d137148071c1592a1a90d9a916ee925dfaefddc3fb02"
     },
     "J-10": {
       "row": "J-10",
@@ -1998,24 +2386,20 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-store/src/real_client.cpp",
       "line": 5890,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-store/src/real_client.cpp#L5890",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "70586a93081af55e9965d137148071c1592a1a90d9a916ee925dfaefddc3fb02",
-      "anchor": "B14"
+      "sha256": "70586a93081af55e9965d137148071c1592a1a90d9a916ee925dfaefddc3fb02"
     },
     "J-11": {
       "row": "J-11",
       "mode": "44s",
       "reason": "发布副本",
-      "condition": "符合条件的副本标成完成。D 侧需另行发起 GET。",
+      "condition": "符合条件的副本标成完成。发布本身不触发直传。",
       "symbol": "mark_complete",
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-store/src/master_service.cpp",
       "line": 4583,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-store/src/master_service.cpp#L4583",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "9face0294209e17423f51ea73f3c37dda7d1d25d4c86901b1d48e99485397967",
-      "anchor": "M41"
+      "sha256": "9face0294209e17423f51ea73f3c37dda7d1d25d4c86901b1d48e99485397967"
     },
     "J-12": {
       "row": "J-12",
@@ -2026,24 +2410,20 @@
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py",
       "line": 1871,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py#L1871",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "e10b394bff0e0702ed61f0def9b9c5cfe5c2eb8cff6ecf8ed5650341753e8b4b",
-      "anchor": "A13@1871"
+      "sha256": "e10b394bff0e0702ed61f0def9b9c5cfe5c2eb8cff6ecf8ed5650341753e8b4b"
     },
     "J-13": {
       "row": "J-13",
       "mode": "11w",
-      "reason": "回看 P 的末层等待",
+      "reason": "回看写方末层等待",
       "condition": "承接 D-07。等待未完成任务归零，默认在本步末层执行。",
       "symbol": "unfinished_tasks",
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py",
       "line": 3234,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py#L3234",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "0bbfc8f5407e146c755a9ece49bb8e8816a6cf5701847c2987887f3585b576f5",
-      "anchor": "P58@3234"
+      "sha256": "0bbfc8f5407e146c755a9ece49bb8e8816a6cf5701847c2987887f3585b576f5"
     },
     "K-01": {
       "row": "K-01",
@@ -2054,10 +2434,8 @@
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_scheduler.py",
       "line": 415,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_scheduler.py#L415",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "3f86ffd1c165229f64a601db01561b789cd3d9ab27a93b5ccef374201730096d",
-      "anchor": "P65"
+      "sha256": "3f86ffd1c165229f64a601db01561b789cd3d9ab27a93b5ccef374201730096d"
     },
     "K-02": {
       "row": "K-02",
@@ -2068,10 +2446,8 @@
       "repo": "vllm-project/vllm",
       "path": "vllm/v1/core/sched/scheduler.py",
       "line": 1187,
-      "url": "https://github.com/vllm-project/vllm/blob/ced6857afa0ea7b2e3f0846a62e1394e90f15607/vllm/v1/core/sched/scheduler.py#L1187",
       "commit": "ced6857afa0ea7b2e3f0846a62e1394e90f15607",
-      "sha256": "c1db45f3bbad3a875dd8638331b8870c4380ac1ab4734265ba5c863833a82884",
-      "anchor": "P23"
+      "sha256": "c1db45f3bbad3a875dd8638331b8870c4380ac1ab4734265ba5c863833a82884"
     },
     "K-03": {
       "row": "K-03",
@@ -2082,10 +2458,8 @@
       "repo": "vllm-project/vllm",
       "path": "vllm/v1/core/sched/scheduler.py",
       "line": 1436,
-      "url": "https://github.com/vllm-project/vllm/blob/ced6857afa0ea7b2e3f0846a62e1394e90f15607/vllm/v1/core/sched/scheduler.py#L1436",
       "commit": "ced6857afa0ea7b2e3f0846a62e1394e90f15607",
-      "sha256": "c1db45f3bbad3a875dd8638331b8870c4380ac1ab4734265ba5c863833a82884",
-      "anchor": "P25"
+      "sha256": "c1db45f3bbad3a875dd8638331b8870c4380ac1ab4734265ba5c863833a82884"
     },
     "K-04": {
       "row": "K-04",
@@ -2096,10 +2470,8 @@
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py",
       "line": 2756,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py#L2756",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "0bbfc8f5407e146c755a9ece49bb8e8816a6cf5701847c2987887f3585b576f5",
-      "anchor": "P56"
+      "sha256": "0bbfc8f5407e146c755a9ece49bb8e8816a6cf5701847c2987887f3585b576f5"
     },
     "K-05": {
       "row": "K-05",
@@ -2110,10 +2482,8 @@
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py",
       "line": 2536,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py#L2536",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "0bbfc8f5407e146c755a9ece49bb8e8816a6cf5701847c2987887f3585b576f5",
-      "anchor": "G03"
+      "sha256": "0bbfc8f5407e146c755a9ece49bb8e8816a6cf5701847c2987887f3585b576f5"
     },
     "K-06": {
       "row": "K-06",
@@ -2124,24 +2494,20 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-store/src/real_client.cpp",
       "line": 5463,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-store/src/real_client.cpp#L5463",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "70586a93081af55e9965d137148071c1592a1a90d9a916ee925dfaefddc3fb02",
-      "anchor": "G06@5463"
+      "sha256": "70586a93081af55e9965d137148071c1592a1a90d9a916ee925dfaefddc3fb02"
     },
     "K-07": {
       "row": "K-07",
       "mode": "43r",
       "reason": "选一份完整内存副本",
-      "condition": "选中结果存入 D 本地客户端的读会话表。",
+      "condition": "选中结果存入 P 本地客户端的读会话表。",
       "symbol": "SelectCompleteMemoryReplica",
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-store/src/real_client.cpp",
       "line": 5482,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-store/src/real_client.cpp#L5482",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "70586a93081af55e9965d137148071c1592a1a90d9a916ee925dfaefddc3fb02",
-      "anchor": "G06"
+      "sha256": "70586a93081af55e9965d137148071c1592a1a90d9a916ee925dfaefddc3fb02"
     },
     "K-08": {
       "row": "K-08",
@@ -2152,24 +2518,20 @@
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py",
       "line": 3120,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py#L3120",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "0bbfc8f5407e146c755a9ece49bb8e8816a6cf5701847c2987887f3585b576f5",
-      "anchor": "G08"
+      "sha256": "0bbfc8f5407e146c755a9ece49bb8e8816a6cf5701847c2987887f3585b576f5"
     },
     "K-09": {
       "row": "K-09",
       "mode": "12a",
       "reason": "投递加载任务",
-      "condition": "交给 D 的接收线程。",
+      "condition": "交给 P 的接收线程。",
       "symbol": "recv_thread.add_request",
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py",
       "line": 3110,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py#L3110",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "0bbfc8f5407e146c755a9ece49bb8e8816a6cf5701847c2987887f3585b576f5",
-      "anchor": "G08@3110"
+      "sha256": "0bbfc8f5407e146c755a9ece49bb8e8816a6cf5701847c2987887f3585b576f5"
     },
     "K-10": {
       "row": "K-10",
@@ -2180,10 +2542,8 @@
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py",
       "line": 2127,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py#L2127",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "e10b394bff0e0702ed61f0def9b9c5cfe5c2eb8cff6ecf8ed5650341753e8b4b",
-      "anchor": "G17@2127"
+      "sha256": "e10b394bff0e0702ed61f0def9b9c5cfe5c2eb8cff6ecf8ed5650341753e8b4b"
     },
     "K-11": {
       "row": "K-11",
@@ -2194,10 +2554,8 @@
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py",
       "line": 2144,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py#L2144",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "e10b394bff0e0702ed61f0def9b9c5cfe5c2eb8cff6ecf8ed5650341753e8b4b",
-      "anchor": "L11@2144"
+      "sha256": "e10b394bff0e0702ed61f0def9b9c5cfe5c2eb8cff6ecf8ed5650341753e8b4b"
     },
     "K-12": {
       "row": "K-12",
@@ -2208,10 +2566,8 @@
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py",
       "line": 2107,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py#L2107",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "e10b394bff0e0702ed61f0def9b9c5cfe5c2eb8cff6ecf8ed5650341753e8b4b",
-      "anchor": "G10"
+      "sha256": "e10b394bff0e0702ed61f0def9b9c5cfe5c2eb8cff6ecf8ed5650341753e8b4b"
     },
     "K-13": {
       "row": "K-13",
@@ -2222,10 +2578,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-integration/store/store_py.cpp",
       "line": 3054,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-integration/store/store_py.cpp#L3054",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "0fcfc37404caafe582d814f134b4b4d84d49c0b59e1799b659acdeb2bacb785d",
-      "anchor": "G05@3054"
+      "sha256": "0fcfc37404caafe582d814f134b4b4d84d49c0b59e1799b659acdeb2bacb785d"
     },
     "K-14": {
       "row": "K-14",
@@ -2236,10 +2590,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-store/src/real_client.cpp",
       "line": 5581,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-store/src/real_client.cpp#L5581",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "70586a93081af55e9965d137148071c1592a1a90d9a916ee925dfaefddc3fb02",
-      "anchor": "G11"
+      "sha256": "70586a93081af55e9965d137148071c1592a1a90d9a916ee925dfaefddc3fb02"
     },
     "K-15": {
       "row": "K-15",
@@ -2250,24 +2602,20 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-store/src/client_service.cpp",
       "line": 4343,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-store/src/client_service.cpp#L4343",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "2d2e6864efaf9674157f427b24c82f69c4b1b4d1cafa70bbfd4dc1147f24f9a5",
-      "anchor": "G12"
+      "sha256": "2d2e6864efaf9674157f427b24c82f69c4b1b4d1cafa70bbfd4dc1147f24f9a5"
     },
     "K-16": {
       "row": "K-16",
       "mode": "35s",
       "reason": "提交读批次",
-      "condition": "复用 E-10 之后的范围展开、F 段分组和等待机制。",
+      "condition": "复用 E-09 及之后的范围展开、F 段分组和等待机制。",
       "symbol": "SubmitScatter",
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-store/src/client_service.cpp",
       "line": 4354,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-store/src/client_service.cpp#L4354",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "2d2e6864efaf9674157f427b24c82f69c4b1b4d1cafa70bbfd4dc1147f24f9a5",
-      "anchor": "G12@4354"
+      "sha256": "2d2e6864efaf9674157f427b24c82f69c4b1b4d1cafa70bbfd4dc1147f24f9a5"
     },
     "L-01": {
       "row": "L-01",
@@ -2278,10 +2626,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-transfer-engine/src/transfer_engine.cpp",
       "line": 1198,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transfer_engine.cpp#L1198",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "2f0def7db41ca8b95d69379b174f92e59c34349dd5097cad126045659ad756e9",
-      "anchor": "M12@1198"
+      "sha256": "2f0def7db41ca8b95d69379b174f92e59c34349dd5097cad126045659ad756e9"
     },
     "L-02": {
       "row": "L-02",
@@ -2292,10 +2638,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/slice_dispatcher.cpp",
       "line": 78,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/slice_dispatcher.cpp#L78",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "c329b2f1b178e00bddfbaf01c70bc03038eb0f32a24838d1a0e6ec1873a60f43",
-      "anchor": "M21@78"
+      "sha256": "c329b2f1b178e00bddfbaf01c70bc03038eb0f32a24838d1a0e6ec1873a60f43"
     },
     "L-03": {
       "row": "L-03",
@@ -2306,10 +2650,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/transfer_executor_base.cpp",
       "line": 671,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/transfer_executor_base.cpp#L671",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "a5ac618607be39a8edeeda497f76438421ccdc4e910052331fbd0f1241311c7b",
-      "anchor": "M26@671"
+      "sha256": "a5ac618607be39a8edeeda497f76438421ccdc4e910052331fbd0f1241311c7b"
     },
     "L-04": {
       "row": "L-04",
@@ -2320,10 +2662,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/local_copy_engine.cpp",
       "line": 145,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/local_copy_engine.cpp#L145",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "b93a2c935c18e02c898127b8ce48db8b3a3833970f21a3f4ff8a21f2b68357ea",
-      "anchor": "X51@145"
+      "sha256": "b93a2c935c18e02c898127b8ce48db8b3a3833970f21a3f4ff8a21f2b68357ea"
     },
     "L-05": {
       "row": "L-05",
@@ -2334,10 +2674,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/local_copy_engine.cpp",
       "line": 118,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/local_copy_engine.cpp#L118",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "b93a2c935c18e02c898127b8ce48db8b3a3833970f21a3f4ff8a21f2b68357ea",
-      "anchor": "X52"
+      "sha256": "b93a2c935c18e02c898127b8ce48db8b3a3833970f21a3f4ff8a21f2b68357ea"
     },
     "L-06": {
       "row": "L-06",
@@ -2348,52 +2686,44 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/sync_transfer_executor.cpp",
       "line": 75,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/sync_transfer_executor.cpp#L75",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "9377b0ab8a0eb6f96f59a2be00952e671ada3481ab617e21c14ad7ee87d5e91f",
-      "anchor": "D03"
+      "sha256": "9377b0ab8a0eb6f96f59a2be00952e671ada3481ab617e21c14ad7ee87d5e91f"
     },
     "L-07": {
       "row": "L-07",
       "mode": "77s",
       "reason": "远端读 · 同步批取",
-      "condition": "对应 CS 入口将 is_get 置为真。",
+      "condition": "hixl_cs.cc L197 传 true，再接 G-17。",
       "symbol": "HixlCSClientBatchGetSync",
       "repo": "hicann/hixl",
       "path": "src/hixl/engine/direct_client_handler.cc",
       "line": 119,
-      "url": "https://github.com/hicann/hixl/blob/c12f9a56ab66299f62adb7f1f3f34d92e725e856/src/hixl/engine/direct_client_handler.cc#L119",
       "commit": "c12f9a56ab66299f62adb7f1f3f34d92e725e856",
-      "sha256": "a92bf32dfda10b0fd695f9e28c10740d93cbc209036430a2e556db7e8c2c22d1",
-      "anchor": "N29@119"
+      "sha256": "a92bf32dfda10b0fd695f9e28c10740d93cbc209036430a2e556db7e8c2c22d1"
     },
     "L-08": {
       "row": "L-08",
       "mode": "78b",
       "reason": "远端读 · 设备示例",
-      "condition": "若走设备路径，使用读内核和 READ 描述。对照 H、I 段。",
+      "condition": "替代 H-07，接 H-08。使用 READ 描述。",
       "symbol": "HixlBatchTransfer",
       "repo": "hicann/hixl",
       "path": "src/ops/hixl_kernel/hixl_batch_transfer.cc",
       "line": 214,
-      "url": "https://github.com/hicann/hixl/blob/c12f9a56ab66299f62adb7f1f3f34d92e725e856/src/ops/hixl_kernel/hixl_batch_transfer.cc#L214",
       "commit": "c12f9a56ab66299f62adb7f1f3f34d92e725e856",
-      "sha256": "d7f99e5555389e7e4f1cf57f8ca34251dda91a82483e8a04decb8330c062c3fa",
-      "anchor": "X41"
+      "sha256": "d7f99e5555389e7e4f1cf57f8ca34251dda91a82483e8a04decb8330c062c3fa"
     },
     "L-09": {
       "row": "L-09",
       "mode": "35w",
-      "reason": "D 侧等整批",
+      "reason": "P 侧等整批",
       "condition": "接收线程在提交后等待，并行于后端工作。核对逐项结果。",
       "symbol": "operation->wait",
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-store/src/client_service.cpp",
       "line": 4364,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-store/src/client_service.cpp#L4364",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "2d2e6864efaf9674157f427b24c82f69c4b1b4d1cafa70bbfd4dc1147f24f9a5",
-      "anchor": "G12@4364"
+      "sha256": "2d2e6864efaf9674157f427b24c82f69c4b1b4d1cafa70bbfd4dc1147f24f9a5"
     },
     "L-10": {
       "row": "L-10",
@@ -2404,10 +2734,8 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-store/src/real_client.cpp",
       "line": 5590,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-store/src/real_client.cpp#L5590",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "70586a93081af55e9965d137148071c1592a1a90d9a916ee925dfaefddc3fb02",
-      "anchor": "G11@5590"
+      "sha256": "70586a93081af55e9965d137148071c1592a1a90d9a916ee925dfaefddc3fb02"
     },
     "L-11": {
       "row": "L-11",
@@ -2418,10 +2746,8 @@
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py",
       "line": 2113,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py#L2113",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "e10b394bff0e0702ed61f0def9b9c5cfe5c2eb8cff6ecf8ed5650341753e8b4b",
-      "anchor": "L11@2113"
+      "sha256": "e10b394bff0e0702ed61f0def9b9c5cfe5c2eb8cff6ecf8ed5650341753e8b4b"
     },
     "L-12": {
       "row": "L-12",
@@ -2432,10 +2758,8 @@
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py",
       "line": 2160,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py#L2160",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "e10b394bff0e0702ed61f0def9b9c5cfe5c2eb8cff6ecf8ed5650341753e8b4b",
-      "anchor": "L11@2160"
+      "sha256": "e10b394bff0e0702ed61f0def9b9c5cfe5c2eb8cff6ecf8ed5650341753e8b4b"
     },
     "L-13": {
       "row": "L-13",
@@ -2446,10 +2770,8 @@
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/attention/dsa_v1.py",
       "line": 1887,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/attention/dsa_v1.py#L1887",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "555c7589a6af0b790d4da15fba99c15ba70064404420c01baf2af27dd4d79ef2",
-      "anchor": "P34"
+      "sha256": "555c7589a6af0b790d4da15fba99c15ba70064404420c01baf2af27dd4d79ef2"
     },
     "L-14": {
       "row": "L-14",
@@ -2460,10 +2782,8 @@
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py",
       "line": 3151,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py#L3151",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "0bbfc8f5407e146c755a9ece49bb8e8816a6cf5701847c2987887f3585b576f5",
-      "anchor": "B15"
+      "sha256": "0bbfc8f5407e146c755a9ece49bb8e8816a6cf5701847c2987887f3585b576f5"
     },
     "L-15": {
       "row": "L-15",
@@ -2474,10 +2794,8 @@
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py",
       "line": 3179,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py#L3179",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "0bbfc8f5407e146c755a9ece49bb8e8816a6cf5701847c2987887f3585b576f5",
-      "anchor": "G13"
+      "sha256": "0bbfc8f5407e146c755a9ece49bb8e8816a6cf5701847c2987887f3585b576f5"
     },
     "L-16": {
       "row": "L-16",
@@ -2488,10 +2806,8 @@
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/backend/session_tracker.py",
       "line": 124,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/backend/session_tracker.py#L124",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "a26f09682a7f214ea8638bfe3c61acc56223f71c8a60805d253fce1755571b19",
-      "anchor": "G20@124"
+      "sha256": "a26f09682a7f214ea8638bfe3c61acc56223f71c8a60805d253fce1755571b19"
     },
     "L-17": {
       "row": "L-17",
@@ -2502,24 +2818,600 @@
       "repo": "kvcache-ai/Mooncake",
       "path": "mooncake-store/src/real_client.cpp",
       "line": 5608,
-      "url": "https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-store/src/real_client.cpp#L5608",
       "commit": "e5598b0992cc258b06d22f24d875480e8931a28e",
-      "sha256": "70586a93081af55e9965d137148071c1592a1a90d9a916ee925dfaefddc3fb02",
-      "anchor": "G15"
+      "sha256": "70586a93081af55e9965d137148071c1592a1a90d9a916ee925dfaefddc3fb02"
     },
     "L-18": {
       "row": "L-18",
       "mode": "11r",
-      "reason": "D 侧继续本层计算",
+      "reason": "P 侧继续本层计算",
       "condition": "以消费所需 KV 已有效就绪为前提。",
       "symbol": "_prepare_caches_before_attention",
       "repo": "vllm-project/vllm-ascend",
       "path": "vllm_ascend/attention/dsa_v1.py",
       "line": 1888,
-      "url": "https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/attention/dsa_v1.py#L1888",
       "commit": "c09d3e20b9c45c80b34ae3781440d90904a44023",
-      "sha256": "555c7589a6af0b790d4da15fba99c15ba70064404420c01baf2af27dd4d79ef2",
-      "anchor": "P34@1888"
+      "sha256": "555c7589a6af0b790d4da15fba99c15ba70064404420c01baf2af27dd4d79ef2"
     }
-  }
+  },
+  "excerpts": [
+    {
+      "row": "P-03",
+      "method": "_submit_request",
+      "lines": {
+        "655": "9a245a1ba67117cd2acdf60fd95ae2ba0dbdb4614d8dbbd3d2efaa189bdf8bf3",
+        "656": "91976e2e6be9ff5c9d6c596e6a3913888afa880a6cdad24ee34ddaf41d7f76f1",
+        "657": "5230504c296ecbb935a4fa15616126323e1cbcdc95ecc4a53cfb1dc727b897c0",
+        "658": "b59bd61023f675b45725755cfa055a79c1d15d97041aaa588717930e635d8be0",
+        "659": "2e7ae94a1f0eac319ad64024c2f22bc11067180707898243a04cad9aa6e6cd06",
+        "660": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "661": "411dbe81b775fca5953fda6395c10b682cb7e98be964a6bcb5e161af2dd771e9",
+        "662": "1a64a0c9dc3055448fa861e66816334b82ef3ba38817780a38a1ad7f75b9b731"
+      }
+    },
+    {
+      "row": "P-06",
+      "method": "_transfer_kv_cache_all_groups",
+      "lines": {
+        "1013": "ab67275b469c23a744fffb843b284a101a5ca0b314b989a5a9dea70ddf0701cc",
+        "1014": "9b80dccbe5c718d0d48e279140ce67c9fc4238b3565c2d9ae525096264e9466c",
+        "1015": "19c7fc7d903d62b9d3e63144fb59874aabbcc26631bc92bc20efd331ed3e19bd",
+        "1016": "a33be3054d6067d4e6d01535e19cb191df3e8fa94715d744ab115a565a72849f",
+        "1017": "64cc37af51db4019470c5b7ad70a620490876a11e29c2536cd583e69d0d8f21a",
+        "1018": "d4bdbb345d674e81a6487736d5b9ae8f8275b6584050c62f5274d4b513f3c577",
+        "1042": "4f63ecedd28cd545cc8152e7cf9c7c1275bfe0fc5e66936b052a4e21bc7c6289",
+        "1043": "03dba942f97d9288b2c6d58147c71747cad564f9a6e75448eed93f0e69d58247"
+      }
+    },
+    {
+      "row": "Q-06",
+      "method": "save_kv_layer",
+      "lines": {
+        "2001": "fa18a876cdb5137dc1f3d4d398baf9dcd6053d2af916f70b03de15720edc5561",
+        "2002": "235fd5da17417ef0e9f1464f0a0f106c90032417c74e86ca88ba565d9b16e06f",
+        "2003": "94d860d19301f4e954f560306836db0844c37d9151884ab3d72509ebc64ca083",
+        "2007": "5bda9284f7fb77d506567e917b0f9c320b71621b702a2b9216e718b1b12822e0",
+        "2008": "06e5c773479a408d413e7638a38d936cf1a4e5d9f255c632a73981688257fdfc",
+        "2009": "7924e55316f3f3406adca3f9257664609a082f487e7ba9260ed8a24935c5afcc",
+        "2039": "209bdc3b66e3422ec517aaffa284e4bc461ff6b016cac103a6d83739d83c6eb5"
+      }
+    },
+    {
+      "row": "Q-10",
+      "method": "_transfer_kv_cache",
+      "lines": {
+        "549": "2dc5730903bd80449b02a1b4ec0232a22854f53f3a77d3030e91f5bcc26e246b",
+        "550": "e1554323e38295dfddcd5929463e93cf87d1e34e163174c5d8e873705fff861b",
+        "551": "65fa91ffd4881b4efa19cc7de3fb15051d2372a6d259d5c926de76f536b3e35d",
+        "554": "81abec702bcd1aa1a44bb7ad5badddfd1be122a95a56214277b2177c40a978a8",
+        "555": "20165b1446466bfea5413f2929be4d93e2965cef023d169f1b090114a41ef436",
+        "556": "9b71960094fe0a15f8a27b17b02b3f2358075db9066f6fe8e55291235e8ac470",
+        "557": "266681678b555a99c5e2f2d3a6a09305815b999c3e864270899aa5ccd1445cfe",
+        "558": "1a0e77a66b7a2f97a9150f50e2e4ae097764a60c86cdcd9e8f6e0ac447fc1eb5",
+        "559": "70ddf14be8889fc2270882d9ea2fc66b42f32ec43f436ef29666fb96114e22f6"
+      }
+    },
+    {
+      "row": "Q-13",
+      "method": "_handle_request",
+      "lines": {
+        "302": "d66667d60b944fc0410873a5e9222952600bb6ebeade5413bb038439764c4567",
+        "309": "e42a8c89d44293026d7af20ac49ed599caa93b444490b896b6016ba1f3f43644",
+        "310": "ea3bfb2b14aaa6295a35499131ecd1ba96763e747803ffa449a8ff5d77100c51",
+        "311": "7f5c30f2d651794a04f9d05446f532a60811c168bfe2e931ea572efb5896a403",
+        "312": "59db8cdc312208b9a7938c4f435304a38ed622126d0cf199a85bbf9d64b39407",
+        "313": "ed718444e2b0f078c5f53e2adffea087aa3ad9b5d8eed6af7704fd64887d1cd7",
+        "314": "f1685f1117b38a11b13bc286ec713aca1a714c61c62a42dd610164c1bb4d0f35",
+        "315": "08aabdc365c55b315874eda0bdc38350f0a05e1e7b6aa0e72ee6beffcf9de465",
+        "316": "31079ce29df6ca95f0d7e5bba79514f78feab453c6fe5aa983d5150a9a2d3489",
+        "317": "74e1dce2d713b2d7cf824dfd794b6891f88cb6488e96293a098a553f90efec5f"
+      }
+    },
+    {
+      "row": "T-06",
+      "method": "batchTransferSync",
+      "lines": {
+        "611": "ad3fe1be4fa0c872e693addc9db67d8c46c743459fe0f487103eae85f319893e",
+        "612": "f2cedfef4015b0f16e94cb71b2138a9e0d5d1f86a668a03f7c9264627f0b7e56",
+        "613": "fc8d98b465d1ac31aad37e69f7b2b0495de859617b97fe0f26c4d915bd411398",
+        "614": "6312affe84449052ac80c21023fd913876f97695d6b08a7fb01be194d120128d",
+        "615": "ee56badb01a4a6c95198a9ffbc603095aea9994ec46f5aabe550aa9dc21a1838",
+        "616": "c024269c85697bb69897e6ef1377e79d3027f0b1d034abfefbc6b15fb51f8223",
+        "617": "91d384235341521a59b03a5a7aa5c89f2ec7fd26b97871aba39cde359afb7214",
+        "621": "0961f1c25283903b10e3381acccaf8f87cf5bc27186fcc6cf1dca17ca4bb15ed",
+        "622": "384a2a231ca935ace7fc98855de11066b4278968e2de5d82e2c163e923f1193d",
+        "623": "e1e80e8944c356dcbf331d2765b6e866d1e16023fcb8877eff6848a3d768f782",
+        "624": "07a2bad214e2915fe4c367dae7ff3dc131abbc886cf958411e2c704acda6265f",
+        "625": "16acd7494854bee12fa2e3ae2f49a8f60b83fbea512d0e455da4fff065a88091",
+        "626": "5e8ea8e7a0727b1e7ac6ee4e2c2247aabca7083b74940c195569a7c06ecb32f0",
+        "627": "5dae88d6960074c7a42a86388500e9b4911b8f0418c7dc6c727562c2f4647161",
+        "646": "4732ece07effb0b48596d2a6c7cfa3612fb1d69ca19a096bd3daed0f0cc525d5",
+        "647": "7e8c2e46f0c7ae6ec1b041cb6f23003029aa5e8ba4e5bb0cb471d0364b223de8",
+        "648": "5a449668796ca0a5678c28791b65114e96171a5349a0573b41c3dde074fe6dd0",
+        "649": "de042f24c29d9dc20826fa5a0176259936e1ed1a304e4bd8e7ee1197e2b62909",
+        "650": "184ec3940a745896ba626db1ca7c0eba0e9b5246d6b507d068354236737060f6",
+        "651": "c4254783f1bd9032e2be1a09e3fa29242d4030f2ffe5ce2a740f025ae46e86ea"
+      }
+    },
+    {
+      "row": "T-08",
+      "method": "MultiTransport::submitTransfer",
+      "lines": {
+        "125": "440da0f24fdf741169cb3ecbcd52aa8f766644869b94d85a80e86481c5b63243",
+        "126": "c6ed47c869d273ff6118f426eb133f02a801b0aac74b25b4ef1df07be739a520",
+        "127": "9316e8f9fd0bff4a7ed4f89c75f39c6dc27ef87408f060433957b08911fbc945",
+        "128": "d10b36aa74a59bcf4a88185837f658afaf3646eff2bb16c3928d0e9335e945d2",
+        "129": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "130": "440da0f24fdf741169cb3ecbcd52aa8f766644869b94d85a80e86481c5b63243",
+        "131": "e36cb8f88bf509bf20f7d2edfa31d650db74e9f329eecff97836c15c5bccc4a8",
+        "132": "581b2cad57c52863559a7cf623f388a3f1f5c9f63f615417e501e980933cd84e",
+        "155": "5bc61150ef2a6d8cf913914ac65b196265a69513f7805afb714391a2c935f878",
+        "156": "af273c36ce1f46007411e5dd0e85ea2a47ecd5ce6266edf96eb3a4e416fd842c",
+        "157": "ce3c005a7fa76d8c1eefdc32d9ab50375dfe7d63df0b7d2ba4cbd24acef5d58b",
+        "158": "c606ea19ff3c13d72e5f6bba0105308d62d76a8ac16e96efdedf99d2beeccfcf",
+        "159": "13e60a9e7a2813a8b09c467d9586fce42aef5bbe98b5c986d4d915ac5478378c",
+        "160": "2330dac5c868fe172a341c7e4d1194681d0cf984c502b91df97e9cb07908f6e1",
+        "161": "6bb237c472855042f4b9c2a0a8d8242618ce499b1e9aab0ecbe65aa6a9787e0d",
+        "162": "d2a009ec8292071d98cda1146b041a82e032a23f472e8c6aa8c32f6aa22d5173",
+        "163": "92e8ff9926d816d57d7548235124854be6c774f41954ffaa7176691ff7d4202e",
+        "177": "edee86245b80396364981d7c096fb85e979ccbf6bd2aa0fc7a67ba3c8aa23e08",
+        "178": "8fa197a2e10ebfd553490cb37aefffbd5f591c3668a089c6a459653e04071e88",
+        "179": "f63da3ece1b75a972627d69abfe6a109ef257699f67471ecfc73139def17a875",
+        "180": "28d86778615f6af47bb1bc4f40face756749768e5111f114cfa234a5060c25af",
+        "181": "427bd618eba27442ba155380ea4f87f8199a61efc739efc0b9d12abdfedb5cf9",
+        "182": "8b4ef39debe53acfd132f48bc763a2c3881174a9b1665bb8191ae5d7ce2f8097",
+        "183": "2d99c0471a011b625722cc83235775b3a25a588afab1e1785d232c57a25198ff",
+        "184": "fc821b7eecb3b83d059559216c7debfdffd27ea20be0672d6c74243c8c73bb51"
+      }
+    },
+    {
+      "row": "S-05",
+      "method": "build_connector_meta → _process_running_cached_request",
+      "lines": {
+        "998": "a0df3511e4ba87dca2c7dfc8eff0bff2bfbcb6a8de37a075e3fa72850ec74d5b",
+        "1028": "1d3b0c40b9e9f352d7c6b2b19a598cea49a9e7f8e53e15d9f4e3e4f8d4591f5a",
+        "1029": "8927fe2feaeeadca3334a3f655c791089259a0710f8eec1b35d57c0030204a81",
+        "1030": "56e50ae176738297d10d87a95d0d6076c42662d3d2df30c1381d9e1073c1eeb2",
+        "1031": "d04cf4aeb19ca1478f2329658456b22c328eab45b4e61f708212f587c9a2e122",
+        "1032": "c1de1b0a97a268cbabe19f4e7b6903eaa8651c0992910c976029c1dc3aa09abf",
+        "1033": "5402902d58bb5c224c4078e36140c61e48884ac5f1ac11186bedb53feb2e45ce",
+        "1034": "783a7dfca1e5a55a02c0266832dda6e41c2b308d59c7ed2cff7abc07a9aaf190",
+        "1035": "41274b27e6dc819cf769849637299c5188c3caa29bb9b5cba3a00874646fbde3",
+        "1036": "2645d3df7480e93cba3787fd4c65cd032ca53fa77b44b49734e1f61417a9b15d",
+        "1037": "080ae57cfcd7a2fb8c10031dd9cdd6f09e7e97e625b83d0e49a717ac4b99cc62",
+        "1038": "d3e6c2c1ec6bfe3fa4036f06aa478ab9951c36c7283127eea253a2a0eda31457",
+        "1050": "ec0c4f9cc77ace770b24d8ed4a9461752271a7daea7822bbda9f1b7ce683e370",
+        "1051": "bdb860da7cae0441c2517a043639e0e809dd90604afca14fd5c5fa7414ae6df6",
+        "1052": "eac26f519e296c7e827dfa6e43905bebdc8fde3a903a52cfcf79449af8e81c0d",
+        "1053": "57bebbae9e3acb866e0fc5f70a0b736e51c4a8daad6d76ec9ac5f59ac78415d7",
+        "1054": "091f443f1fa5829a88f996bda06ec8d380bddd09ab7e0e206e3164750a22dd7c",
+        "1055": "547ed6586f48836cc6c68e95adbbcadcb5390b536b397972ff58daa5577733a4",
+        "1056": "aba5aa67d0ad5df64570efe9e7d0584bd4fbe3c9bff9544e1ff6ce40c22c3806",
+        "1057": "d07ca2e416143f4f18fc059a31e01a6c572029ff4d63ff8290ca5ab3bc6876db",
+        "1058": "f4f18a83f66b6019329104f9e95fff02b8bf7f9422097a6b03d350d08431f4b6",
+        "909": "a3b2a0772e169d833b158017a6b142832ccfc47e5283aaad7f8c2bebbc239f97",
+        "910": "283e170c3b90b0393c8ee9d2d623fa21e5ff20b77de673d2e455b6c6cdb9a1fb",
+        "911": "9c32d811f6eb797fe64383c469a9cd0946d1b11b02169a662520b9de0c904233",
+        "912": "bc0ce8273796687a5ab4ca6325ef38c5a744f62241732aa2b7b8abcaff648636"
+      }
+    },
+    {
+      "row": "S-08",
+      "method": "ReqMeta.from_request_tracker",
+      "lines": {
+        "1167": "cbf490db17ac4f62fb74a01f533710cfd003b2144d98eede777904b10b4087d2",
+        "1168": "c024e2aa59d7c45eda2a17df4ee5b1d46ad70ffc1cdb3728fcad3b02e5b502b1",
+        "1169": "0066f2b2787fc6a297c5ee19b72955ed6e5f611541446560e8ffe4b85520b334",
+        "1170": "fe21757b766b16323ca13721210a78ad89206fbcd89806284da120b22f7d0d8a",
+        "1171": "ab38e8d6689d452b1150728fe140e960372d5a87a7688cf51b03f0996608b842",
+        "1172": "065247ca9e978a856ce9505ebc84ce34b3549baa8e5ad48167b76cf026c67d91",
+        "1173": "48416621daf7bba5aa7fe17da8624157783a9ed07cfe6c0a9c3c22604de0d0a2",
+        "1174": "0066f2b2787fc6a297c5ee19b72955ed6e5f611541446560e8ffe4b85520b334",
+        "1175": "529dafc6ac345fc688913f20b19a81c03dff3e4b87b49c895ca9d7a4f0d4aa67",
+        "1176": "ab38e8d6689d452b1150728fe140e960372d5a87a7688cf51b03f0996608b842",
+        "1181": "3487b9a771e331d9d9fdaf94cd88023ac3aa3c90746b2c9821892a6ba4cab0c2",
+        "1182": "ac94c1ef6710dcd221bfd2325c4a3e785a81d57b281f7fa7caae878d44c66869",
+        "1183": "db58d73feddb98707747bb50c36dc59326e7c710b54cb94446a6196d0c66a11b",
+        "1191": "cfb5a245f185c1e67ee6c5b7b55dd2f28a4f56bf15cf4c256d2c9a666da5420d",
+        "1192": "ca3ba5a63bd1c2a70efa9d6d06f064739b604aacf028832cc92bf759752a4bf2",
+        "1202": "9bcee1a60b23438bca77bb5a090d50bbb4fd79c1c36face5cd9431670b12af89",
+        "1203": "c4966b53528c480598fa1ffa1efd81aa9519fd3ab33ef9f0c5f021669131511e",
+        "1204": "ab38e8d6689d452b1150728fe140e960372d5a87a7688cf51b03f0996608b842",
+        "1205": "a68f08af9359bc5dd0920a3bd5dccece96e777abd02d9c10fe7569b0fafa5e1d",
+        "1206": "3ad6cf3008afcc42fc6233c0d84e1a321c5f6d1736433bffc6f55684a1b13638",
+        "1207": "ab38e8d6689d452b1150728fe140e960372d5a87a7688cf51b03f0996608b842",
+        "1208": "7e0e7fb9748670470d3698b923d7145db548d7ba544b93951ba19d5901f3a5fc",
+        "1209": "1c265d76cb4e7ec29a9838b72c9e9a8bdc23d8f1792dd0cbc8edd82c520e3121",
+        "1210": "a1500cb255502b0fb4c0fd5c8f6166a4db7d7264c6458db6a8675e5e83537633",
+        "1211": "fd7934cfaae7877de59d11f26e7c65bdef7195a77f01f73b25c36e24991ea3f2",
+        "1212": "61ee3c229052609fef5cf65e236c7d95b26ffc88a15ade4d9205cf45302385c8",
+        "1213": "96a462c942de4ec1e632eb4fd5fc654ad79fe2875cc255c73f092c1ae27432a9",
+        "1214": "1becbaf0cacbe2ec9dc6b350aa38cfce50bf06605c72a05b1ba074e48adc8a74",
+        "1215": "bc0ce8273796687a5ab4ca6325ef38c5a744f62241732aa2b7b8abcaff648636"
+      }
+    },
+    {
+      "row": "D-16",
+      "method": "_handle_range_request",
+      "lines": {
+        "1791": "4e9ffe2e1d86cc072ed9725f25a6e1f0ee75abbc287d45705d3fbf3aa1a568aa",
+        "1792": "30e7f6befa75faaca76a7402dc8592234043bcdec4d5856c026b34ab6eca1513",
+        "1793": "2c2a4e7a58ab4c88fb03d6b96ea6f59fef5b5636fe24404efbbd204776225cd7",
+        "1794": "52352b73ee6418f6059cad9198ae856bf18f8365c575ddd483d67635f5d5da76",
+        "1795": "75ed5a272bf65cf588419d55e9e0848a7abddee30a20427bac59a93d64424004",
+        "1796": "08e49e82eab264ff7423f2caacffc04288b900aa0a9bdef08434278683117872",
+        "1797": "44d770ac8bcd8af9eb0c188ad35ff7457996669b6950e16b2b8b5fe62cfca659",
+        "1798": "0407c5202388f6a64b4c13d69703ee5b3cdff45aeb778572e240bf26cd25b6dd",
+        "1799": "4a4a52a3713c19b26cd0767e611bc786cc3396051ac681fe2018b2cfbf1cd889",
+        "1803": "84bd8aae44e16f2acfd4aa09c3812f2fb01f45e926c3e3b92b314db50e779663",
+        "1804": "3bcdaebfe943dda33ead3ab121cc28b7f622fae67107495b7458bff0e34c1504",
+        "1805": "9b1cbe7c3873a0769713ff22244b88be4f7718bff91fcd0d52530d44829b8b50",
+        "1806": "92ded95c502f2c31a4f0950a5f22df40f62e3152f2cb948cc5ce1404cbf5d5d0",
+        "1807": "017569f438cedc4cad47fb878001618c72be8685f938e43f9ed5080272bcf437",
+        "1808": "575dbf379db72f34bb91c7a97b08ae11a9a1ec7f20f2d27b3d0bbe541bb01341",
+        "1809": "7cb42d2596eff084668bb7ad85aa6fa7d0407fd0e90b871b78bdc11339fcad24",
+        "1810": "33f0675ed44c54ca88366db62a08165179f5facfbbb7e3430a4695d27ae37aaa",
+        "1811": "f4f18a83f66b6019329104f9e95fff02b8bf7f9422097a6b03d350d08431f4b6",
+        "1819": "cd5745f74bcac554cdb29b8616fa1a2260931cbb080dffa8fb68a9ac1b24a848",
+        "1820": "7078765a444909aaa39de5b52ebd66a7193c7062488ad0ab8df09fc2c1dc7df2",
+        "1821": "bc0e4dfb270f9431643747b3ba53711aced5e9c2b4cee8b6e83f8a20a9d3cd77",
+        "1822": "30e7f6befa75faaca76a7402dc8592234043bcdec4d5856c026b34ab6eca1513",
+        "1823": "501dcc82b6eb2d4d41341dd979587a167c3e2bae1bfb51c4b6e78e90c8783fad",
+        "1824": "b301e18e3e4d427de1240d2bf7d4b809f4edf0850aa2693c66ec248065dd4b59",
+        "1825": "ce8a262f55b7dc73831ab5d8a31a38ce115090f7b10ecbad692488a722673fe9"
+      }
+    },
+    {
+      "row": "E-04",
+      "method": "batch_put_from_multi_buffer_ranges",
+      "lines": {
+        "5740": "423ae6c00ea70644c0328091646c0ae787c0031e05ad64a626c64cce529a5786",
+        "5749": "3f689a785e8954c4e1000dce552e56c8763798d750bb7fd2f7d442d0994f26ac",
+        "5750": "e813050ade18d1db8b704f09433fc0d36634ef91c803836ac7b53466586a05e4",
+        "5751": "62a8c53dd437bf77dbd370cd1b0b7d92bab4d7bd0c593e2e83b65b502d6da2d9",
+        "5771": "092868146eac8fb4446eb52c421bce5ac4f008addbfca853e7ceb98998b94ca5",
+        "5772": "f3b7d8ece85601dfd4f7a89933cf6a3b6df20da26b34f73e04efec6807cd6cee",
+        "5773": "31565a42b27e47a58f4b01dd70697f9376d8a0124d41a629686a0ebc1532c329",
+        "5774": "17984605576ade0eaa75f3d24723bdf7e733d7ed83ae0d18fe41d23437558fab",
+        "5775": "440ef6aa7919bf045213168ecbf6671e88eb7453d5ba772b48a7e5424884f3db",
+        "5776": "cc8942caab030f2281eecb3080bb3b2cb11856b055c507efee4de6351e491820",
+        "5777": "2a44168318e224e1f830fe9ab620aa00dd4f7b3fb19ef4399abf59593cf0756d",
+        "5778": "28d86778615f6af47bb1bc4f40face756749768e5111f114cfa234a5060c25af",
+        "5792": "b66ef128775bf801f16f1019e9c5ab8dedb920938f83ffd6f3bdbf06d2d270eb",
+        "5798": "662120fb35eb958efb440f9e19b34e67101d0b4b6beff554072d837009fdd05f",
+        "5799": "dd3f34d0199449e5062c84c1eb1ad0bd0353b11c46312dd763fc8433ff47e5a4",
+        "5800": "0bf0a088a649c22dc9b184a9519d1ed05a4389bc2c3c5f1b6c8c857c3fb84ba1",
+        "5801": "86afdf70a95436e883aa7fc5c06a2ab083719054438f1218d15ebdaf287b4bac",
+        "5802": "c3dff22568e1a65be7bdd61d43cd766612a69438e31968ae962e94c85ba274b7",
+        "5803": "2a44168318e224e1f830fe9ab620aa00dd4f7b3fb19ef4399abf59593cf0756d",
+        "5804": "909d1941727ee52c9c705b24b192f33b5749a1f93d3df7c368ee6b3d37ae334f",
+        "5805": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "5806": "dc1b5aa7b2bd23dcca38c31bdd1f9c2ff030f83fbaa5a801e10e94391dc76f20"
+      }
+    },
+    {
+      "row": "E-08",
+      "method": "BatchTransferWriteRanges",
+      "lines": {
+        "4419": "28aafab09cd34705c8682702a72daebf520e1b304b6e048bd75a8b98b92b0a03",
+        "4420": "da1f26ac744b1bce72e307854ba983ac84f1f6ba5e8ce13c0e2d71de25511198",
+        "4421": "62a8c53dd437bf77dbd370cd1b0b7d92bab4d7bd0c593e2e83b65b502d6da2d9",
+        "4422": "86afdf70a95436e883aa7fc5c06a2ab083719054438f1218d15ebdaf287b4bac",
+        "4423": "599559d2d6747ddce21730eadd983448ec07cb944193b5408dca4f814ee352e4",
+        "4424": "aa8a7053993240b8eeab86d994969d5a7f6f184369376a7f2375d1f643bf5c7b",
+        "4425": "14967ff0ae1b105119e26cba89f839abb47ea4b66f40cbb7b8c1161159dcbb07",
+        "4426": "cdb8e7791f6fcebc64a0e46c857541f57c8752d2c92aeeb7105fd948be204980",
+        "4427": "8f5959c5531f76990459dbd30cadc5b508d3e86d4c7e06f515246179b0b49fb8",
+        "4428": "304f6fe5bccc07201d6cb1195a2fb44a3da75f00510fba207be2c11c46d48aad",
+        "4438": "8a4631b7ee9eab75697eb9fefcca0c6f12f3047693b6963352eb4e6ecb5a41e8",
+        "4439": "e780f1863522fd1ab90233c7cfc596a1a07abbc3e363ad6f734dd55b4cad4f7d",
+        "4440": "28d86778615f6af47bb1bc4f40face756749768e5111f114cfa234a5060c25af",
+        "4441": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "4442": "0732df25cc8408c612fb8ed8085ccd44387b58384b7e4bdca6b498290eb2ca47",
+        "4443": "34d2685ee63cec91d22877e54a690f666eb4d117003de8b02d08ef59d166f01a",
+        "4452": "8294c8c0ef7b68a4a90e96ca5f68ae750fcabf972d19b8f6dafb7b0ca43364bc",
+        "4453": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "4454": "4a0ad7d872f85e93e79f96aa17786f75ae2a617e3d813727d26fa0e8008cb00e",
+        "4455": "5c900088a07c6b3eeb8b1bcf49967124dd58de86ef9075e1f3a1322c248c8dda",
+        "4456": "d47b3af06d9b0ab0172d3fe2c5aa2a9a01559379440f6d688d2c4170b0dab9dc"
+      }
+    },
+    {
+      "row": "F-03",
+      "method": "DefaultSliceDispatcher::enqueue",
+      "lines": {
+        "71": "b3df1a5d58226ff0753fdf26659f91e30ee9c1e2661d7521765c8575a526e66d",
+        "72": "3588357ecb9b896e00a0771f813a2cab8e003925e19a3856828201f694c9d061",
+        "73": "28d86778615f6af47bb1bc4f40face756749768e5111f114cfa234a5060c25af",
+        "74": "eadab8aa1f8b0eafd19264190672e8e7c13b59322242ea1722f27c876b39f5eb",
+        "75": "68035a3b5541b8a3bd274df4d2622eaba1ebc70a49fcde5cd4e0812c7c11c41c",
+        "76": "c69d8464f2280adc6268f34296a2968071dd1fbc509d4642993438a2571df7be",
+        "77": "7e474e95539d8538821cc33c66594c975cc6734cfaf76d59e2f864eeb725dbf3",
+        "78": "186d74ca88dc698da430322994454ca482183c83a7e9d87be1e61fd2d4bde626",
+        "98": "f050453e37a3dbe43fb9a96c9c060bbeb939f7bae9ce5a35cf37a10553b701e2",
+        "99": "350f812c34385a1dd61ae918d9e264ec851902e49e253d4cd286bbbae482005e"
+      }
+    },
+    {
+      "row": "F-11",
+      "method": "processSliceList → processHomogeneousSliceList",
+      "lines": {
+        "607": "170c810882fecc9bec004abd1c066b8da2ac7e59d6e001f8a6a16af53eb8cc07",
+        "608": "539e6bc4e3bf896f7231d93679a6cce624e5a7b2e270de83699033ed66811512",
+        "609": "b845dd536f6bc5f1262855de92e580107baa6b15ac4d7fdd8cbb8bd2a08d7607",
+        "610": "3f604cfe563c815df7020b6c00648353c1480d3dc9baf788b5c1a2187fb76517",
+        "611": "880181fefa223042d34e7794ceee2159135f48bdcbb52e7ae461173f8c80d737",
+        "612": "28d86778615f6af47bb1bc4f40face756749768e5111f114cfa234a5060c25af",
+        "613": "c0639cd9b7f0b7d31dee4ea01f09214c02033108e42eb1ededc83db3f5aa5d1b",
+        "614": "8e4e0c2a92995f17253a216405553cd753e2761fc2f2c4a3cb627521d6cf4b23",
+        "615": "28d86778615f6af47bb1bc4f40face756749768e5111f114cfa234a5060c25af",
+        "669": "154d9307725789c8e13301446aec329cf9b71a001e116dafd6fb23c3164daeb6",
+        "670": "0def478f78d0c99b2a31f72512f38729ce86e44af8f6a8ff16c9afe7c80476b8",
+        "671": "99ed0a30513db454ef760fe5163dc3374c08a6fa12f84fe71f8811c55425b7e7",
+        "672": "03dd9453ccb444289c5fe4ebbe12e7e60c466f8a4d6ef5e746854bf1f81356bb",
+        "673": "750ec6f412a3697802be125c5db5f36081d70b9aceb1a2e2fd7596c644a2ecf1",
+        "679": "3617448e4294e90990fc0d518269e94f846427ec2a702e444134ddf0c16f48ab",
+        "680": "2a44168318e224e1f830fe9ab620aa00dd4f7b3fb19ef4399abf59593cf0756d",
+        "681": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "682": "11ed404fb3c32c40f508bd1dde02ba6415bed547a86a5291cd2698ede421a512",
+        "683": "391eb59486b8a59521ed06005b94cb0b83af192bda3a84cf848c74f7e4b38e0d",
+        "684": "f318ebcd6c36c028537faa8d4ed9b6dddeefed28142934f3c57a746ca100c132"
+      }
+    },
+    {
+      "row": "G-10",
+      "method": "SyncTransferExecutor::execute",
+      "lines": {
+        "55": "8c32ac02ea798cb727f181cafa5aca142778548872ff8e95ea0e53dd75d8da2c",
+        "56": "07fa9dcc67dae4791da0e17c76d10d5db4b75e7d13d1e28fb04abffcc40f5726",
+        "57": "6a0ea307ac09c7563069698a844260fd8169e4e1ee8211d4d481e7876f053131",
+        "58": "1ab0b24c919c8ca8868a88e9c59c91b77239e9422f80011dd017336d9755e37f",
+        "59": "ecbde4d277d96b3207fb2c99db7499fc67b4b41b47feed1ae9c6c877a8b0100b",
+        "63": "247a55e800dcf0fc260e14d2ef5b9bf3eaa685e4203eea550aff93a2b5a6ae11",
+        "64": "d38bb6c829be160ac6919373f0faf3f335464faa1b34e51861346d82210c2c56",
+        "65": "f70df8fad2a18beeff87fde8c0bf7440588f253ed31c9ab3015065c6a740295c",
+        "66": "37d6bdcc0e9cf164cd3373787e123a6d18ead7bd2f4b562ce51d83f2ada91110",
+        "67": "ca34d5c9fc66f160a3d1c74e7bfc742500e4411fc353f3034180d299af20f22f",
+        "68": "6bff61533d000be681ff73ddae31a15772ee71eb7b37cb4bf215951935a8ca0f",
+        "69": "77653055573364c977071ce33c3f2019bc72ef7c65c009518652f78b008d6a9e",
+        "70": "7c1c60b405807d7edfdaa8acc6ace255a70ebae92c7c05afd428be198930bd90",
+        "71": "1e9680df6f462ec8a3875925479233253fca27cef23ee084c9c07e0b7de11ae3",
+        "72": "28d86778615f6af47bb1bc4f40face756749768e5111f114cfa234a5060c25af",
+        "73": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "74": "85f47ec433412936fed4cefa862e64a7f07d159ccadaef3c9b29cb417bbbf3f1",
+        "75": "6b447436404375bf6e424f0867d2fd3d56ea733df4e92575012c7d304aec5e97",
+        "76": "3414264f96bbeb63a1fa8f3e4dae31671202168d8a4639e9b1636d6d9cf0930c",
+        "92": "539e6bc4e3bf896f7231d93679a6cce624e5a7b2e270de83699033ed66811512",
+        "93": "ef0ecb515facecc3f94de616164d67a37b807f01f4136779f4ea87d1cf63f33d",
+        "94": "28d86778615f6af47bb1bc4f40face756749768e5111f114cfa234a5060c25af",
+        "95": "d5e9baddff7a1747c026e9835cf26620271548eea776fa98ade862e188a6e728"
+      }
+    },
+    {
+      "row": "G-13",
+      "method": "HixlClient::TransferSync",
+      "lines": {
+        "146": "4a1890b500b37c9e59d280d1d055845c0600290b3f3674e25110d4ea578c59b5",
+        "147": "e1858142a1a90a169e9e1ca538c8f0ed5be96f7fefbadb1bfa36ab3c7d32c127",
+        "148": "9e166e5c2ae026cf903835f048c2e048f228d4e26b0ef31f4fe9b03cfa64cac7",
+        "149": "b8c503e85fa65646ef0a791763900a46b45180fbf2d1edd4898bb5a2b5cd0b61",
+        "157": "e7ce4cd7ec853b7df839677494460a5a4265ad45187da466a9196b03f6e8eb82",
+        "158": "88cf7307ca412773769db0f2e34a4689b3aa338b7ae3fd3a08d791aac4cc3b60",
+        "159": "a2749405f3586cadc170ff2e3d0c1e02a120e1a4f3d80bf294f039c2d29269bc",
+        "160": "737db166c79ae98e44bbe5ad43e03bf3774f7b3696068842d56a72e863dfeb20",
+        "161": "c5cd104df0c3f58ff56eeafb799e8493a9e5ead81441d3fb16458cba7fbaeeb7",
+        "162": "c28a82b56f868e4c7f10ebde105262cdd88fc4e3228597e82bf09f99b7b9510b",
+        "163": "67386c05fbeb656ea98faa12ec9d861c9680885b9e34ac43e484db5b42ba3003",
+        "164": "737db166c79ae98e44bbe5ad43e03bf3774f7b3696068842d56a72e863dfeb20",
+        "165": "ddea2627931ed5a01596437537feb8915c9bedf37681f15a2355f132760627e6"
+      }
+    },
+    {
+      "row": "G-14",
+      "method": "DirectClientHandler::TransferSync",
+      "lines": {
+        "106": "4df0a3f5fb00dd69fbdec1188e7d7d6a61dd87ebafda835852da5b38101d173c",
+        "107": "b6f392de41a98447405a0cddbc4d4ab322deda481c55870a93f61dfb817eab4f",
+        "108": "9e166e5c2ae026cf903835f048c2e048f228d4e26b0ef31f4fe9b03cfa64cac7",
+        "109": "56fbcafcd225b6fb5a70fc475c3d1ab31c7f004bdd727c238f4f742f31bc0513",
+        "110": "0ff22e9364c6ac9b3ef6611ba5bf2290c574657f78337954d174896f32867728",
+        "111": "de4d136464271a47a191676998e9b275cdecf8d426ae47acc8a7fb6f29c669d0",
+        "112": "5813b0bc1c942790e175e8d6324cc5966cbaf590dc4ab9ff26fbfa516322f156",
+        "113": "5e953bb9ce229010ead224fe7f91308e13084df443fc000ed0ab63c0668b15d0",
+        "114": "ab6c49bf79450f0c8001e1fa97907a555ff849982d975f4059c6cada558657e1",
+        "115": "737db166c79ae98e44bbe5ad43e03bf3774f7b3696068842d56a72e863dfeb20",
+        "116": "e954981f957cf312edb08de23606dcddf05596b13486b3ca02eb235909c2307f",
+        "117": "a12a600a28f4c3819ad47dec79990e1094e3c95dfeb357411af8c6c5329b7dc0",
+        "118": "737db166c79ae98e44bbe5ad43e03bf3774f7b3696068842d56a72e863dfeb20",
+        "119": "b39739fe466223be2e890025bc0fac57c88600dd0ba44e5a8103dbc645f4a2aa",
+        "120": "d10b36aa74a59bcf4a88185837f658afaf3646eff2bb16c3928d0e9335e945d2"
+      }
+    },
+    {
+      "row": "G-17",
+      "method": "HixlCSClient::BatchTransferSync",
+      "lines": {
+        "971": "2eecc1ab57869ea71285ad17f29c4c632aa3df760e1c4ba73fb9516936899427",
+        "972": "6cdfc3ebd819b3e34c56061410941201c5b0bfcb09caa11b6b521e6b3ccca63f",
+        "973": "9e166e5c2ae026cf903835f048c2e048f228d4e26b0ef31f4fe9b03cfa64cac7",
+        "974": "37264a1a8dddc6cc99ebfdada3fc349f57e21653009acb3baf3cf9fb82740563",
+        "980": "207246367f64d54a5d6cc49222574fab853ec6cd454b7438fa2dfdcea1258031",
+        "981": "c608b9bfc8975fae565250f71eef7225e82fc6bbe6962218623bc499d3273a1a",
+        "982": "d2be7aae643bb7d8956fefe96751ea8d24f2068e35bade7e4448442380d3b88e",
+        "983": "130bbc48cdfa69f0687d8b2f8322db89e47e3d891be6a0e8205ea981824e2cbf",
+        "984": "57bd21208ed9edf2d70c476689e2ff6d69c0cc9441fbaef23e0375aa71e7e35f",
+        "985": "86b665eced83c5bd96b37d16d7fc2330fc33f01671230075ffb85336646746b9",
+        "986": "6389280aaa65d1d9e0b76856a160f2dd8a7ac8de29c4b82bb9f51549fea4fe35",
+        "987": "0c268df23eb5600b5bc978d78605a79c3f9fa7900d0f8711caf9acbc89f76a22",
+        "988": "b12b44e3cf656db7f79471d340708999bb5382416d9807aab1d963df91ad01bb",
+        "989": "87c5a5b32f35150a339c8ad5f2292f94344d10e72b5ecd01d1403a07a7a59deb",
+        "990": "d625d7ab43bcf189c626b54679f81adacb74686fbda5fbdc2f0269998c95d25b",
+        "991": "c9a6734915772b75ddf7c2d51ea9c41ce4bb6210bb18450af960dbec7f91b95f",
+        "992": "28d86778615f6af47bb1bc4f40face756749768e5111f114cfa234a5060c25af",
+        "993": "44f822a905a4961c5c36b551ca6bf3b6c30c94e075f75014a96ed3453f57b177",
+        "994": "bab739af8cd8bec94e3ca34568922b51c77cf0567651beaa6825550c9389ae1c",
+        "995": "40ad9bd1fbe28320c8bd4a321fcf2be72ff8d3b1dc14e282f3832de265745633"
+      }
+    },
+    {
+      "row": "H-06",
+      "method": "BatchTransferDeviceSync",
+      "lines": {
+        "916": "7cd04ad7072d855d59d0fffcf422dbb5248440c3c6a396611810cdeaef41a687",
+        "917": "f9167a9f224f4f9d3c05f24f5fda2ae4a4b41ccb6bf69afa034e22829be8090b",
+        "918": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "919": "809af0c1444c5812aae31762715e1f209a3aea2234168f87b8ae21846cee6452",
+        "920": "d68ee88c2c6df251c644c79343339f39eff1025bd37072b4d7acb568f8efb210",
+        "921": "32992a139b42b81673740f60ae0090c521ae95a602a9a5ead12ca89fa838fce3",
+        "922": "417180f9800c19a7b90ccc542f43db233a509e4a9892d875f7bc745327ccb5c0",
+        "923": "2b081dbbd4661f8151e70fe972f7470da5486c501707db5690b60ca15e295b17",
+        "924": "ad346032b254bfd721d15c9c363afe63204bb0cafcb449b140ab8a21fedf6dfe",
+        "925": "d0e0cb6adaa385f3d66b3d14bba00f34a12ba08355fc3bdde261e4212794143a"
+      }
+    },
+    {
+      "row": "I-06",
+      "method": "SubmitWqeBatch / UseMultiQp / GetActualQpNum",
+      "lines": {
+        "1392": "81c067af4ddaaeec246143309a70a401dd10d1577193cfd1e5b5f11d73adf5b8",
+        "1393": "c8031d8d934289019f3b34575f3b5bf8fdc45c54b37c0de009e64e3f15dfdd8b",
+        "1394": "35bb3efce6252e0ffc60d855ac1e4da843a0c6c120de0f849007734cb576dc05",
+        "1395": "3bacf899c833560c36a8153b58eea527ad328c0f63fd254ee7a7dac6ae2466e2",
+        "1396": "2a44168318e224e1f830fe9ab620aa00dd4f7b3fb19ef4399abf59593cf0756d",
+        "1397": "28d86778615f6af47bb1bc4f40face756749768e5111f114cfa234a5060c25af",
+        "1398": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "1399": "060c571c0a94e9bc568cb262277dcb8c2f058c46ecb91c678155d35150333d65",
+        "1400": "a6a544381d5e3888ca88c1586bf149c97029ca26bde5029aaa80e29690c4ca12",
+        "1401": "33ccbc6f51b4c3a8fc3415f6e0600791930530e2a7d14163d25be7450c0599f0",
+        "1402": "d625d7ab43bcf189c626b54679f81adacb74686fbda5fbdc2f0269998c95d25b",
+        "1403": "463f4172a58115e12a858a89ae82a3aaa10adca5d044de1b40fec0433a58f99d",
+        "1404": "28d86778615f6af47bb1bc4f40face756749768e5111f114cfa234a5060c25af",
+        "1511": "5e7e09f06c22e12b613384f21ab4ad5d6fe1db6d95d61d58ca73ff73aeb6fc2a",
+        "1512": "021fb596db81e6d02bf3d2586ee3981fe519f275c0ac9ca76bbcf2ebb4097d96",
+        "1513": "1e2389cf2fa212ec6856068568fd73735d99a3f0be5a2fad6740fbe80c5b93f7",
+        "1514": "d10b36aa74a59bcf4a88185837f658afaf3646eff2bb16c3928d0e9335e945d2",
+        "1515": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "1516": "e488287352bf055ebf07ed521b44339a8020f0796b750d7faa0072b555e2a896",
+        "1517": "021fb596db81e6d02bf3d2586ee3981fe519f275c0ac9ca76bbcf2ebb4097d96",
+        "1518": "cd0e9342cdaa6a7c3004364e0e19d847ad09b8e14981e673b4a702e67e3cb0e7",
+        "1519": "3042a8098afdbd7967f565261be4de928c94b9cc3293a4d0b0aa4aa0f8e3c8e0",
+        "1520": "819d5a45bb5fcbe2410c64a63990347699b16bbf22190c227773ffb569856e19",
+        "1521": "ad5824b3c27827e7cda8ffea47501be485039c806289a3a17eaee22bee299f05",
+        "1522": "d625d7ab43bcf189c626b54679f81adacb74686fbda5fbdc2f0269998c95d25b",
+        "1523": "72a7bc8ceeccb4797af2176a830827487099bee7c7f7c8aea879c4c113dfc653",
+        "1524": "72c30cf7460e2916bf361bc7dfb6a86534b98def089e76ee30da5fde3a1392aa",
+        "1525": "587b72089f885e8f35a0481eeebcf3dc612333aceed305718a4273e1d84ee2d6",
+        "1526": "28d86778615f6af47bb1bc4f40face756749768e5111f114cfa234a5060c25af",
+        "1527": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "1528": "b61e18f967181794011e843e09259540334bfc52374c37c3f1a5f7871948037e",
+        "1529": "d10b36aa74a59bcf4a88185837f658afaf3646eff2bb16c3928d0e9335e945d2"
+      }
+    },
+    {
+      "row": "J-09",
+      "method": "batch_put_session_end",
+      "lines": {
+        "5837": "bba5b9ad88e1e933b7c69ddfaecfd0ac2b01addc03dfbb525ca6f15b85e5d9b6",
+        "5838": "0468f2ba6be25db86a8a85fc85757141f3eff7cfce7256d9bf9a11aaf02c7f1f",
+        "5839": "3f689a785e8954c4e1000dce552e56c8763798d750bb7fd2f7d442d0994f26ac",
+        "5840": "6966117a6b2cbb124e8349191eaa4410b8fe84140273789f301fdab0716bfbbb",
+        "5841": "d09870758780c13fbf4555507d009ae1b35d14f29b935c8629ea6486986a57e4",
+        "5851": "76df8c8d652fb69cf3c01a1bb8a2f0b106322e56068995e7ca00f0d441a165bc",
+        "5852": "03f02ef9129eea4f61e39e0b7e77f9b4933c1558edf6f0121e888a5dfdb89d5e",
+        "5867": "3053eef9a8cd22472c5362a7f951e186437ab02f097ea9c1a1ed8a1561bd64b2",
+        "5868": "363b249f686611d419fbe0b9f19287071139307b0c720a6d3c21f7844438c2d2",
+        "5869": "09f04f52bffa4d7c1a73da59fca68adbcee93a8ad4851edf14ea093ca1355d14",
+        "5870": "ac762872fae36d23fd589ba6d4ffde478cd5f0501a80aed611020defefb4f846",
+        "5871": "24433e664868f9baac0daee4d5d06d302be0c95ec8f44d5f65216dd614243bbd",
+        "5872": "21d03f5089a56431b88380694c999d66e1d9b32153aa1d455d1088198f459b0d",
+        "5873": "3c52c45ec6c58d662feeb046a1ecd2009e60c0472a1e87d9d1f625f909a060a6",
+        "5874": "b8d1918176757f7935444fcf43fbbdd5f055a65dc3bfbdc1dd1f925edd564a5b",
+        "5875": "0bf0a088a649c22dc9b184a9519d1ed05a4389bc2c3c5f1b6c8c857c3fb84ba1",
+        "5876": "bd007c821ec92f1c26c88bceb984284acfc9935fd8fc30deb1c1b01aa07c1e8a",
+        "5877": "f8974904072d474b766d2fea0df9fc4e4b9a8433c3ddf1ff3f6188354dad2158",
+        "5890": "1d8668f779cab1204c3df35b7bdeadbd2df3356f863363d75709b7b0602e0359"
+      }
+    },
+    {
+      "row": "K-07",
+      "method": "batch_get_session_start",
+      "lines": {
+        "5462": "ae28459550be7ddf7da98cda8115c241ad71e7655a126690ba67714eb9f876ed",
+        "5463": "fd297e7c2de88f16afcc0c15cf3539d8d7df7769143f198d9455718c12dd4fd9",
+        "5464": "5b6ebb958193ea2e819983d4e8ec6049946220769ec94fbe2c73431a08871863",
+        "5465": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "5466": "ee2ec937d4f029e8623d7f2f022bcc00b332702ad7e599395422808b54baa243",
+        "5467": "ce332c04b2ea1b5e09c598cf031cce315ddbdb837f3c5c66c2ef1ccdd0e8d725",
+        "5468": "edcbfa7180588eb43a68ce04b7058cf254bae6423d8b6077a993914dd89a688e",
+        "5474": "eaa2f1a1fc7ee287327c13b7433aa3e86b92fb0fa5456687d91570eb84910d4f",
+        "5475": "9c54084365fa3ed4d4bc310a2aca3cd3080908f05ab2d08a66aea1b796bdcafc",
+        "5476": "bd8dc38b91627c3cf61bb41a632043239f176aca6d50b07b0b3143ee52dad55f",
+        "5477": "a248eee6b3f89ddbb891df7b16124d227b1fe041da39a6b1286a7456e47168c3",
+        "5478": "d47b3af06d9b0ab0172d3fe2c5aa2a9a01559379440f6d688d2c4170b0dab9dc",
+        "5479": "2a44168318e224e1f830fe9ab620aa00dd4f7b3fb19ef4399abf59593cf0756d",
+        "5480": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "5481": "235439ef029cc318743e14cda2d513f6a95a06dca3de5d389c690be74bff7a2b",
+        "5482": "82d017a48afbbcb38972d631c3688aec164db9295049983c305eb3e386f087a7",
+        "5483": "194d08429f73c2edae057a99885aca3c5cbff3cfc8ac07bffc885811f231cb37",
+        "5484": "564729cbc140e0d32b95f00ecbe5b5b8d5ad00f8b0fa1a699d190034135ee0c9",
+        "5491": "8f6deb7fae36546a81bfbe65fb2037446aa235cdd65be3b659054fb2da465dd4",
+        "5492": "cf7379dbf7ad8d472d44990be4795741edeadf4e3824033bafd44eb447576b9c",
+        "5493": "0422cd246338e96889f68caecefb21f6a5aed07a0ea435d9cb2ba73ef7503c5c",
+        "5494": "b5418c88bc96154af9948fc589f40168babf4886989f78d23c01c230b4dfb3b5"
+      }
+    },
+    {
+      "row": "K-16",
+      "method": "BatchTransferReadRanges",
+      "lines": {
+        "4334": "0fe7677a8b0e35e016a53f0910945a1ab24a7128b3e5e906c5c99d7f05d8ba7d",
+        "4335": "5ef8c73ae4fb640c6c62b7f9fe7b3d6f8736f1c175d962969b0e8f30aa91930f",
+        "4336": "d47b3af06d9b0ab0172d3fe2c5aa2a9a01559379440f6d688d2c4170b0dab9dc",
+        "4337": "2a44168318e224e1f830fe9ab620aa00dd4f7b3fb19ef4399abf59593cf0756d",
+        "4338": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "4339": "f74c165acf044580b3e385a3f05996b488073ca6cbb66349af0e9e162bb4175c",
+        "4340": "afe9dd02d4f4b52545ec2ced8d6cfb9c92c3b4754bfe1d7baf9a72a8a5f55297",
+        "4341": "259137eae3cdf0c5005e6a874ee4708855fd9c9ba90aeda1587185cc4b5f97c8",
+        "4342": "074c5ab40f2daced66c673bc1fc40e7e38b3eba80ca996f25af002aac16f7676",
+        "4343": "f3f27765772664cdb59d78a4f16c9f94626c7520ac50764cb85e3086893b982f",
+        "4344": "850c97987d1deff9cfa6375a13de126a465d9be556aafa41d77bad3a1c2bf696",
+        "4345": "082d571e0e4231545dfbc5da964fbdb7c91aa75556c7d53b436c004cef61f200",
+        "4350": "8a4631b7ee9eab75697eb9fefcca0c6f12f3047693b6963352eb4e6ecb5a41e8",
+        "4351": "e780f1863522fd1ab90233c7cfc596a1a07abbc3e363ad6f734dd55b4cad4f7d",
+        "4352": "28d86778615f6af47bb1bc4f40face756749768e5111f114cfa234a5060c25af",
+        "4353": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "4354": "0732df25cc8408c612fb8ed8085ccd44387b58384b7e4bdca6b498290eb2ca47",
+        "4355": "34d2685ee63cec91d22877e54a690f666eb4d117003de8b02d08ef59d166f01a",
+        "4364": "8294c8c0ef7b68a4a90e96ca5f68ae750fcabf972d19b8f6dafb7b0ca43364bc",
+        "4365": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "4366": "4a0ad7d872f85e93e79f96aa17786f75ae2a617e3d813727d26fa0e8008cb00e",
+        "4367": "5c900088a07c6b3eeb8b1bcf49967124dd58de86ef9075e1f3a1322c248c8dda"
+      }
+    },
+    {
+      "row": "L-12",
+      "method": "_handle_range_layer_task",
+      "lines": {
+        "2144": "ea5f8e1d5c415e60c414b5e09418da0440dcc5527de33e0744efb3b449802f92",
+        "2145": "98bcf6c2cd549d8c90ef91ee8a46bd145afbbdd7091efbd66b4058eb6a19dfd4",
+        "2146": "42ddfc255dd82326e0300a68a023ec0800dab556d7afde99ffaa17c2db56d0a3",
+        "2147": "0973b87342dfeb115647ff84eb27feba72cf323a2a627f0ed43d3602f8dac94c",
+        "2148": "6420b9869d897b98ad72557127952b0b0f3a3ad50e1fe7b40787b73fc7feb3d1",
+        "2149": "43fed591bdae561d8fbf5b6df702c75aa2afa204265836958baf9d8eaf89363f",
+        "2150": "b2e1af119ee79d94e57e2cbf5a48825a0239a94e044eedcc53ded6681dab6753",
+        "2151": "6393c1f10aa655d5336ceb8b8499d0d932f9c3f36361695d8893f2bf1ca01a60",
+        "2152": "f3ec9e118a64193e4f57f08c9894fa7db2654c2f206758525f512b8558b45f94",
+        "2153": "0150e7c952eff4116b3cb24e7ce88618baf2ed096d3379d98b36fcce52c30e29",
+        "2154": "91968ccaee757e1e1b21ff0e1f8762b95463a6c1ca2e832076eec3e79dae40ae",
+        "2155": "2305b6f5f949ae103bf03d776e0760cc40eec683665f60325d9df41924b3368a",
+        "2156": "fbf6da425a282546a934b2d58c04bb45d6e83e4711f51ba9920451a2da09423b",
+        "2157": "e116d15c02530fca2c90921a4854591beff4f305d554a94d665f0104899bd76d",
+        "2158": "b8aa70810987473d7c9e401abf71c5f73c0592bbc7dfd14b4c7dbfdde2bdc41e",
+        "2159": "b409874fe1c8189d96c68b2afba72aa597b5cb3ff1f41f6507fe9a225b438c6d",
+        "2160": "6c20d98f6dd8a24d0993d59090494faa322cdeac4f96725df7a61de54d3a9b0f",
+        "2161": "53c40425ae547895a77b753796ecdd1aa749eb5f08837e557a1acf31c19dedeb",
+        "2162": "34383633102fcb50f2107ba08079a5de8718e20b69cfaa7ef6117d7f8e4816c1"
+      }
+    }
+  ]
 }

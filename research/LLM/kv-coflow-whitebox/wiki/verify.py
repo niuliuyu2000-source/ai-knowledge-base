@@ -1,4 +1,4 @@
-"""Read-only verification of the 180 source references. Uses Python 3.10+."""
+"""Read-only validation of paths, symbols, line numbers and selected excerpts. Python 3.10+."""
 from pathlib import Path
 import argparse,json,zipfile,tarfile,hashlib,io
 def digest(b):return hashlib.sha256(b).hexdigest()
@@ -8,11 +8,15 @@ def main():
     cli=argparse.ArgumentParser()
     cli.add_argument('archive',type=Path)
     file=cli.parse_args().archive
-    data=json.loads(Path(__file__).with_name('evidence.json').read_bytes())
+    root=Path(__file__).resolve().parent
+    data=json.loads((root/'evidence.json').read_bytes())
     rows=data['rows']
-    check(len(rows)==180,'row count')
+    check(len(rows)==236,'row count')
     check(digest(file.read_bytes())==data['source_bundle_sha256'],'bundle digest')
+    snippets={x['row']:x for x in data['excerpts']}
+    check(len(snippets)==24 and set(snippets)<=set(rows),'excerpt count')
     checked=set()
+    methods=(root/'core-methods.md').read_text('utf8')
     with zipfile.ZipFile(file) as src:
         for spec in json.loads(src.read('source-review-r1/sources.lock.json')):
             wanted={}
@@ -32,9 +36,13 @@ def main():
                     for code,row in wanted[p]:
                         n=row['line']
                         check(sig==row['sha256'] and 1<=n<=len(lines) and row['symbol'] in lines[n-1],code)
-                        check(row['url']=='https://github.com/'+spec['repo']+'/blob/'+spec['commit']+'/'+p+'#L'+str(n),code)
+                        if code in snippets:
+                            section=methods.split('## '+code+'　',1)[1].split('\n## ',1)[0]
+                            for number,h in snippets[code]['lines'].items():
+                                line=lines[int(number)-1]
+                                check(digest(line.encode())==h and f'{int(number):>4}  '+line.rstrip() in section,(code,number))
                         checked.add(code)
     check(set(rows)==checked,'missing rows')
-    print('OK',len(checked),'fixed-source references')
+    print('OK',len(checked),'fixed-source references and',len(snippets),'excerpts')
 if __name__=='__main__':main()
 

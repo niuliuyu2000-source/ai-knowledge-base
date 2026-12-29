@@ -1,5 +1,7 @@
 # KV 传输调度仿真调研与方案草案
 
+**V3 评审稿**　[逐层 KV 传输与语义调度设计](semantic-flow-v3/) · [开测条件](semantic-flow-v3/feasibility.md) · [交互演示与讲稿包](https://raw.githubusercontent.com/niuliuyu2000-source/ai-knowledge-base/main/research/LLM/kv-coflow-whitebox/flow-research/semantic-flow-v3/KV-semantic-flow-v3.zip) · [独立队列答疑](queue-notes/)
+
 **V2 评审稿**　[逐层 KV 业务语义调度与 RoCE 实验方案](semantic-flow-v2/) · [下载完整实验包](https://raw.githubusercontent.com/niuliuyu2000-source/ai-knowledge-base/main/research/LLM/kv-coflow-whitebox/flow-research/semantic-flow-v2/KV-semantic-flow-v2.zip)。下方保留原有流级仿真方案。
 
 **建议先看**　[交互导读 index.html](https://raw.githubusercontent.com/niuliuyu2000-source/ai-knowledge-base/main/research/LLM/kv-coflow-whitebox/flow-research/index.html)。下载到本地后用浏览器打开。左栏第 04 项是实机基准。页面可离线阅读 6 篇正文、回放 13 个合成场景并切换 3 种策略。外部论文链接需要联网。

@@ -1,5 +1,7 @@
 # KV 传输调度仿真调研与方案草案
 
+**V4 · A 正在传，B 快超时了**　[实验方案](semantic-flow-v4/) · [个人学习与动画](semantic-flow-v4/learn/) · [完整材料包](https://raw.githubusercontent.com/niuliuyu2000-source/ai-knowledge-base/main/research/LLM/kv-coflow-whitebox/flow-research/semantic-flow-v4/KV-urgent-V4.zip) · [讲稿](semantic-flow-v4/talk.md)
+
 **V3 评审稿**　[逐层 KV 传输与语义调度设计](semantic-flow-v3/) · [开测条件](semantic-flow-v3/feasibility.md) · [交互演示与讲稿包](https://raw.githubusercontent.com/niuliuyu2000-source/ai-knowledge-base/main/research/LLM/kv-coflow-whitebox/flow-research/semantic-flow-v3/KV-semantic-flow-v3.zip) · [独立队列答疑](queue-notes/)
 
 **V2 评审稿**　[逐层 KV 业务语义调度与 RoCE 实验方案](semantic-flow-v2/) · [下载完整实验包](https://raw.githubusercontent.com/niuliuyu2000-source/ai-knowledge-base/main/research/LLM/kv-coflow-whitebox/flow-research/semantic-flow-v2/KV-semantic-flow-v2.zip)。下方保留原有流级仿真方案。

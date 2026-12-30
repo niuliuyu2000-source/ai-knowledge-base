@@ -1,0 +1,1494 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>基于业务语义的 KV Cache 多流调度与 RoCE 优化实验方案 · V7</title><style>*{box-sizing:border-box}
+:root{--ink:#112d53;--blue:#134fa8;--ink2:#334962;--line:#cfdbed;--cloud:#eff5fe;--pale:#f7faff;--paper:#fff;--muted:#556d88;--link:#164f9d;--txt:#1c3049}
+html{scroll-padding-top:84px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--txt);font:16px/1.85 "Microsoft YaHei UI","Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif;overflow-wrap:anywhere}
+h1,h2,h3,p,ul,ol,figure{margin:0}
+h1,h2,h3,strong,b,th{color:var(--ink);font-weight:700}
+h1{font-size:clamp(28px,2.65vw,40px);line-height:1.4;letter-spacing:-.024em;text-wrap:balance}
+h2{font-size:26px;line-height:1.5;letter-spacing:-.012em;margin-bottom:16px}
+h2 .num{font-family:Bahnschrift,"Segoe UI",sans-serif;font-weight:500;color:var(--blue);font-size:.86em;letter-spacing:.04em;margin-right:16px;vertical-align:1px;font-variant-numeric:tabular-nums}
+h3{font-size:18px;line-height:1.6;margin:25px 0 10px;color:#183e73}
+p{margin:12px 0}
+a{color:var(--link);text-underline-offset:4px;text-decoration-thickness:1px}
+a:hover,button:hover{color:#073377}a:focus-visible,button:focus-visible{outline:2px solid #447ec9;outline-offset:4px}
+button{cursor:pointer;background:none;appearance:none;color:inherit;border:0;font:inherit;padding:0}
+code{font: .93em/1.55 Consolas,"Microsoft YaHei UI",monospace;overflow-wrap:anywhere;color:#17467d}
+:where(ul,ol){padding-left:1.4em}
+li{margin:11px 0;padding-left:.25em}li::marker{color:var(--blue);font-weight:700}
+em{font-style:normal}
+.toolbar{background:#fff;border-top:4px solid #163f82;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:3}
+.sheet,.navrow{max-width:1270px;margin:auto;padding-left:36px;padding-right:36px}
+.navrow{display:flex;align-items:center;gap:28px;height:56px;font-size:14px}
+.docname{display:flex;align-items:center;gap:13px;color:var(--ink);font-size:15px;font-weight:650;text-decoration:none}
+.docname span{color:#6381a5;font-weight:400}.docname small{font:15px/1.5 "Segoe UI","Microsoft YaHei UI",sans-serif;font-weight:500;color:var(--blue)}
+.toolbar .navbuttons{margin-left:auto;display:flex;align-items:center;gap:28px}.toolbar .navbuttons button{color:#174579;display:flex;align-items:center;gap:7px}.toolbar .navbuttons button:hover{text-decoration:underline;text-underline-offset:4px}
+.sheet{display:grid;grid-template-columns:217px minmax(0,1fr);gap:56px}
+.outline{align-self:start;position:sticky;top:96px;padding:12px 0 0}
+.outline h2{font-size:13px;letter-spacing:.12em;color:#587393;font-weight:600;margin-bottom:17px}
+.outline a{padding:9px 0 9px 16px;line-height:1.55;display:flex;gap:12px;border-left:2px solid #d6e1ef;color:#445d79;font-size:14px;text-decoration:none}
+.outline a:hover{color:var(--blue)}.outline a[aria-current]{border-left-color:#1458bc;font-weight:700;color:var(--blue)}
+.outline a span{font:14px/1.5 Bahnschrift,"Segoe UI",sans-serif;font-weight:400;color:#7088aa}
+.outline a[aria-current] span{color:inherit}
+.outline .sdoc{padding-top:16px;margin-top:20px;border-top:1px solid #dbe4ef;font-size:13px;color:#5a6e89;line-height:1.85}
+.outline .sdoc small{display:block;font-size:13px}
+.outline .sdoc button{display:block;margin:6px 0;font-weight:600;color:var(--blue)}
+.content{min-width:0;padding:39px 0 60px}
+.titlearea{padding:0 0 23px;border-bottom:1px solid #b8cbe5;margin-bottom:25px}
+.titlearea p{font-size:14px;line-height:1.5;color:#516985;letter-spacing:.016em;margin:11px 0 0}
+.page{margin:0 0 42px}.page+.page{border-top:1.5px solid #b8cbe5;padding-top:31px}
+.pagefoot,.pagehead{display:none}
+.figure{margin:20px 0 17px;break-inside:avoid}
+.figure button{display:block;width:100%;position:relative;cursor:zoom-in}
+.figure img{width:100%;height:auto;display:block}
+.figure button span{position:absolute;padding:3px 10px;background:#123c7e;color:white;right:2px;top:2px;font-size:12px;opacity:0}
+.figure button:hover span,.figure button:focus-visible span{opacity:1}
+.figure figcaption{margin:8px 0 0;font-size:14px;line-height:1.7;color:#506581}
+.tbl{margin:12px 0 20px}
+table{table-layout:fixed;border-collapse:collapse;width:100%;font-size:15px;line-height:1.75}
+th,td{text-align:left;vertical-align:top;padding:11px 14px;border-bottom:1px solid #d6e0ee}
+th{background:#eaf1fb;color:#183d71;border-top:2px solid #1e54a1;font-weight:650}
+th:first-child{width:21%}th:nth-child(2){width:39%}td:first-child{font-weight:600;color:#173b69}
+tbody tr:hover td{background:#f6f9ff}
+.endlinks{border-top:1px solid var(--line);padding-top:15px;display:flex;gap:15px;color:#285184;font-size:14px;justify-content:space-between}
+dialog{margin:auto;padding:0;width:min(97vw,1060px);max-width:100vw;max-height:92dvh;background:white;border:0;box-shadow:0 12px 54px #091a3444;color:var(--txt)}
+dialog::backdrop{background:#081f42aa}
+.dialogbar{position:sticky;top:0;display:flex;justify-content:space-between;background:#103567;align-items:center;min-height:47px;gap:12px;padding:6px 24px;color:white;z-index:1;font-size:15px}
+.dialogbar button{color:white;font-size:14px;white-space:nowrap}.dialogbar button:hover{color:#c7defc}
+#sources article{padding:30px 42px 44px}
+#sources h2{font-size:23px;border-top:1px solid var(--line);margin-top:24px;padding-top:20px}
+#sources h2:first-child{border:0;margin:0;padding:0}
+#sources th:first-child{width:27%}#sources th:nth-child(2){width:31%}
+#sources th:first-child:has(+th:last-child){width:30%}#sources th:nth-child(2):last-child{width:auto}
+#sources td a{white-space:nowrap}
+#zoom{width:min(97vw,1680px)}#zoombody{padding:20px 24px;overflow:auto}
+#zoom img{width:100%;min-width:930px;height:auto;display:block}#zoom .caption{margin:0 24px 20px;color:#36526d;font-size:14px}
+@media screen and (max-width:1120px){.sheet{grid-template-columns:189px minmax(0,1fr);gap:27px}.navrow,.sheet{padding-left:24px;padding-right:24px}.outline a{gap:8px;font-size:13px;padding-left:10px}th,td{padding:9px 10px}.content{padding-top:32px}}
+@media screen and (max-width:940px){.sheet{display:block;max-width:840px}.outline{position:static;display:flex;flex-wrap:wrap;gap:0 18px;padding-top:18px}.outline h2,.sdoc{display:none}.outline a{padding:7px 0;border:0;gap:6px}.content{padding-top:20px}.outline a[aria-current]{font-weight:500}.navrow{height:48px}#sources article{padding:19px}}
+@media screen and (max-width:690px){
+html{scroll-padding-top:67px}body{font-size:15px;line-height:1.79}.sheet,.navrow{padding-left:16px;padding-right:16px}
+.navrow,.toolbar .navbuttons{gap:13px}.toolbar .navbuttons button:last-child{display:none}.docname,.docname small{font-size:14px}.docname{gap:10px}
+.toolbar .navbuttons{font-size:13px}
+.outline{display:grid;grid-template-columns:1fr 1fr;gap:0 7px;border-bottom:1px solid #d6e1ef;padding:10px 0 11px}
+.outline a{padding:4px 0;font-size:12px}.outline a span{font-size:12px}
+h1{font-size:26px}.titlearea{padding-bottom:16px;margin-bottom:18px}.titlearea p{font-size:12px;margin-top:8px}h2{font-size:21px}h2 .num{margin-right:10px}h3{font-size:17px}p{margin:10px 0}
+.page{margin-bottom:26px}.page+.page{padding-top:20px}
+.figure{margin:15px 0}.figure figcaption{font-size:13px}.figure figcaption:after{content:'  ·  点图放大';color:var(--blue)}
+table,tbody,tr,td{display:block;width:100%}thead{display:none}table{border-top:1.5px solid #265ba2;font-size:14px}td{border:0;padding:5px 8px}td:first-child{background:var(--cloud);padding:7px 8px}td+td:before{display:block;content:attr(data-key);font-size:12px;line-height:1.65;color:#325c98;font-weight:650}td:last-child{padding-bottom:10px}tr{border-bottom:1px solid #d6e0ee}
+#sources article{padding:16px 12px}#sources h2{font-size:19px}.dialogbar{padding:7px 12px}#zoombody{padding:10px}#zoom .caption{font-size:13px;margin:0 10px 14px}.endlinks{font-size:12px}
+}
+@page{size:A4;margin:0}
+@media print{
+html,body,.sheet,button{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+body{line-height:1.64;font-size:11pt;color:#172b46;margin:0}
+.toolbar,.outline,.endlinks,dialog,.figure button span{display:none!important}
+.sheet,.content{display:block;max-width:none;width:auto;padding:0;margin:0}.sheet{margin:0}
+.page,.page+.page{position:relative;margin:0;padding:21.5mm 17.5mm 17mm;width:210mm;height:296.8mm;break-after:page;break-inside:avoid;border:0}
+.page:last-of-type{break-after:auto}
+.pagehead,.pagefoot{position:absolute;left:17.5mm;right:17.5mm;display:flex;align-items:center;justify-content:space-between;color:#435d7d;font-size:9pt}
+.pagehead{top:9mm;border-bottom:1pt solid #255496;padding:0 0 2.4mm}.pagefoot{bottom:8mm;border-top:.6pt solid #b3c5dd;padding:2mm 0 0}.pagehead b{color:#174887;letter-spacing:.04em}.pagefoot b{font-size:10pt;color:#144b91}
+.pageinner{font-size:var(--text,11pt);line-height:var(--lead,1.68);display:flow-root}
+h1{font-size:22.7pt;line-height:1.38;letter-spacing:-.02em}
+.titlearea{border:0;padding:0;margin:0 0 5mm}.titlearea p{font-size:9pt;margin:1mm 0 0}
+h2{font-size:17.5pt;margin:0 0 .55em;line-height:1.35;letter-spacing:-.01em}
+#sec1 h2{font-size:13pt;margin-bottom:.4em}
+h3{font-size:1.13em;line-height:1.4;margin:1.14em 0 .58em}
+p{margin:.66em 0}li{margin:.68em 0;padding-left:.12em}
+.figure{margin:.95em 0 .8em}.figure figcaption{font-size:9.55pt;line-height:1.55;margin-top:.43em}
+.tbl{margin:.56em 0 1.06em}
+table{font-size:var(--tbl, .95em);line-height:var(--tl,1.6)}
+th,td{padding:var(--py,.52em) .7em}th{border-top:1.2pt solid #1e54a1}
+.pageinner>:last-child{margin-bottom:0}
+}
+
+.titlearea .version{white-space:nowrap;margin-left:1.45em}
+@media screen and (max-width:560px){.titlearea .version{display:block;margin-left:0;margin-top:3px}.titlearea p{line-height:1.35}}
+
+#sources tr.seen td{background:#dcecff;color:#113965}#sources tr.seen td:first-child{box-shadow:inset 3px 0 #1452b0}
+a.pin,.reviewrefs button{display:inline-block;color:#1656a3;background:#eff5ff;font:600 13px/1.65 Consolas,monospace;margin:0 2px;padding:0 5px;border-radius:3px;text-decoration:none}
+a.pin:hover,.reviewrefs button:hover{color:white;background:#164f95}
+.reviewrefs{display:flex;align-items:center;margin-top:19px;gap:5px;font-size:13px;color:#55718e;flex-wrap:wrap}
+.reviewrefs span{padding-right:5px}
+.reviewrefs .primarylink{font:inherit;margin-left:10px;background:transparent;text-decoration:underline}
+.outline a{padding-left:12px;padding-right:1px;gap:10px}.outline a span{flex-shrink:0}
+#sources code{font-size:.92em}
+@media print{
+.reviewrefs{display:none}
+a.pin{color:#164c94;font-size:8pt;background:transparent;font-weight:500;padding:0 1px;text-decoration:underline}
+}
+@media screen and (max-width:690px){
+.outline a{padding-left:0;gap:4px}.outline{align-items:center}
+#sources .tbl tr:has(td a) td:first-child{word-break:break-word}
+}
+
+.srcsample{margin:6px 0 0}
+.srcsample summary{color:#1656a3;font-size:13px;cursor:pointer}
+.srcsample div{font:12px/1.6 Consolas,monospace;margin:8px 0;color:#315883;overflow-wrap:anywhere}
+.srcsample pre{white-space:pre-wrap;background:#122e51;color:#f3f8ff;font:13px/1.7 Consolas,monospace;padding:11px;margin:8px 0;border-radius:3px;overflow-wrap:anywhere}
+
+h2 .num{display:inline-block}
+.outline{top:74px;max-height:calc(100vh - 85px)}
+.outline a{font-size:14px;padding:8px 0 8px 10px;gap:9px}
+.outline a span{width:32px}
+#sec1 th:first-child{width:18%}#sec1 th:nth-child(2){width:47%}
+#sec2 th:first-child{width:23%}#sec2 th:nth-child(2){width:36%}
+#sec3 th:first-child{width:17%}#sec3 th:nth-child(2){width:22%}#sec3 th:nth-child(3){width:22%}
+#sec4 th:first-child{width:22%}#sec4 th:nth-child(2){width:43%}
+#sec5 th:first-child{width:17%}#sec5 th:nth-child(2){width:39%}
+#sec7 th:first-child{width:16%}#sec7 th:nth-child(2){width:30%}
+#sec8 th:first-child{width:25%}#sec8 th:nth-child(2){width:22%}#sec8 th:nth-child(3){width:35%}
+#sec9 th:first-child{width:19%}#sec9 th:nth-child(2){width:48%}
+#sec10 .tbl:first-of-type th:nth-child(2){width:21%}
+#sec10 .tbl:last-of-type th:nth-child(2){width:43%}
+#sec11 .tbl:first-of-type th:first-child{width:47%}
+#sec11 .tbl:last-of-type th:first-child{width:27%}
+#sec11 .tbl:last-of-type th:nth-child(2){width:33%}
+.tbl th:nth-child(2):last-child{width:auto}
+#sec11 a{font-weight:500;text-decoration:underline}
+#sec11 td a{overflow-wrap:normal}
+.simlink{color:#174d99;font-weight:650;font-size:15px;border-bottom:1px solid #83a5d0;display:inline-block;margin-bottom:5px}
+#share:not([hidden]){display:flex;padding:13px 26px;align-items:center;gap:8px 23px;flex-wrap:wrap;background:#edf4fe;font-size:15px}
+#share label{font-weight:650;color:#134987}#alloc{flex:1;min-width:140px;max-width:475px;accent-color:#1a58ad}
+#reset{font-size:14px;border:1px solid #8dacd7;background:white;color:#15427b;border-radius:4px;padding:3px 11px}
+#params{flex-basis:100%;color:#405776;font-size:14px}
+@media screen and (max-width:1120px){.outline a{font-size:13px;gap:5px}}
+@media screen and (max-width:940px){.outline{position:static;top:auto;max-height:none;padding-top:14px}.outline a{padding:6px 0}}
+@media screen and (max-width:690px){.outline a{font-size:12px;line-height:1.35;gap:3px}.outline a span{width:27px;font-size:12px}h2 .num{margin-right:8px}#share:not([hidden]){padding:10px 15px}#share label{width:100%}#params{font-size:13px}.dialogbar span{font-size:14px}}
+@media print{
+.simlink,#share{display:none!important}
+#sec3,#sec9,#sec10{--tbl:.92em;--py:.45em;--tl:1.57}
+#sec5,#sec7{--tbl:.935em;--py:.48em}
+#sec1 h1{font-size:21pt}
+#sec3 th,#sec3 td,#sec8 th,#sec8 td{padding-left:.5em;padding-right:.52em}
+#sec11 th,#sec11 td{padding-top:.64em;padding-bottom:.64em}
+}
+
+@media screen and (min-width:680px){.titlepart{display:inline-block}h1{text-wrap:wrap}.titlearea{padding-bottom:18px}}
+@media print{
+.titlepart{display:block}h1{text-wrap:wrap}
+#sec1 h1{font-size:20.6pt;line-height:1.25}
+#sec2,#sec3,#sec4,#sec8,#sec11 {--tl:1.65;--py:.59em;--lead:1.73}
+#sec6 .tbl{margin:.4em 0 .55em}#sec6 th,#sec6 td{padding:.32em .5em}#sec6 th:first-child{width:17%}#sec6 th:nth-child(2){width:45%}
+#sec9{--tl:1.64;--py:.56em}
+}
+#sec6 th:first-child{width:17%}#sec6 th:nth-child(2){width:45%}
+
+@media screen and (max-width:690px){#zoom:has(#share:not([hidden])) img{min-width:0;width:100%}}
+
+@media print{.proposal #sec4{--py:.43em;--tl:1.56;--lead:1.65}.proposal #sec4 li{margin:.43em 0}.proposal #sec4 h3{margin-top:.85em}}
+</style></head><body class="proposal"><header class="toolbar"><div class="navrow"><a href="#top" class="docname">KV 传输<span>/</span><small>实验方案</small></a><div class="navbuttons"><button type="button" data-notes>实施与源码依据</button><button type="button" id="print">打印</button></div></div></header><div class="sheet" id="top"><aside class="outline"><h2>目录</h2><a href="#sec1"><span>01</span>研究范围与业务路径</a><a href="#sec2"><span>02</span>请求合批与完成</a><a href="#sec3"><span>03</span>业务语义与字段</a><a href="#sec4"><span>04.1</span>传统 TE 路线</a><a href="#sec5"><span>04.2</span>TENT 路线</a><a href="#sec6"><span>05</span>共同调度目标</a><a href="#sec7"><span>06.1</span>从业务等级到队列</a><a href="#sec8"><span>06.2</span>带宽和完成时间</a><a href="#sec9"><span>07</span>实验矩阵与归因</a><a href="#sec10"><span>08</span>改造范围与验收</a><a href="#sec11"><span>09</span>公开资料与来源</a><div class="sdoc">资料<button type="button" data-notes>实施与源码依据　↗</button><small>点击插图可放大</small></div></aside><main class="content"><section class="page" id="sec1"><div class="pagehead"><b>KV Cache　 /　技术方案</b><span>V7　 ·　评审稿</span></div><div class="pageinner"><div class="titlearea"><h1>基于业务语义的 KV Cache <span class="titlepart">多流调度与 RoCE 优化实验方案</span></h1>
+<p><em>V7　技术评审稿<span class="version">vLLM-Ascend v0.30.0　/　Mooncake v0.3.13</span></em></p>
+</div><h2><span class="num">01</span>研究目标与范围</h2><p>当多笔 KV 传输争用同一出口时，优先满足阻塞推理的传输需求，同时控制后台积压和总吞吐损失。<strong>主指标是计算端实际少等了多久。</strong> 发出顺序、传输完成和计算恢复分别记录。</p>
+<p>并行评估两条软件路线。路线一在传统 TE 的提交入口前新增调度器。路线二复用 TENT 的原生队列，补齐业务字段与提交适配。两条路线使用相同的业务负载和验收口径，分别验证端侧调度和 RoCE 服务分级。</p>
+<figure class="figure"><button type="button" aria-label="放大查看图示 两台服务器上的直传、远端存取和本机回写"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjQwIiBoZWlnaHQ9IjQ2NCIgdmlld0JveD0iMCAwIDEyNDAgNDY0IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IlAg56uv6YCQ5bGC55u05Lyg5LiO6L+c56uv5YaZ5rGg55qE5Li75pWw5o2u5ZCM5ZCR77yMUCDor7vlj5bml7botJ/ovb3mlrnlkJHlj43ovazvvIxEIOWbnuWGmeWPr+iDveWPquWcqOacrOacuuOAgiI+PGRlZnM+PG1hcmtlciBpZD0idDM2NWE4NyIgbWFya2VyVW5pdHM9InVzZXJTcGFjZU9uVXNlIiBtYXJrZXJXaWR0aD0iMTIiIG1hcmtlckhlaWdodD0iMTIiIHJlZlg9IjExIiByZWZZPSI2IiBvcmllbnQ9ImF1dG8tc3RhcnQtcmV2ZXJzZSI+PHBhdGggZD0iTTAgMCBMMTIgNiBMMCAxMiBaIiBmaWxsPSIjMzY1YTg3Ii8+PC9tYXJrZXI+PG1hcmtlciBpZD0idDEwNTNiYyIgbWFya2VyVW5pdHM9InVzZXJTcGFjZU9uVXNlIiBtYXJrZXJXaWR0aD0iMTIiIG1hcmtlckhlaWdodD0iMTIiIHJlZlg9IjExIiByZWZZPSI2IiBvcmllbnQ9ImF1dG8tc3RhcnQtcmV2ZXJzZSI+PHBhdGggZD0iTTAgMCBMMTIgNiBMMCAxMiBaIiBmaWxsPSIjMTA1M2JjIi8+PC9tYXJrZXI+PC9kZWZzPjxyZWN0IHg9IjEiIHk9IjEiIHdpZHRoPSIxMjM4IiBoZWlnaHQ9IjQ2MiIgZmlsbD0iI2ZmZmZmZiIgc3Ryb2tlPSIjYjljZWU4IiBzdHJva2Utd2lkdGg9IjEuNSIgcng9IjEiLz48cmVjdCB4PSIyIiB5PSIyIiB3aWR0aD0iNDY3IiBoZWlnaHQ9IjQ2MCIgZmlsbD0iI2Y1ZjhmYyIgc3Ryb2tlPSJub25lIiBzdHJva2Utd2lkdGg9IjEuNiIgcng9IjMiLz48cmVjdCB4PSI3NzIiIHk9IjIiIHdpZHRoPSI0NjYiIGhlaWdodD0iNDYwIiBmaWxsPSIjZjVmOGZjIiBzdHJva2U9Im5vbmUiIHN0cm9rZS13aWR0aD0iMS42IiByeD0iMyIvPjxyZWN0IHg9IjIiIHk9IjIiIHdpZHRoPSI0NjYiIGhlaWdodD0iNTciIGZpbGw9IiMxMDJkNTQiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIwIiByeD0iMCIvPjx0ZXh0IGRhdGEtd2lkdGg9IjQwNiIgeD0iMzAiIHk9IjM4LjQiIHRleHQtYW5jaG9yPSJzdGFydCIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjQiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiNmZmZmZmYiPlAg56uvICAvICBQcmVmaWxsPC90ZXh0PjxyZWN0IHg9Ijc3MiIgeT0iMiIgd2lkdGg9IjQ2NiIgaGVpZ2h0PSI1NyIgZmlsbD0iIzEwMmQ1NCIgc3Ryb2tlPSJub25lIiBzdHJva2Utd2lkdGg9IjAiIHJ4PSIwIi8+PHRleHQgZGF0YS13aWR0aD0iNDA2IiB4PSI4MDAiIHk9IjM4LjQiIHRleHQtYW5jaG9yPSJzdGFydCIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjQiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiNmZmZmZmYiPkQg56uvICAvICBEZWNvZGU8L3RleHQ+PHRleHQgZGF0YS13aWR0aD0iMzAyIiB4PSI2MjEiIHk9IjM4LjA1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMyIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzEwNTNiYyI+Um9DRSDnvZHnu5w8L3RleHQ+PHJlY3QgeD0iMjYiIHk9Ijg0IiB3aWR0aD0iNDE2IiBoZWlnaHQ9Ijk4IiBmaWxsPSIjZmZmZmZmIiBzdHJva2U9IiNiOWNlZTgiIHN0cm9rZS13aWR0aD0iMS41IiByeD0iNSIvPjxyZWN0IHg9IjI2IiB5PSI5NCIgd2lkdGg9IjUiIGhlaWdodD0iNzgiIGZpbGw9IiMxMDUzYmMiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIwIiByeD0iMSIvPjx0ZXh0IGRhdGEtd2lkdGg9IjM4MiIgeD0iNDgiIHk9IjEyNC43NSIgdGV4dC1hbmNob3I9InN0YXJ0IiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyNSIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzEwM2I3YiI+6YCQ5bGC55u05Lyg5Y+R6YCB57q/56iLPC90ZXh0Pjx0ZXh0IGRhdGEtd2lkdGg9IjM4MiIgeD0iNDgiIHk9IjE1OC4zNSIgdGV4dC1hbmNob3I9InN0YXJ0IiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMSIgZm9udC13ZWlnaHQ9IjQwMCIgZmlsbD0iIzUxNjk4NyI+TW9vbmNha2VMYXllcndpc2VDb25uZWN0b3I8L3RleHQ+PHJlY3QgeD0iMjYiIHk9IjIxNiIgd2lkdGg9IjQxNiIgaGVpZ2h0PSI5OCIgZmlsbD0iI2ZmZmZmZiIgc3Ryb2tlPSIjYjljZWU4IiBzdHJva2Utd2lkdGg9IjEuNSIgcng9IjUiLz48cmVjdCB4PSIyNiIgeT0iMjI2IiB3aWR0aD0iNSIgaGVpZ2h0PSI3OCIgZmlsbD0iIzEwNTNiYyIgc3Ryb2tlPSJub25lIiBzdHJva2Utd2lkdGg9IjAiIHJ4PSIxIi8+PHRleHQgZGF0YS13aWR0aD0iMzgyIiB4PSI0OCIgeT0iMjU2Ljc1IiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjI1IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMTAzYjdiIj5TdG9yZSDlhpnlhaXnur/nqIs8L3RleHQ+PHRleHQgZGF0YS13aWR0aD0iMzgyIiB4PSI0OCIgeT0iMjkwLjM1IiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIxIiBmb250LXdlaWdodD0iNDAwIiBmaWxsPSIjNTE2OTg3Ij5Bc2NlbmRTdG9yZUNvbm5lY3RvcjwvdGV4dD48cmVjdCB4PSIyNiIgeT0iMzQ4IiB3aWR0aD0iNDE2IiBoZWlnaHQ9IjkyIiBmaWxsPSIjZmZmZmZmIiBzdHJva2U9IiNiOWNlZTgiIHN0cm9rZS13aWR0aD0iMS41IiByeD0iNSIvPjxyZWN0IHg9IjI2IiB5PSIzNTgiIHdpZHRoPSI1IiBoZWlnaHQ9IjcyIiBmaWxsPSIjMTA1M2JjIiBzdHJva2U9Im5vbmUiIHN0cm9rZS13aWR0aD0iMCIgcng9IjEiLz48dGV4dCBkYXRhLXdpZHRoPSIzODIiIHg9IjQ4IiB5PSIzODUuNzUiIHRleHQtYW5jaG9yPSJzdGFydCIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjUiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMxMDNiN2IiPlN0b3JlIOivu+WPlue6v+eoizwvdGV4dD48dGV4dCBkYXRhLXdpZHRoPSIzODIiIHg9IjQ4IiB5PSI0MTkuMzUiIHRleHQtYW5jaG9yPSJzdGFydCIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjEiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiM1MTY5ODciPuaMieWxguivt+axguW3suWPkeW4g+WvueixoTwvdGV4dD48cmVjdCB4PSI4MDkiIHk9Ijg0IiB3aWR0aD0iNDAwIiBoZWlnaHQ9Ijk4IiBmaWxsPSIjZTFlZGZmIiBzdHJva2U9IiNiOWNlZTgiIHN0cm9rZS13aWR0aD0iMS41IiByeD0iNSIvPjxyZWN0IHg9IjgwOSIgeT0iOTQiIHdpZHRoPSI1IiBoZWlnaHQ9Ijc4IiBmaWxsPSIjMTk1YmE2IiBzdHJva2U9Im5vbmUiIHN0cm9rZS13aWR0aD0iMCIgcng9IjEiLz48dGV4dCBkYXRhLXdpZHRoPSIzNjYiIHg9IjgzMSIgeT0iMTI0Ljc1IiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjI1IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMTAyZDU0Ij5EIOWNoSBIQk08L3RleHQ+PHRleHQgZGF0YS13aWR0aD0iMzY2IiB4PSI4MzEiIHk9IjE1OC4zNSIgdGV4dC1hbmNob3I9InN0YXJ0IiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMSIgZm9udC13ZWlnaHQ9IjQwMCIgZmlsbD0iIzUxNjk4NyI+5o6l5pS26ZyA6KaB55qEIEtWIOaVsOaNrjwvdGV4dD48cmVjdCB4PSI4MDkiIHk9IjI3OCIgd2lkdGg9IjQwMCIgaGVpZ2h0PSIxNjIiIGZpbGw9IiNlMWVkZmYiIHN0cm9rZT0iI2I5Y2VlOCIgc3Ryb2tlLXdpZHRoPSIxLjUiIHJ4PSI1Ii8+PHJlY3QgeD0iODA5IiB5PSIyODgiIHdpZHRoPSI1IiBoZWlnaHQ9IjE0MiIgZmlsbD0iIzE5NWJhNiIgc3Ryb2tlPSJub25lIiBzdHJva2Utd2lkdGg9IjAiIHJ4PSIxIi8+PHRleHQgZGF0YS13aWR0aD0iMzY2IiB4PSI4MzEiIHk9IjM1MC43NSIgdGV4dC1hbmNob3I9InN0YXJ0IiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyNSIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzEwMmQ1NCI+PC90ZXh0Pjx0ZXh0IGRhdGEtd2lkdGg9IjM2NiIgeD0iODMxIiB5PSIzODQuMzUiIHRleHQtYW5jaG9yPSJzdGFydCIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjEiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiM1MTY5ODciPjwvdGV4dD48dGV4dCBkYXRhLXdpZHRoPSIzNDAiIHg9IjgzMSIgeT0iMzI5LjEiIHRleHQtYW5jaG9yPSJzdGFydCIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjYiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMxMDJkNTQiPkQg5Li75py65YaF5a2YPC90ZXh0Pjx0ZXh0IGRhdGEtd2lkdGg9IjM1MCIgeD0iODMxIiB5PSIzNjcuMDUiIHRleHQtYW5jaG9yPSJzdGFydCIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjMiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMxOTViYTYiPk1vb25jYWtlIFN0b3JlPC90ZXh0Pjx0ZXh0IGRhdGEtd2lkdGg9IjM1MCIgeD0iODMxIiB5PSI0MDcuMzUiIHRleHQtYW5jaG9yPSJzdGFydCIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjEiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiM1MTY5ODciPuS7peWunumZheWGheWtmOWJr+acrOS4uuWHhjwvdGV4dD48bGluZSB4MT0iMTAwOCIgeTE9IjE4MyIgeDI9IjEwMDgiIHkyPSIyNzUiIHN0cm9rZT0iIzM2NWE4NyIgc3Ryb2tlLXdpZHRoPSIyLjciIG1hcmtlci1lbmQ9InVybCgjdDM2NWE4NykiIC8+PHRleHQgZGF0YS13aWR0aD0iMTkyIiB4PSIxMDI2IiB5PSIyMzYuNyIgdGV4dC1hbmNob3I9InN0YXJ0IiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMiIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzM2NWE4NyI+RjQgIOacrOWcsOWbnuWGmTwvdGV4dD48bGluZSB4MT0iNDQzIiB5MT0iMTQyIiB4Mj0iODA2IiB5Mj0iMTQyIiBzdHJva2U9IiMxMDUzYmMiIHN0cm9rZS13aWR0aD0iMy40IiBtYXJrZXItZW5kPSJ1cmwoI3QxMDUzYmMpIiAvPjx0ZXh0IGRhdGEtd2lkdGg9IjMwMiIgeD0iNjIxIiB5PSIxMjMuMDUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIzIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMTA1M2JjIj5GMSAgIOmAkOWxguaOqOmAgTwvdGV4dD48bGluZSB4MT0iNDQzIiB5MT0iMjkxIiB4Mj0iODA2IiB5Mj0iMjkxIiBzdHJva2U9IiMxMDUzYmMiIHN0cm9rZS13aWR0aD0iMy40IiBtYXJrZXItZW5kPSJ1cmwoI3QxMDUzYmMpIiAvPjx0ZXh0IGRhdGEtd2lkdGg9IjMwMiIgeD0iNjIxIiB5PSIyNzIuMDUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIzIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMTA1M2JjIj5GMiAgIOi/nOerr+WGmeaxoDwvdGV4dD48bGluZSB4MT0iODA4IiB5MT0iNDA1IiB4Mj0iNDQ0IiB5Mj0iNDA1IiBzdHJva2U9IiMzNjVhODciIHN0cm9rZS13aWR0aD0iMy40IiBtYXJrZXItZW5kPSJ1cmwoI3QzNjVhODcpIiAvPjx0ZXh0IGRhdGEtd2lkdGg9IjMwMiIgeD0iNjIxIiB5PSIzODYuMDUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIzIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMzY1YTg3Ij5GMyAgIOivu+WbnuaVsOaNrjwvdGV4dD48L3N2Zz4=" alt="两台服务器上的直传、远端存取和本机回写"><span>放大图示</span></button><figcaption>图 1　按主要数据方向划分业务。F1、F2 可能同向竞争，F3 的读请求与返回数据方向相反。</figcaption></figure>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>业务</th>
+<th>入口和落点</th>
+<th>在实验中的作用</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>F1　KV 直传</td>
+<td>P 设备显存到 D 设备显存。主测逐层推送，普通直传单独验证。</td>
+<td>比较同一路径上的多笔请求，再与 F2 叠加。</td>
+</tr>
+<tr>
+<td>F2　远端写入</td>
+<td>P 写入 D 主机上的 Store 内存副本。</td>
+<td>构造同向竞争，核实真实副本和实际出口。</td>
+</tr>
+<tr>
+<td>F3　按需读取</td>
+<td>P 从远端 Store 读回已发布对象。</td>
+<td>比较同方向上的按需读取与预取。</td>
+</tr>
+<tr>
+<td>F4　本机回写</td>
+<td>D 向同机 Store 写入。</td>
+<td>作为本地干扰对照，按实际落点核实。</td>
+</tr>
+</tbody></table></div>
+<p><strong>范围</strong>　优先验证逐层路径。非逐层路径也可按独立请求或子批调度。若整次调用不可再分，就只能在调用之间重选。</p>
+</div><div class="pagefoot"><span>研究目标与范围</span><span><b>01</b>　/　11</span></div></section><section class="page" id="sec2"><div class="pagehead"><b>KV Cache　 /　技术方案</b><span>V7　 ·　评审稿</span></div><div class="pageinner"><h2><span class="num">02</span>合批规则与完成条件</h2><p>A、B 是两个推理请求，可以由同一个 Worker 和发送线程处理。对逐层直传，两个请求要共用一次同步写，必须同时满足两项条件。</p>
+<ol>
+<li><strong>进入同一发送任务。</strong> 同一 Worker 在当前执行步骤处理同一层组时，A、B 均有有效 KV 数据，且被加入同一个 <code>SendTask</code>。</li>
+<li><strong>命中同一会话。</strong> 远端主机与 TE 服务端口相同。发送线程将两份地址列表追加到同一组，向 TE 发起一次同步写。两段输入文本可以完全不同。</li>
+</ol>
+<figure class="figure"><button type="button" aria-label="放大查看图示 两个请求共用一次同步写时的完成边界"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjQwIiBoZWlnaHQ9IjQxNCIgdmlld0JveD0iMCAwIDEyNDAgNDE0IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IuS4pOeslOivt+axguaMieWQjOS4gOS8muivneiBmuWQiO+8jOekuuS+i+acieWbm+S4quWcsOWdgOmhueOAguacrOS7u+WKoei/lOWbnuWQjuaJjeaMieivt+axgumAmuefpeOAgiI+PGRlZnM+PG1hcmtlciBpZD0idDM2NWE4NyIgbWFya2VyVW5pdHM9InVzZXJTcGFjZU9uVXNlIiBtYXJrZXJXaWR0aD0iMTIiIG1hcmtlckhlaWdodD0iMTIiIHJlZlg9IjExIiByZWZZPSI2IiBvcmllbnQ9ImF1dG8tc3RhcnQtcmV2ZXJzZSI+PHBhdGggZD0iTTAgMCBMMTIgNiBMMCAxMiBaIiBmaWxsPSIjMzY1YTg3Ii8+PC9tYXJrZXI+PG1hcmtlciBpZD0idDEwNTNiYyIgbWFya2VyVW5pdHM9InVzZXJTcGFjZU9uVXNlIiBtYXJrZXJXaWR0aD0iMTIiIG1hcmtlckhlaWdodD0iMTIiIHJlZlg9IjExIiByZWZZPSI2IiBvcmllbnQ9ImF1dG8tc3RhcnQtcmV2ZXJzZSI+PHBhdGggZD0iTTAgMCBMMTIgNiBMMCAxMiBaIiBmaWxsPSIjMTA1M2JjIi8+PC9tYXJrZXI+PC9kZWZzPjxyZWN0IHg9IjEiIHk9IjEiIHdpZHRoPSIxMjM4IiBoZWlnaHQ9IjQxMiIgZmlsbD0iI2ZmZmZmZiIgc3Ryb2tlPSIjYjljZWU4IiBzdHJva2Utd2lkdGg9IjEuNSIgcng9IjEiLz48dGV4dCBkYXRhLXdpZHRoPSIyNDEiIHg9IjI1IiB5PSI0My4zNSIgdGV4dC1hbmNob3I9InN0YXJ0IiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMSIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzM2NWE4NyI+5b2T5YmN5bGC55qE5Lik5Liq6K+35rGCPC90ZXh0PjxsaW5lIHgxPSIyNSIgeTE9IjYxIiB4Mj0iMjY2IiB5Mj0iNjEiIHN0cm9rZT0iI2I5Y2VlOCIgc3Ryb2tlLXdpZHRoPSIxLjUiIC8+PHRleHQgZGF0YS13aWR0aD0iMzYwIiB4PSIzMTAiIHk9IjQzLjM1IiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIxIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMzY1YTg3Ij7lkIzkuIDkuKrlj5HpgIHku7vliqE8L3RleHQ+PGxpbmUgeDE9IjMxMCIgeTE9IjYxIiB4Mj0iNjcwIiB5Mj0iNjEiIHN0cm9rZT0iI2I5Y2VlOCIgc3Ryb2tlLXdpZHRoPSIxLjUiIC8+PHRleHQgZGF0YS13aWR0aD0iMjE1IiB4PSI3MTkiIHk9IjQzLjM1IiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIxIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMzY1YTg3Ij7lkIzkuIDkvJror508L3RleHQ+PGxpbmUgeDE9IjcxOSIgeTE9IjYxIiB4Mj0iOTM0IiB5Mj0iNjEiIHN0cm9rZT0iI2I5Y2VlOCIgc3Ryb2tlLXdpZHRoPSIxLjUiIC8+PHRleHQgZGF0YS13aWR0aD0iMjI1IiB4PSI5ODgiIHk9IjQzLjM1IiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIxIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMzY1YTg3Ij7or7fmsYLnuqflrozmiJA8L3RleHQ+PGxpbmUgeDE9Ijk4OCIgeTE9IjYxIiB4Mj0iMTIxMyIgeTI9IjYxIiBzdHJva2U9IiNiOWNlZTgiIHN0cm9rZS13aWR0aD0iMS41IiAvPjxyZWN0IHg9IjI1IiB5PSI5MyIgd2lkdGg9IjIxOCIgaGVpZ2h0PSI5OCIgZmlsbD0iI2Y1ZjhmYyIgc3Ryb2tlPSIjYjljZWU4IiBzdHJva2Utd2lkdGg9IjEuNSIgcng9IjUiLz48cmVjdCB4PSIyNSIgeT0iMTAzIiB3aWR0aD0iNSIgaGVpZ2h0PSI3OCIgZmlsbD0iIzM2NWE4NyIgc3Ryb2tlPSJub25lIiBzdHJva2Utd2lkdGg9IjAiIHJ4PSIxIi8+PHRleHQgZGF0YS13aWR0aD0iMTg0IiB4PSI0NyIgeT0iMTMzLjc1IiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjI1IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMTAyZDU0Ij7or7fmsYIgQTwvdGV4dD48dGV4dCBkYXRhLXdpZHRoPSIxODQiIHg9IjQ3IiB5PSIxNjcuMzUiIHRleHQtYW5jaG9yPSJzdGFydCIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjEiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiM1MTY5ODciPuWcsOWdgOmhuSBh4oKB44CBYeKCgjwvdGV4dD48cmVjdCB4PSIyNSIgeT0iMjIyIiB3aWR0aD0iMjE4IiBoZWlnaHQ9Ijk4IiBmaWxsPSIjZWVmNGZmIiBzdHJva2U9IiNiOWNlZTgiIHN0cm9rZS13aWR0aD0iMS41IiByeD0iNSIvPjxyZWN0IHg9IjI1IiB5PSIyMzIiIHdpZHRoPSI1IiBoZWlnaHQ9Ijc4IiBmaWxsPSIjMTA1M2JjIiBzdHJva2U9Im5vbmUiIHN0cm9rZS13aWR0aD0iMCIgcng9IjEiLz48dGV4dCBkYXRhLXdpZHRoPSIxODQiIHg9IjQ3IiB5PSIyNjIuNzUiIHRleHQtYW5jaG9yPSJzdGFydCIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjUiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMxMDNiN2IiPuivt+axgiBCPC90ZXh0Pjx0ZXh0IGRhdGEtd2lkdGg9IjE4NCIgeD0iNDciIHk9IjI5Ni4zNSIgdGV4dC1hbmNob3I9InN0YXJ0IiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMSIgZm9udC13ZWlnaHQ9IjQwMCIgZmlsbD0iIzUxNjk4NyI+5Zyw5Z2A6aG5IGLigoHjgIFi4oKCPC90ZXh0PjxsaW5lIHgxPSIyNDQiIHkxPSIxNDIiIHgyPSIyNzkiIHkyPSIxNDIiIHN0cm9rZT0iIzM2NWE4NyIgc3Ryb2tlLXdpZHRoPSIyLjQiIC8+PGxpbmUgeDE9IjI3OSIgeTE9IjE0MiIgeDI9IjI3OSIgeTI9IjIwNiIgc3Ryb2tlPSIjMzY1YTg3IiBzdHJva2Utd2lkdGg9IjIuNCIgLz48bGluZSB4MT0iMjc5IiB5MT0iMjA2IiB4Mj0iMzEzIiB5Mj0iMjA2IiBzdHJva2U9IiMzNjVhODciIHN0cm9rZS13aWR0aD0iMi40IiBtYXJrZXItZW5kPSJ1cmwoI3QzNjVhODcpIiAvPjxsaW5lIHgxPSIyNDQiIHkxPSIyNzEiIHgyPSIyNzkiIHkyPSIyNzEiIHN0cm9rZT0iIzEwNTNiYyIgc3Ryb2tlLXdpZHRoPSIyLjQiIC8+PGxpbmUgeDE9IjI3OSIgeTE9IjI3MSIgeDI9IjI3OSIgeTI9IjIwNiIgc3Ryb2tlPSIjMTA1M2JjIiBzdHJva2Utd2lkdGg9IjIuNCIgLz48cmVjdCB4PSIzMTYiIHk9Ijk4IiB3aWR0aD0iMzQ4IiBoZWlnaHQ9IjIxNiIgZmlsbD0iI2ZmZmZmZiIgc3Ryb2tlPSIjYjljZWU4IiBzdHJva2Utd2lkdGg9IjEuNiIgcng9IjUiLz48dGV4dCBkYXRhLXdpZHRoPSIzNDIiIHg9IjQ5MCIgeT0iMTQ0LjA1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMyIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzEwMmQ1NCI+5oyJ6L+c56uv5Li75py65ZKM56uv5Y+j5ZCI5om5PC90ZXh0PjxyZWN0IHg9IjMzNiIgeT0iMTc0IiB3aWR0aD0iNzEiIGhlaWdodD0iNTciIGZpbGw9IiNlM2ViZjYiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIwIiByeD0iNCIvPjx0ZXh0IGRhdGEtd2lkdGg9IjY1IiB4PSIzNzEuNSIgeT0iMjExLjYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjI2IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMzY1YTg3Ij5h4oKBPC90ZXh0PjxyZWN0IHg9IjQxNCIgeT0iMTc0IiB3aWR0aD0iNzEiIGhlaWdodD0iNTciIGZpbGw9IiNlM2ViZjYiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIwIiByeD0iNCIvPjx0ZXh0IGRhdGEtd2lkdGg9IjY1IiB4PSI0NDkuNSIgeT0iMjExLjYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjI2IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMzY1YTg3Ij5h4oKCPC90ZXh0PjxyZWN0IHg9IjQ5MiIgeT0iMTc0IiB3aWR0aD0iNzEiIGhlaWdodD0iNTciIGZpbGw9IiMxMDUzYmMiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIwIiByeD0iNCIvPjx0ZXh0IGRhdGEtd2lkdGg9IjY1IiB4PSI1MjcuNSIgeT0iMjExLjYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjI2IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjZmZmZmZmIj5i4oKBPC90ZXh0PjxyZWN0IHg9IjU3MCIgeT0iMTc0IiB3aWR0aD0iNzEiIGhlaWdodD0iNTciIGZpbGw9IiMxMDUzYmMiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIwIiByeD0iNCIvPjx0ZXh0IGRhdGEtd2lkdGg9IjY1IiB4PSI2MDUuNSIgeT0iMjExLjYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjI2IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjZmZmZmZmIj5i4oKCPC90ZXh0Pjx0ZXh0IGRhdGEtd2lkdGg9IjM0MCIgeD0iNDkwIiB5PSIyNzguMzUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIxIiBmb250LXdlaWdodD0iNDAwIiBmaWxsPSIjNTE2OTg3Ij7kuIDkuKrliJfooajvvIzlm5vkuKrlnLDlnYDpobk8L3RleHQ+PGxpbmUgeDE9IjY2NCIgeTE9IjIwNiIgeDI9IjcxMyIgeTI9IjIwNiIgc3Ryb2tlPSIjMTA1M2JjIiBzdHJva2Utd2lkdGg9IjIuNyIgbWFya2VyLWVuZD0idXJsKCN0MTA1M2JjKSIgLz48cmVjdCB4PSI3MTciIHk9IjEwNCIgd2lkdGg9IjIyMCIgaGVpZ2h0PSIyMDUiIGZpbGw9IiMxMDJkNTQiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIwIiByeD0iNiIvPjx0ZXh0IGRhdGEtd2lkdGg9IjIxNCIgeD0iODI3IiB5PSIxNTguMSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjYiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiNmZmZmZmYiPuS4gOasoeWQjOatpeWGmTwvdGV4dD48bGluZSB4MT0iNzQ0IiB5MT0iMTg0IiB4Mj0iOTEwIiB5Mj0iMTg0IiBzdHJva2U9IiM3MzlhZDAiIHN0cm9rZS13aWR0aD0iMS41IiAvPjx0ZXh0IGRhdGEtd2lkdGg9IjIxNCIgeD0iODI3IiB5PSIyMjYuNyIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjIiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiNmZmZmZmYiPuetieW+heaVtOaJuei/lOWbnjwvdGV4dD48dGV4dCBkYXRhLXdpZHRoPSIyMTQiIHg9IjgyNyIgeT0iMjY0LjM1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMSIgZm9udC13ZWlnaHQ9IjQwMCIgZmlsbD0iI2E5Y2NmZiI+6L+U5Zue5Y+R6YCB57q/56iLPC90ZXh0PjxsaW5lIHgxPSI5MzgiIHkxPSIyMDYiIHgyPSI5NjYiIHkyPSIyMDYiIHN0cm9rZT0iIzM2NWE4NyIgc3Ryb2tlLXdpZHRoPSIyLjUiIC8+PGxpbmUgeDE9Ijk2NiIgeTE9IjIwNiIgeDI9Ijk2NiIgeTI9IjE0MiIgc3Ryb2tlPSIjMzY1YTg3IiBzdHJva2Utd2lkdGg9IjIuNSIgLz48bGluZSB4MT0iOTY2IiB5MT0iMTQyIiB4Mj0iOTkyIiB5Mj0iMTQyIiBzdHJva2U9IiMzNjVhODciIHN0cm9rZS13aWR0aD0iMi41IiBtYXJrZXItZW5kPSJ1cmwoI3QzNjVhODcpIiAvPjxsaW5lIHgxPSI5NjYiIHkxPSIyMDYiIHgyPSI5NjYiIHkyPSIyNzEiIHN0cm9rZT0iIzEwNTNiYyIgc3Ryb2tlLXdpZHRoPSIyLjciIC8+PGxpbmUgeDE9Ijk2NiIgeTE9IjI3MSIgeDI9Ijk5MiIgeTI9IjI3MSIgc3Ryb2tlPSIjMTA1M2JjIiBzdHJva2Utd2lkdGg9IjIuNyIgbWFya2VyLWVuZD0idXJsKCN0MTA1M2JjKSIgLz48cmVjdCB4PSI5OTUiIHk9IjExMiIgd2lkdGg9IjIxMCIgaGVpZ2h0PSI2MCIgZmlsbD0iI2UzZWJmNiIgc3Ryb2tlPSJub25lIiBzdHJva2Utd2lkdGg9IjAiIHJ4PSI0Ii8+PHRleHQgZGF0YS13aWR0aD0iMjA0IiB4PSIxMTAwIiB5PSIxNDkuMzUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIxIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMzY1YTg3Ij7mo4Dmn6UgQSDnmoTlrozmiJDmnaHku7Y8L3RleHQ+PHJlY3QgeD0iOTk1IiB5PSIyNDEiIHdpZHRoPSIyMTAiIGhlaWdodD0iNjAiIGZpbGw9IiNlZWY0ZmYiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIwIiByeD0iNCIvPjx0ZXh0IGRhdGEtd2lkdGg9IjIwNCIgeD0iMTEwMCIgeT0iMjc4LjM1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMSIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzEwNTNiYyI+5qOA5p+lIEIg55qE5a6M5oiQ5p2h5Lu2PC90ZXh0PjxyZWN0IHg9IjIiIHk9IjM0NiIgd2lkdGg9IjEyMzYiIGhlaWdodD0iNjYiIGZpbGw9IiNlZWY0ZmYiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIwIiByeD0iMCIvPjx0ZXh0IGRhdGEtd2lkdGg9IjEyMDAiIHg9IjYyMCIgeT0iMzg2LjciIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIyIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMTAzYjdiIj7liLDovr7mnKvlsYLkuJTor6Xor7fmsYLliIblnZflrozmiJDlkI7vvIzmiY3ov5vlhaXor7fmsYLpgJrnn6XjgIJEIOaUtum9kOaJgOmcgOadpea6kOWQju+8jOWGjeeUseiwg+W6puWZqOWuieaOkuiuoeeul+OAgjwvdGV4dD48L3N2Zz4=" alt="两个请求共用一次同步写时的完成边界"><span>放大图示</span></button><figcaption>图 2　每请求两项地址的例子。合批决定调用次数，单凭一次调用无法推出网络流或 QP 的数量。</figcaption></figure>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>已复核的输入</th>
+<th>调用与通知顺序</th>
+<th>能否让 B 单独提前通知</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>同任务、同会话</td>
+<td>一次写入四项，整批返回后逐请求检查。</td>
+<td>当前路径不能越过整批等待。</td>
+</tr>
+<tr>
+<td>同任务、不同会话</td>
+<td>两次写入，即使先写 B，仍等两次都返回。</td>
+<td>仅改变会话顺序仍受同一任务约束。</td>
+</tr>
+<tr>
+<td>不同发送任务</td>
+<td>当前线程逐个取任务，不会把后来任务追加到已经提交的批次。</td>
+<td>取决于 B 何时获得提交机会。</td>
+</tr>
+</tbody></table></div>
+<p><strong>一 P 一 D 下的合批率</strong>　若只有一个远端 TE 端点，A、B 可以命中同一会话。它们能否进入同一发送任务，仍取决于上层调度。统计含有效地址项的发送任务中，有多少比例包含至少两个共用会话的请求。</p>
+<p><strong>直压 TE</strong>　测试程序可绕过 Connector，分两次提交 A、B。要测共享调度器，需在提交前接入第 04.1 节的逻辑。TENT 在同一次提交内合并相邻地址项的行为另做对照。</p>
+<p><strong>完成边界</strong>　P 在末层检查每个请求的分块完成状态。D 按请求收齐必需通知后才解除等待，仍要获得计算资源。表中调用顺序来自固定源码的离线复核，未测现场比例。</p>
+</div><div class="pagefoot"><span>合批规则与完成条件</span><span><b>02</b>　/　11</span></div></section><section class="page" id="sec3"><div class="pagehead"><b>KV Cache　 /　技术方案</b><span>V7　 ·　评审稿</span></div><div class="pageinner"><h2><span class="num">03</span>业务语义与入口适配</h2><p><strong>业务语义描述数据给谁用、做什么、何时要用。服务等级是策略由这些信息得出的结果。</strong> 预取转为当前所需时，首版仅更新仍在提交端等待的工作。读写方向、F1 或 F2 的名称都不能单独决定等级。</p>
+<h3>从业务入口保留到可调度批次</h3>
+<p>压测驱动分别生成评分目标和调度标签。业务接入时，Connector 在合批前保留请求、层、依赖和地址范围的对应关系。Worker 拆批时继承标签，按原位置回填结果。两条路线均需分开登记和等待，以便传输期间接收新任务。</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>内容</th>
+<th>传统 TE 已有字段</th>
+<th>TENT 原生字段</th>
+<th>本方案的处理</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>搬运信息</td>
+<td>操作、源地址、目标段、偏移、长度</td>
+<td>同样五项</td>
+<td>沿用。后端提示只用于选路。</td>
+</tr>
+<tr>
+<td>传输用途</td>
+<td>无独立字段</td>
+<td><code>intent_type</code></td>
+<td>按需读用 <code>FOREGROUND_GET</code>，预取用 <code>BACKGROUND_PREFETCH</code>。</td>
+</tr>
+<tr>
+<td>优先级</td>
+<td>无独立字段</td>
+<td><code>priority</code></td>
+<td>由消费依赖映射。本版原生默认 HIGH，记录显式值和缺省值。</td>
+</tr>
+<tr>
+<td>截止时刻</td>
+<td>无独立字段</td>
+<td><code>deadline_ns</code></td>
+<td>有可信预算才生成。0 表示无期限。</td>
+</tr>
+<tr>
+<td>策略名称</td>
+<td>无独立字段</td>
+<td><code>policy_name</code></td>
+<td>仅在指定选路策略时填写。</td>
+</tr>
+<tr>
+<td>请求与层的归属</td>
+<td>组号不能替代完整归属</td>
+<td>原生任务映射也不含全部业务依赖</td>
+<td>两条路线均保留本地关联表，跟踪共享键、重试和完成。</td>
+</tr>
+</tbody></table></div>
+<p><strong>覆盖范围</strong>　F1 直传和 F2 写池没有完全对应的原生用途枚举。保留本地业务类型，原生用途填未指定。优先级服务于策略匹配，期限排序读取的是 <code>deadline_ns</code>。两者分别验证。</p>
+<h3>时间预算、发送额度与服务类别</h3>
+<ul>
+<li><strong>时间预算决定谁更急。</strong> 一层数据需在 10 ms 内到齐，已经过了 6 ms，剩余各批共同只剩 4 ms。跨机传递剩余预算，在本机用单调时钟换算。</li>
+<li><strong>在途额度决定还能发多少。</strong> 总上限为 4 MiB、已放行 2 MiB 时，最多还能放行 2 MiB。等待与重试不得重复占用或提前释放额度。</li>
+<li><strong>通信类别决定选哪条连接。</strong> 只有设备支持且允许使用多种服务类别时，才把业务等级映射到相应连接。该映射在第 06 节单独验证。</li>
+</ul>
+</div><div class="pagefoot"><span>业务语义与入口适配</span><span><b>03</b>　/　11</span></div></section><section class="page" id="sec4"><div class="pagehead"><b>KV Cache　 /　技术方案</b><span>V7　 ·　评审稿</span></div><div class="pageinner"><h2><span class="num">04.1</span>路线一 · 传统 TE 提交前调度</h2><p><strong>拟在 Worker 进程内新增共享调度器。</strong> 只有直传时，它在不同请求间选批。直传和 Store 争用同一出口时，两路共享额度。首版沿用 TE 接口和通信后端。</p>
+<figure class="figure"><button type="button" aria-label="放大查看图示 传统 TE 路线在 Worker 内保留可独立提交的任务"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjQwIiBoZWlnaHQ9IjQ4MiIgdmlld0JveD0iMCAwIDEyNDAgNDgyIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IuaLn+aWsOWinuiwg+W6puWZqOOAgkYxIOS4reeahCBBIOWSjCBCIOWcqOWQiOaJueWJjeWIhuWIq+S/neeVme+8jEYyIOeahCBDIOWcqOavj+S4quiMg+WbtOiwg+eUqOWJjemHjeaWsOeUs+ivt+OAguS4pOi3r+mDveWPquWQkeiwg+W6puWZqOeUs+ivt+mineW6puOAgiI+PGRlZnM+PG1hcmtlciBpZD0idDM2NWE4NyIgbWFya2VyVW5pdHM9InVzZXJTcGFjZU9uVXNlIiBtYXJrZXJXaWR0aD0iMTIiIG1hcmtlckhlaWdodD0iMTIiIHJlZlg9IjExIiByZWZZPSI2IiBvcmllbnQ9ImF1dG8tc3RhcnQtcmV2ZXJzZSI+PHBhdGggZD0iTTAgMCBMMTIgNiBMMCAxMiBaIiBmaWxsPSIjMzY1YTg3Ii8+PC9tYXJrZXI+PG1hcmtlciBpZD0idDEwNTNiYyIgbWFya2VyVW5pdHM9InVzZXJTcGFjZU9uVXNlIiBtYXJrZXJXaWR0aD0iMTIiIG1hcmtlckhlaWdodD0iMTIiIHJlZlg9IjExIiByZWZZPSI2IiBvcmllbnQ9ImF1dG8tc3RhcnQtcmV2ZXJzZSI+PHBhdGggZD0iTTAgMCBMMTIgNiBMMCAxMiBaIiBmaWxsPSIjMTA1M2JjIi8+PC9tYXJrZXI+PC9kZWZzPjxyZWN0IHg9IjEiIHk9IjEiIHdpZHRoPSIxMjM4IiBoZWlnaHQ9IjQ4MCIgZmlsbD0iI2ZmZmZmZiIgc3Ryb2tlPSIjYjljZWU4IiBzdHJva2Utd2lkdGg9IjEuNSIgcng9IjEiLz48dGV4dCBkYXRhLXdpZHRoPSIzMzEiIHg9IjI3IiB5PSI0My4zNSIgdGV4dC1hbmNob3I9InN0YXJ0IiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMSIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzM2NWE4NyI+5o+Q5Lqk5YmN5L+d55WZ6K+35rGC5b2S5bGePC90ZXh0PjxsaW5lIHgxPSIyNyIgeTE9IjYxIiB4Mj0iMzU4IiB5Mj0iNjEiIHN0cm9rZT0iI2I5Y2VlOCIgc3Ryb2tlLXdpZHRoPSIxLjUiIC8+PHRleHQgZGF0YS13aWR0aD0iNDQwIiB4PSI0MTEiIHk9IjQzLjM1IiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIxIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMzY1YTg3Ij7lkIzkuIDov5vnqIvjgIHlkIzkuIDlj5fpmZDlh7rlj6M8L3RleHQ+PGxpbmUgeDE9IjQxMSIgeTE9IjYxIiB4Mj0iODUxIiB5Mj0iNjEiIHN0cm9rZT0iI2I5Y2VlOCIgc3Ryb2tlLXdpZHRoPSIxLjUiIC8+PHRleHQgZGF0YS13aWR0aD0iMzAwIiB4PSI5MTIiIHk9IjQzLjM1IiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIxIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMzY1YTg3Ij7mjInljp/ot6/lvoTmj5DkuqQ8L3RleHQ+PGxpbmUgeDE9IjkxMiIgeTE9IjYxIiB4Mj0iMTIxMiIgeTI9IjYxIiBzdHJva2U9IiNiOWNlZTgiIHN0cm9rZS13aWR0aD0iMS41IiAvPjxyZWN0IHg9IjI1IiB5PSI4MSIgd2lkdGg9IjMzMSIgaGVpZ2h0PSIxOTEiIGZpbGw9IiNmNWY4ZmMiIHN0cm9rZT0iI2I5Y2VlOCIgc3Ryb2tlLXdpZHRoPSIxLjQiIHJ4PSI1Ii8+PHRleHQgZGF0YS13aWR0aD0iMjk0IiB4PSI0NSIgeT0iMTIxLjA1IiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIzIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMTAyZDU0Ij5GMSAgIOmAkOWxguebtOS8oDwvdGV4dD48cmVjdCB4PSI0NSIgeT0iMTQ2IiB3aWR0aD0iNjIiIGhlaWdodD0iNDUiIGZpbGw9IiMzNjVhODciIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIwIiByeD0iNCIvPjx0ZXh0IGRhdGEtd2lkdGg9IjU2IiB4PSI3NiIgeT0iMTc2LjU1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMyIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iI2ZmZmZmZiI+QTwvdGV4dD48dGV4dCBkYXRhLXdpZHRoPSIyMDUiIHg9IjEyNiIgeT0iMTc1LjciIHRleHQtYW5jaG9yPSJzdGFydCIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjIiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMzNjVhODciPuS4i+S4gOaJuSAgQTI8L3RleHQ+PHJlY3QgeD0iNDUiIHk9IjIwNyIgd2lkdGg9IjYyIiBoZWlnaHQ9IjQ1IiBmaWxsPSIjMTA1M2JjIiBzdHJva2U9Im5vbmUiIHN0cm9rZS13aWR0aD0iMCIgcng9IjQiLz48dGV4dCBkYXRhLXdpZHRoPSI1NiIgeD0iNzYiIHk9IjIzNy41NSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjMiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiNmZmZmZmYiPkI8L3RleHQ+PHRleHQgZGF0YS13aWR0aD0iMjA1IiB4PSIxMjYiIHk9IjIzNi43IiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIyIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMTA1M2JjIj7kuIvkuIDmibkgIEIxPC90ZXh0PjxyZWN0IHg9IjI1IiB5PSIzMDIiIHdpZHRoPSIzMzEiIGhlaWdodD0iMTMxIiBmaWxsPSIjZjVmOGZjIiBzdHJva2U9IiNiOWNlZTgiIHN0cm9rZS13aWR0aD0iMS40IiByeD0iNSIvPjx0ZXh0IGRhdGEtd2lkdGg9IjI5NCIgeD0iNDUiIHk9IjM0Mi4wNSIgdGV4dC1hbmNob3I9InN0YXJ0IiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMyIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzEwMmQ1NCI+RjIgICDov5znq6/lhpnmsaA8L3RleHQ+PHJlY3QgeD0iNDUiIHk9IjM2NSIgd2lkdGg9IjYyIiBoZWlnaHQ9IjQ1IiBmaWxsPSIjMzY1YTg3IiBzdHJva2U9Im5vbmUiIHN0cm9rZS13aWR0aD0iMCIgcng9IjQiLz48dGV4dCBkYXRhLXdpZHRoPSI1NiIgeD0iNzYiIHk9IjM5NS41NSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjMiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiNmZmZmZmYiPkM8L3RleHQ+PHRleHQgZGF0YS13aWR0aD0iMjA1IiB4PSIxMjYiIHk9IjM5NC43IiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIyIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMzY1YTg3Ij7kuIvkuIDmibkgIEMzPC90ZXh0PjxsaW5lIHgxPSIzNTYiIHkxPSIxNjgiIHgyPSI0MDkiIHkyPSIxNjgiIHN0cm9rZT0iIzM2NWE4NyIgc3Ryb2tlLXdpZHRoPSIyLjUiIG1hcmtlci1lbmQ9InVybCgjdDM2NWE4NykiIHN0cm9rZS1kYXNoYXJyYXk9IjYgNCIvPjxsaW5lIHgxPSIzNTYiIHkxPSIyMjkiIHgyPSI0MDkiIHkyPSIyMjkiIHN0cm9rZT0iIzEwNTNiYyIgc3Ryb2tlLXdpZHRoPSIyLjUiIG1hcmtlci1lbmQ9InVybCgjdDEwNTNiYykiIHN0cm9rZS1kYXNoYXJyYXk9IjYgNCIvPjxsaW5lIHgxPSIzNTYiIHkxPSIzODciIHgyPSI0MDkiIHkyPSIzODciIHN0cm9rZT0iIzM2NWE4NyIgc3Ryb2tlLXdpZHRoPSIyLjUiIG1hcmtlci1lbmQ9InVybCgjdDM2NWE4NykiIHN0cm9rZS1kYXNoYXJyYXk9IjYgNCIvPjxyZWN0IHg9IjQxMiIgeT0iODEiIHdpZHRoPSI0MzciIGhlaWdodD0iMzUyIiBmaWxsPSIjZWVmNGZmIiBzdHJva2U9IiNiOWNlZTgiIHN0cm9rZS13aWR0aD0iMS42IiByeD0iNSIvPjxyZWN0IHg9IjQxMiIgeT0iODEiIHdpZHRoPSI0MzciIGhlaWdodD0iNjUiIGZpbGw9IiMxMDUzYmMiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIwIiByeD0iMiIvPjx0ZXh0IGRhdGEtd2lkdGg9IjI1MiIgeD0iNDM1IiB5PSIxMjEuNzUiIHRleHQtYW5jaG9yPSJzdGFydCIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjUiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiNmZmZmZmYiPldvcmtlciDlhbHkuqvosIPluqblmag8L3RleHQ+PHRleHQgZGF0YS13aWR0aD0iMTIyIiB4PSI3NjgiIHk9IjEyMCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjAiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiNmZmZmZmYiPuaLn+aWsOWinjwvdGV4dD48dGV4dCBkYXRhLXdpZHRoPSIzMyIgeD0iNDQ2LjUiIHk9IjE5NC43IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMiIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzEwNTNiYyI+MTwvdGV4dD48dGV4dCBkYXRhLXdpZHRoPSIzNjIiIHg9IjQ3NSIgeT0iMTk0LjciIHRleHQtYW5jaG9yPSJzdGFydCIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjIiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiMxMDJkNTQiPuetm+mAieW3suWwsee7quOAgeWPr+eLrOeri+aPkOS6pOeahOaJueasoTwvdGV4dD48bGluZSB4MT0iNDM0IiB5MT0iMjE5IiB4Mj0iODI1IiB5Mj0iMjE5IiBzdHJva2U9IiNjNGQ2ZWYiIHN0cm9rZS13aWR0aD0iMS40IiAvPjx0ZXh0IGRhdGEtd2lkdGg9IjMzIiB4PSI0NDYuNSIgeT0iMjU5LjciIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIyIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMTA1M2JjIj4yPC90ZXh0Pjx0ZXh0IGRhdGEtd2lkdGg9IjM2MiIgeD0iNDc1IiB5PSIyNTkuNyIgdGV4dC1hbmNob3I9InN0YXJ0IiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMiIgZm9udC13ZWlnaHQ9IjQwMCIgZmlsbD0iIzEwMmQ1NCI+5qOA5p+l57q/56iL44CB5L6d6LWW5ZKM5Ymp5L2Z6aKd5bqmPC90ZXh0PjxsaW5lIHgxPSI0MzQiIHkxPSIyODQiIHgyPSI4MjUiIHkyPSIyODQiIHN0cm9rZT0iI2M0ZDZlZiIgc3Ryb2tlLXdpZHRoPSIxLjQiIC8+PHRleHQgZGF0YS13aWR0aD0iMzMiIHg9IjQ0Ni41IiB5PSIzMjQuNyIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjIiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMxMDUzYmMiPjM8L3RleHQ+PHRleHQgZGF0YS13aWR0aD0iMzYyIiB4PSI0NzUiIHk9IjMyNC43IiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIyIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMTAyZDU0Ij7mjInmnJ/pmZDkuI7lkI7lj7Dkv53miqTop4TliJnpgInmi6k8L3RleHQ+PGxpbmUgeDE9IjQzNCIgeTE9IjM0OSIgeDI9IjgyNSIgeTI9IjM0OSIgc3Ryb2tlPSIjYzRkNmVmIiBzdHJva2Utd2lkdGg9IjEuNCIgLz48dGV4dCBkYXRhLXdpZHRoPSIzMyIgeD0iNDQ2LjUiIHk9IjM4OS43IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMiIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzEwNTNiYyI+NDwvdGV4dD48dGV4dCBkYXRhLXdpZHRoPSIzNjIiIHg9IjQ3NSIgeT0iMzg5LjciIHRleHQtYW5jaG9yPSJzdGFydCIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjIiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiMxMDJkNTQiPuaUvuihjOWQjuiusOi0pu+8jOWujOaIkOWQjuW9kui/mOmineW6pjwvdGV4dD48bGluZSB4MT0iODUwIiB5MT0iMTc2IiB4Mj0iOTEzIiB5Mj0iMTc2IiBzdHJva2U9IiMxMDUzYmMiIHN0cm9rZS13aWR0aD0iMi43IiBtYXJrZXItZW5kPSJ1cmwoI3QxMDUzYmMpIiAvPjxsaW5lIHgxPSI4NTAiIHkxPSIzNzIiIHgyPSI5MTMiIHkyPSIzNzIiIHN0cm9rZT0iIzEwNTNiYyIgc3Ryb2tlLXdpZHRoPSIyLjciIG1hcmtlci1lbmQ9InVybCgjdDEwNTNiYykiIC8+PHJlY3QgeD0iOTE1IiB5PSIxMTQiIHdpZHRoPSIyOTYiIGhlaWdodD0iMTI0IiBmaWxsPSIjZmZmZmZmIiBzdHJva2U9IiNiOWNlZTgiIHN0cm9rZS13aWR0aD0iMS41IiByeD0iNSIvPjxyZWN0IHg9IjkxNSIgeT0iMTI0IiB3aWR0aD0iNSIgaGVpZ2h0PSIxMDQiIGZpbGw9IiMxMDUzYmMiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIwIiByeD0iMSIvPjx0ZXh0IGRhdGEtd2lkdGg9IjI2MiIgeD0iOTM3IiB5PSIxNjcuNzUiIHRleHQtYW5jaG9yPSJzdGFydCIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjUiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMxMDJkNTQiPuebtOS8oOe6v+eoizwvdGV4dD48dGV4dCBkYXRhLXdpZHRoPSIyNjIiIHg9IjkzNyIgeT0iMjAxLjM1IiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIxIiBmb250LXdlaWdodD0iNDAwIiBmaWxsPSIjNTE2OTg3Ij7lkIzmraXlhpnlhaXlr7nnq6/orr7lpIc8L3RleHQ+PHJlY3QgeD0iOTE1IiB5PSIzMDkiIHdpZHRoPSIyOTYiIGhlaWdodD0iMTI0IiBmaWxsPSIjZmZmZmZmIiBzdHJva2U9IiNiOWNlZTgiIHN0cm9rZS13aWR0aD0iMS41IiByeD0iNSIvPjxyZWN0IHg9IjkxNSIgeT0iMzE5IiB3aWR0aD0iNSIgaGVpZ2h0PSIxMDQiIGZpbGw9IiMzNjVhODciIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIwIiByeD0iMSIvPjx0ZXh0IGRhdGEtd2lkdGg9IjI2MiIgeD0iOTM3IiB5PSIzNjIuNzUiIHRleHQtYW5jaG9yPSJzdGFydCIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjUiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMxMDJkNTQiPlN0b3JlIOe6v+eoizwvdGV4dD48dGV4dCBkYXRhLXdpZHRoPSIyNjIiIHg9IjkzNyIgeT0iMzk2LjM1IiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIxIiBmb250LXdlaWdodD0iNDAwIiBmaWxsPSIjNTE2OTg3Ij7ojIPlm7TlhpnlhaXov5znq6/lia/mnKw8L3RleHQ+PHRleHQgZGF0YS13aWR0aD0iMTIwOCIgeD0iNjIwIiB5PSI0NjMiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIwIiBmb250LXdlaWdodD0iNDAwIiBmaWxsPSIjNTE2OTg3Ij7omZrnur/ooajnpLrnlLPor7fvvIzlrp7nur/ooajnpLrmlL7ooYzjgILosIPluqblmajlj6rnrqHpobrluo/lkozpop3luqbvvIxLViDku43nlLHljp/mj5DkuqTnur/nqIvkvKDovpPjgII8L3RleHQ+PC9zdmc+" alt="传统 TE 路线在 Worker 内保留可独立提交的任务"><span>放大图示</span></button><figcaption>图 3　A、B 来自同一类直传业务，C 来自写池。共用的是选择规则和额度，两个入口可以持有不同的 TE 实例。</figcaption></figure>
+<h3>调度器需要看见哪些工作</h3>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>场景</th>
+<th>改造位置</th>
+<th>需要保持的关系</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>只有 F1，含 A、B</td>
+<td>地址展开前按会话、等级和独立完成条件分批。为不同请求保留各自待发的队首批。</td>
+<td>A 在传时仍允许登记 B。一个请求内部保留必需顺序。</td>
+</tr>
+<tr>
+<td>F1 与 F2 同时可发</td>
+<td>直传同步写和 Store 每次范围调用前共同申请额度。</td>
+<td>同一进程可协调两个 TE。跨进程先分别限额。</td>
+</tr>
+<tr>
+<td>多个请求共用写键</td>
+<td>合并写入只保留一份数据，关联全部消费者，采用最早有效期限。</td>
+<td>按原键行回填结果，避免撤销错误对象。</td>
+</tr>
+</tbody></table></div>
+<h3>共享调度器的四步操作</h3>
+<ol>
+<li><strong>筛选候选。</strong> 只选数据已就绪、可以单独提交的批次。</li>
+<li><strong>检查资源。</strong> 确认线程可用、前置依赖已满足，剩余在途额度放得下这一批。</li>
+<li><strong>选择下一批。</strong> 优先保护等待过久的后台批次，其余按期限和就绪顺序选择。</li>
+<li><strong>放行和记账。</strong> 扣减额度后由原线程在锁外提交。确认传输结束后归还额度并重选。</li>
+</ol>
+<p>任务登记与传输等待分开，模型保存钩子不等待另一条路径。</p>
+<p><strong>何时改引擎</strong>　若主要等待集中在 TE 内，才评估把决策下移到 <code>MultiTransport</code> 分派前。传统 Store 经过 Scatter，单改最外层普通提交会漏掉该路径。</p>
+</div><div class="pagefoot"><span>路线一 · 传统 TE 提交前调度</span><span><b>04</b>　/　11</span></div></section><section class="page" id="sec5"><div class="pagehead"><b>KV Cache　 /　技术方案</b><span>V7　 ·　评审稿</span></div><div class="pageinner"><h2><span class="num">04.2</span>路线二 · TENT 原生队列调度</h2><p><strong>实例内优先复用原生运行时队列。</strong> TENT 已提供用途、优先级和期限字段，以及可选的最早期限优先排序。项目需要适配语义入口、处理合并后的独立性，并确认竞争任务是否进入同一个调度队列。</p>
+<figure class="figure"><button type="button" aria-label="放大查看图示 TENT 单实例共用队列与独立实例各自排队的区别"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjQwIiBoZWlnaHQ9IjQzMCIgdmlld0JveD0iMCAwIDEyNDAgNDMwIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IkYxIOS4jiBGMiDlhbHnlKjlkIzkuIDlrp7kvovml7blj6/ku6XlnKjkuIDkuKrpmJ/liJfkuK3pgInmi6njgILlkITnlKjni6znq4vlrp7kvovml7bpnIDopoHlnKjlpJblsYLljY/osIPjgIIiPjxkZWZzPjxtYXJrZXIgaWQ9InQxMDUzYmMiIG1hcmtlclVuaXRzPSJ1c2VyU3BhY2VPblVzZSIgbWFya2VyV2lkdGg9IjEyIiBtYXJrZXJIZWlnaHQ9IjEyIiByZWZYPSIxMSIgcmVmWT0iNiIgb3JpZW50PSJhdXRvLXN0YXJ0LXJldmVyc2UiPjxwYXRoIGQ9Ik0wIDAgTDEyIDYgTDAgMTIgWiIgZmlsbD0iIzEwNTNiYyIvPjwvbWFya2VyPjxtYXJrZXIgaWQ9InQzNjVhODciIG1hcmtlclVuaXRzPSJ1c2VyU3BhY2VPblVzZSIgbWFya2VyV2lkdGg9IjEyIiBtYXJrZXJIZWlnaHQ9IjEyIiByZWZYPSIxMSIgcmVmWT0iNiIgb3JpZW50PSJhdXRvLXN0YXJ0LXJldmVyc2UiPjxwYXRoIGQ9Ik0wIDAgTDEyIDYgTDAgMTIgWiIgZmlsbD0iIzM2NWE4NyIvPjwvbWFya2VyPjwvZGVmcz48cmVjdCB4PSIxIiB5PSIxIiB3aWR0aD0iMTIzOCIgaGVpZ2h0PSI0MjgiIGZpbGw9IiNmZmZmZmYiIHN0cm9rZT0iI2I5Y2VlOCIgc3Ryb2tlLXdpZHRoPSIxLjUiIHJ4PSIxIi8+PHJlY3QgeD0iMiIgeT0iMiIgd2lkdGg9IjYwOSIgaGVpZ2h0PSI0MjYiIGZpbGw9IiNmNWY4ZmMiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIwIiByeD0iMCIvPjxyZWN0IHg9IjYyOSIgeT0iMiIgd2lkdGg9IjYwOSIgaGVpZ2h0PSI0MjYiIGZpbGw9IiNlZWY0ZmYiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIwIiByeD0iMCIvPjxyZWN0IHg9IjIiIHk9IjIiIHdpZHRoPSI2MDkiIGhlaWdodD0iNTQiIGZpbGw9IiMxMDJkNTQiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIwIiByeD0iMCIvPjx0ZXh0IGRhdGEtd2lkdGg9IjU2MiIgeD0iMjQiIHk9IjM3Ljc1IiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjI1IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjZmZmZmZmIj7lkIzkuIDlrp7kvos8L3RleHQ+PHJlY3QgeD0iNjI5IiB5PSIyIiB3aWR0aD0iNjA5IiBoZWlnaHQ9IjU0IiBmaWxsPSIjMTAyZDU0IiBzdHJva2U9Im5vbmUiIHN0cm9rZS13aWR0aD0iMCIgcng9IjAiLz48dGV4dCBkYXRhLXdpZHRoPSI1NjIiIHg9IjY1MSIgeT0iMzcuNzUiIHRleHQtYW5jaG9yPSJzdGFydCIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjUiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiNmZmZmZmYiPuS4pOS4queLrOeri+WunuS+izwvdGV4dD48cmVjdCB4PSI2MiIgeT0iOTMiIHdpZHRoPSIyMDMiIGhlaWdodD0iNTUiIGZpbGw9IiMxMDUzYmMiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIwIiByeD0iNCIvPjx0ZXh0IGRhdGEtd2lkdGg9IjE5NyIgeD0iMTYzLjUiIHk9IjEyOC41NSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjMiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiNmZmZmZmYiPkYxIOebtOS8oDwvdGV4dD48cmVjdCB4PSIzNDYiIHk9IjkzIiB3aWR0aD0iMjAzIiBoZWlnaHQ9IjU1IiBmaWxsPSIjMzY1YTg3IiBzdHJva2U9Im5vbmUiIHN0cm9rZS13aWR0aD0iMCIgcng9IjQiLz48dGV4dCBkYXRhLXdpZHRoPSIxOTciIHg9IjQ0Ny41IiB5PSIxMjguNTUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIzIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjZmZmZmZmIj5GMiDlhpnlhaU8L3RleHQ+PGxpbmUgeDE9IjE2NCIgeTE9IjE0OSIgeDI9IjE2NCIgeTI9IjE4NiIgc3Ryb2tlPSIjMTA1M2JjIiBzdHJva2Utd2lkdGg9IjIuNyIgLz48bGluZSB4MT0iMTY0IiB5MT0iMTg2IiB4Mj0iMzA2IiB5Mj0iMTg2IiBzdHJva2U9IiMxMDUzYmMiIHN0cm9rZS13aWR0aD0iMi43IiAvPjxsaW5lIHgxPSIzMDYiIHkxPSIxODYiIHgyPSIzMDYiIHkyPSIyMTQiIHN0cm9rZT0iIzEwNTNiYyIgc3Ryb2tlLXdpZHRoPSIyLjciIG1hcmtlci1lbmQ9InVybCgjdDEwNTNiYykiIC8+PGxpbmUgeDE9IjQ0OCIgeTE9IjE0OSIgeDI9IjQ0OCIgeTI9IjE4NiIgc3Ryb2tlPSIjMzY1YTg3IiBzdHJva2Utd2lkdGg9IjIuNiIgLz48bGluZSB4MT0iNDQ4IiB5MT0iMTg2IiB4Mj0iMzA2IiB5Mj0iMTg2IiBzdHJva2U9IiMzNjVhODciIHN0cm9rZS13aWR0aD0iMi42IiAvPjxyZWN0IHg9IjUyIiB5PSIyMTciIHdpZHRoPSI1MDciIGhlaWdodD0iOTYiIGZpbGw9IiNmZmZmZmYiIHN0cm9rZT0iI2I5Y2VlOCIgc3Ryb2tlLXdpZHRoPSIxLjUiIHJ4PSI2Ii8+PHRleHQgZGF0YS13aWR0aD0iNTA1IiB4PSIzMDUuNSIgeT0iMjU0LjQiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjI0IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMTAyZDU0Ij7lkIzkuIDkuKogVEVOVCDov5DooYzml7bpmJ/liJc8L3RleHQ+PHRleHQgZGF0YS13aWR0aD0iNTA1IiB4PSIzMDUuNSIgeT0iMjkwLjciIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIyIiBmb250LXdlaWdodD0iNDAwIiBmaWxsPSIjNDg1ZjdjIj7lpI3nlKjlhaXpmJ/jgIHmnJ/pmZDmjpLluo/kuI7mtL7lj5Hnqpflj6M8L3RleHQ+PGxpbmUgeDE9IjMwNiIgeTE9IjMxNCIgeDI9IjMwNiIgeTI9IjM1MiIgc3Ryb2tlPSIjMTA1M2JjIiBzdHJva2Utd2lkdGg9IjIuNyIgbWFya2VyLWVuZD0idXJsKCN0MTA1M2JjKSIgLz48cmVjdCB4PSI1MiIgeT0iMzU1IiB3aWR0aD0iNTA3IiBoZWlnaHQ9IjUxIiBmaWxsPSIjZTFlZGZmIiBzdHJva2U9Im5vbmUiIHN0cm9rZS13aWR0aD0iMCIgcng9IjQiLz48dGV4dCBkYXRhLXdpZHRoPSI1MDEiIHg9IjMwNS41IiB5PSIzODguMiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjIiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMxMDNiN2IiPuWQjOS4gOWkhOWGs+WumuS4i+S4gOeslOS8oOi+kzwvdGV4dD48cmVjdCB4PSI2OTEiIHk9IjgzIiB3aWR0aD0iMjAzIiBoZWlnaHQ9IjUzIiBmaWxsPSIjMTA1M2JjIiBzdHJva2U9Im5vbmUiIHN0cm9rZS13aWR0aD0iMCIgcng9IjQiLz48dGV4dCBkYXRhLXdpZHRoPSIxOTciIHg9Ijc5Mi41IiB5PSIxMTcuNTUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIzIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjZmZmZmZmIj5GMSDnm7TkvKA8L3RleHQ+PHJlY3QgeD0iOTc1IiB5PSI4MyIgd2lkdGg9IjIwMyIgaGVpZ2h0PSI1MyIgZmlsbD0iIzM2NWE4NyIgc3Ryb2tlPSJub25lIiBzdHJva2Utd2lkdGg9IjAiIHJ4PSI0Ii8+PHRleHQgZGF0YS13aWR0aD0iMTk3IiB4PSIxMDc2LjUiIHk9IjExNy41NSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjMiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiNmZmZmZmYiPkYyIOWGmeWFpTwvdGV4dD48bGluZSB4MT0iNzkyIiB5MT0iMTM2IiB4Mj0iNzkyIiB5Mj0iMTcyIiBzdHJva2U9IiMxMDUzYmMiIHN0cm9rZS13aWR0aD0iMi43IiBtYXJrZXItZW5kPSJ1cmwoI3QxMDUzYmMpIiAvPjxsaW5lIHgxPSIxMDc2IiB5MT0iMTM2IiB4Mj0iMTA3NiIgeTI9IjE3MiIgc3Ryb2tlPSIjMzY1YTg3IiBzdHJva2Utd2lkdGg9IjIuNyIgbWFya2VyLWVuZD0idXJsKCN0MzY1YTg3KSIgLz48cmVjdCB4PSI2NjQiIHk9IjE3NCIgd2lkdGg9IjUzOSIgaGVpZ2h0PSI2NiIgZmlsbD0iIzEwNTNiYyIgc3Ryb2tlPSJub25lIiBzdHJva2Utd2lkdGg9IjAiIHJ4PSI1Ii8+PHRleHQgZGF0YS13aWR0aD0iNTI4IiB4PSI5MzMiIHk9IjIxNS40IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyNCIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iI2ZmZmZmZiI+5aSW5bGC5Y2P6LCD6aKd5bqm5oiW6YCQ5om55Luy6KOB77yI5ouf5paw5aKe77yJPC90ZXh0PjxsaW5lIHgxPSI3OTIiIHkxPSIyNDAiIHgyPSI3OTIiIHkyPSIyNzYiIHN0cm9rZT0iIzEwNTNiYyIgc3Ryb2tlLXdpZHRoPSIyLjciIG1hcmtlci1lbmQ9InVybCgjdDEwNTNiYykiIC8+PGxpbmUgeDE9IjEwNzYiIHkxPSIyNDAiIHgyPSIxMDc2IiB5Mj0iMjc2IiBzdHJva2U9IiMzNjVhODciIHN0cm9rZS13aWR0aD0iMi43IiBtYXJrZXItZW5kPSJ1cmwoI3QzNjVhODcpIiAvPjxyZWN0IHg9IjY2NyIgeT0iMjc4IiB3aWR0aD0iMjUwIiBoZWlnaHQ9IjYyIiBmaWxsPSIjZmZmZmZmIiBzdHJva2U9IiNiOWNlZTgiIHN0cm9rZS13aWR0aD0iMS41IiByeD0iNCIvPjx0ZXh0IGRhdGEtd2lkdGg9IjI1MCIgeD0iNzkyIiB5PSIzMTYuNyIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjIiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMxMDJkNTQiPuWunuS+iyAxIOeahOmYn+WIlzwvdGV4dD48cmVjdCB4PSI5NTAiIHk9IjI3OCIgd2lkdGg9IjI1MCIgaGVpZ2h0PSI2MiIgZmlsbD0iI2ZmZmZmZiIgc3Ryb2tlPSIjYjljZWU4IiBzdHJva2Utd2lkdGg9IjEuNSIgcng9IjQiLz48dGV4dCBkYXRhLXdpZHRoPSIyNTAiIHg9IjEwNzUiIHk9IjMxNi43IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMiIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzEwMmQ1NCI+5a6e5L6LIDIg55qE6Zif5YiXPC90ZXh0Pjx0ZXh0IGRhdGEtd2lkdGg9IjU4MCIgeD0iOTM0IiB5PSIzOTAuNyIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjIiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMxMDNiN2IiPuWQhOmYn+WIl+WPqueci+W+l+WIsOiHquW3seeahOW3peS9nDwvdGV4dD48L3N2Zz4=" alt="TENT 单实例共用队列与独立实例各自排队的区别"><span>放大图示</span></button><figcaption>图 4　TENT 队列属于引擎实例。独立实例可以各自排序，无法通过其中一个队列决定另一个实例先发什么。</figcaption></figure>
+<h3>哪些能力可以复用</h3>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>环节</th>
+<th>固定版本的行为</th>
+<th>本路线需要做的工作</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>入口转换</td>
+<td>兼容接口只复制搬运字段和后端提示。</td>
+<td>原生入口先传非默认值，再适配直传与 Store，允许多笔未完成的独立提交。</td>
+</tr>
+<tr>
+<td>引擎内合并</td>
+<td>默认尝试合并满足条件的连续地址，判据未比较用途、等级与期限。</td>
+<td>首轮关闭 <code>merge_requests</code>，再测同语义分批。核对独立派发单元的数量与归属。</td>
+</tr>
+<tr>
+<td>运行时排队</td>
+<td>队列与期限排序默认关闭。开启后仍有直接提交分支。</td>
+<td>开启 <code>enable_runtime_queue</code>，核实实际入队。仅切换 <code>deadline_aware</code> 对照排序效果。</td>
+</tr>
+<tr>
+<td>多实例协调</td>
+<td>每个引擎持有独立队列与在途计数。</td>
+<td>若 F1、F2 分属两个实例且要动态让出带宽，在共同可见的入口补充共享额度。</td>
+</tr>
+</tbody></table></div>
+<p><strong>派发条件</strong>　确认两个入口的任务真的进入同一个实例、已开启队列、未在预处理时合为一个单元。入口需允许在前一批未返回时提交后续独立任务。若同步线程一直等 A，B 还没进入队列，TENT 无法选择它。</p>
+<p><strong>职责边界</strong>　共用队列时由 TENT 排序。独立实例可各自排序，外层协调每路额度。若要求跨实例严格确定先后，由外层逐批选择，关闭重复排序。已入队任务的动态提级与后台防饥饿需要另行实现。</p>
+</div><div class="pagefoot"><span>路线二 · TENT 原生队列调度</span><span><b>05</b>　/　11</span></div></section><section class="page" id="sec6"><div class="pagehead"><b>KV Cache　 /　技术方案</b><span>V7　 ·　评审稿</span></div><div class="pageinner"><h2><span class="num">05</span>两条路线共同验证的调度行为</h2><p>目标相同，决策位置不同。路线一从 Worker 待发清单中选下一批，路线二从 TENT 队列中选下一个独立派发单元。统一用<strong>实际提交顺序、数据可用时刻和恢复计算时刻</strong>判断结果。</p>
+<p>假设 A 有 8 批，B 有 2 批。A1 传输期间 B 就绪，且期限更早。<strong>调度器不能中断 A1，但可以暂缓尚未提交的 A2。</strong> 在单批窗口下，A1 完成后可先发 B1。若 A 的 8 批已全部下发，这一轮就没有机会让 B 插到它们前面。</p>
+<figure class="figure"><button type="button" aria-label="放大查看图示 三种批次派发顺序与已提交边界"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjQwIiBoZWlnaHQ9IjM2NyIgdmlld0JveD0iMCAwIDEyNDAgMzY3IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IuebuOWQjOW3peS9nOmHj+S4i+eahOS4ieadoemhuuW6j+ekuuaEj+OAgkIg5ZyoIEExIOacn+mXtOWwsee7qu+8jEEyIOacquWPkeaXtuaJjeWPr+iDvei2iui/h+Wug+OAgiI+PGRlZnM+PG1hcmtlciBpZD0idDM2NWE4NyIgbWFya2VyVW5pdHM9InVzZXJTcGFjZU9uVXNlIiBtYXJrZXJXaWR0aD0iMTIiIG1hcmtlckhlaWdodD0iMTIiIHJlZlg9IjExIiByZWZZPSI2IiBvcmllbnQ9ImF1dG8tc3RhcnQtcmV2ZXJzZSI+PHBhdGggZD0iTTAgMCBMMTIgNiBMMCAxMiBaIiBmaWxsPSIjMzY1YTg3Ii8+PC9tYXJrZXI+PC9kZWZzPjxyZWN0IHg9IjEiIHk9IjEiIHdpZHRoPSIxMjM4IiBoZWlnaHQ9IjM2NSIgZmlsbD0iI2ZmZmZmZiIgc3Ryb2tlPSIjYjljZWU4IiBzdHJva2Utd2lkdGg9IjEuNSIgcng9IjEiLz48dGV4dCBkYXRhLXdpZHRoPSIxOTciIHg9IjI1IiB5PSI0NS4wNSIgdGV4dC1hbmNob3I9InN0YXJ0IiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMyIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzEwMmQ1NCI+5o+Q5Lqk6aG65bqPPC90ZXh0PjxsaW5lIHgxPSIyNTgiIHkxPSIzOCIgeDI9IjExOTEiIHkyPSIzOCIgc3Ryb2tlPSIjMzY1YTg3IiBzdHJva2Utd2lkdGg9IjEuOSIgbWFya2VyLWVuZD0idXJsKCN0MzY1YTg3KSIgLz48cmVjdCB4PSIzMjciIHk9IjUiIHdpZHRoPSIyMjMiIGhlaWdodD0iNDkiIGZpbGw9IiNmZmZmZmYiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIwIiByeD0iMCIvPjx0ZXh0IGRhdGEtd2lkdGg9IjIyMyIgeD0iNDM4LjUiIHk9IjM3LjM1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMSIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzEwNTNiYyI+QiDlnKggQTEg5pyf6Ze05bCx57uqPC90ZXh0PjxsaW5lIHgxPSIzMjMiIHkxPSI0OSIgeDI9IjMyMyIgeTI9IjI3OSIgc3Ryb2tlPSIjNzZhMGQ3IiBzdHJva2Utd2lkdGg9IjIuMSIgc3Ryb2tlLWRhc2hhcnJheT0iNiA0Ii8+PHRleHQgZGF0YS13aWR0aD0iMjIwIiB4PSIyNiIgeT0iMTExLjA1IiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIzIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMTAyZDU0Ij7ljp/pobrluo88L3RleHQ+PHJlY3QgeD0iMjU4IiB5PSI3NSIgd2lkdGg9Ijg0IiBoZWlnaHQ9IjU1IiBmaWxsPSIjMTAyZDU0IiBzdHJva2U9Im5vbmUiIHN0cm9rZS13aWR0aD0iMCIgcng9IjQiLz48dGV4dCBkYXRhLXdpZHRoPSI3OCIgeD0iMzAwIiB5PSIxMTAuNTUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIzIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjZmZmZmZmIj5BMTwvdGV4dD48cmVjdCB4PSIzNTIiIHk9Ijc1IiB3aWR0aD0iODQiIGhlaWdodD0iNTUiIGZpbGw9IiNlM2ViZjYiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIwIiByeD0iNCIvPjx0ZXh0IGRhdGEtd2lkdGg9Ijc4IiB4PSIzOTQiIHk9IjExMC41NSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjMiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMzNjVhODciPkEyPC90ZXh0PjxyZWN0IHg9IjQ0NiIgeT0iNzUiIHdpZHRoPSI4NCIgaGVpZ2h0PSI1NSIgZmlsbD0iI2UzZWJmNiIgc3Ryb2tlPSJub25lIiBzdHJva2Utd2lkdGg9IjAiIHJ4PSI0Ii8+PHRleHQgZGF0YS13aWR0aD0iNzgiIHg9IjQ4OCIgeT0iMTEwLjU1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMyIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzM2NWE4NyI+QTM8L3RleHQ+PHJlY3QgeD0iNTQwIiB5PSI3NSIgd2lkdGg9Ijg0IiBoZWlnaHQ9IjU1IiBmaWxsPSIjZTNlYmY2IiBzdHJva2U9Im5vbmUiIHN0cm9rZS13aWR0aD0iMCIgcng9IjQiLz48dGV4dCBkYXRhLXdpZHRoPSI3OCIgeD0iNTgyIiB5PSIxMTAuNTUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIzIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMzY1YTg3Ij5BNDwvdGV4dD48cmVjdCB4PSI2MzQiIHk9Ijc1IiB3aWR0aD0iODQiIGhlaWdodD0iNTUiIGZpbGw9IiNlM2ViZjYiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIwIiByeD0iNCIvPjx0ZXh0IGRhdGEtd2lkdGg9Ijc4IiB4PSI2NzYiIHk9IjExMC41NSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjMiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMzNjVhODciPkE1PC90ZXh0PjxyZWN0IHg9IjcyOCIgeT0iNzUiIHdpZHRoPSI4NCIgaGVpZ2h0PSI1NSIgZmlsbD0iI2UzZWJmNiIgc3Ryb2tlPSJub25lIiBzdHJva2Utd2lkdGg9IjAiIHJ4PSI0Ii8+PHRleHQgZGF0YS13aWR0aD0iNzgiIHg9Ijc3MCIgeT0iMTEwLjU1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMyIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzM2NWE4NyI+QTY8L3RleHQ+PHJlY3QgeD0iODIyIiB5PSI3NSIgd2lkdGg9Ijg0IiBoZWlnaHQ9IjU1IiBmaWxsPSIjZTNlYmY2IiBzdHJva2U9Im5vbmUiIHN0cm9rZS13aWR0aD0iMCIgcng9IjQiLz48dGV4dCBkYXRhLXdpZHRoPSI3OCIgeD0iODY0IiB5PSIxMTAuNTUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIzIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMzY1YTg3Ij5BNzwvdGV4dD48cmVjdCB4PSI5MTYiIHk9Ijc1IiB3aWR0aD0iODQiIGhlaWdodD0iNTUiIGZpbGw9IiNlM2ViZjYiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIwIiByeD0iNCIvPjx0ZXh0IGRhdGEtd2lkdGg9Ijc4IiB4PSI5NTgiIHk9IjExMC41NSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjMiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMzNjVhODciPkE4PC90ZXh0PjxyZWN0IHg9IjEwMTAiIHk9Ijc1IiB3aWR0aD0iODQiIGhlaWdodD0iNTUiIGZpbGw9IiMxMDUzYmMiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIwIiByeD0iNCIvPjx0ZXh0IGRhdGEtd2lkdGg9Ijc4IiB4PSIxMDUyIiB5PSIxMTAuNTUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIzIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjZmZmZmZmIj5CMTwvdGV4dD48cmVjdCB4PSIxMTA0IiB5PSI3NSIgd2lkdGg9Ijg0IiBoZWlnaHQ9IjU1IiBmaWxsPSIjMTA1M2JjIiBzdHJva2U9Im5vbmUiIHN0cm9rZS13aWR0aD0iMCIgcng9IjQiLz48dGV4dCBkYXRhLXdpZHRoPSI3OCIgeD0iMTE0NiIgeT0iMTEwLjU1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMyIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iI2ZmZmZmZiI+QjI8L3RleHQ+PHRleHQgZGF0YS13aWR0aD0iMjIwIiB4PSIyNiIgeT0iMTg2LjA1IiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIzIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMTA1M2JjIj7mibnpl7Tph43pgIk8L3RleHQ+PHJlY3QgeD0iMjU4IiB5PSIxNTAiIHdpZHRoPSI4NCIgaGVpZ2h0PSI1NSIgZmlsbD0iIzEwMmQ1NCIgc3Ryb2tlPSJub25lIiBzdHJva2Utd2lkdGg9IjAiIHJ4PSI0Ii8+PHRleHQgZGF0YS13aWR0aD0iNzgiIHg9IjMwMCIgeT0iMTg1LjU1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMyIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iI2ZmZmZmZiI+QTE8L3RleHQ+PHJlY3QgeD0iMzUyIiB5PSIxNTAiIHdpZHRoPSI4NCIgaGVpZ2h0PSI1NSIgZmlsbD0iIzEwNTNiYyIgc3Ryb2tlPSJub25lIiBzdHJva2Utd2lkdGg9IjAiIHJ4PSI0Ii8+PHRleHQgZGF0YS13aWR0aD0iNzgiIHg9IjM5NCIgeT0iMTg1LjU1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMyIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iI2ZmZmZmZiI+QjE8L3RleHQ+PHJlY3QgeD0iNDQ2IiB5PSIxNTAiIHdpZHRoPSI4NCIgaGVpZ2h0PSI1NSIgZmlsbD0iIzEwNTNiYyIgc3Ryb2tlPSJub25lIiBzdHJva2Utd2lkdGg9IjAiIHJ4PSI0Ii8+PHRleHQgZGF0YS13aWR0aD0iNzgiIHg9IjQ4OCIgeT0iMTg1LjU1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMyIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iI2ZmZmZmZiI+QjI8L3RleHQ+PHJlY3QgeD0iNTQwIiB5PSIxNTAiIHdpZHRoPSI4NCIgaGVpZ2h0PSI1NSIgZmlsbD0iI2UzZWJmNiIgc3Ryb2tlPSJub25lIiBzdHJva2Utd2lkdGg9IjAiIHJ4PSI0Ii8+PHRleHQgZGF0YS13aWR0aD0iNzgiIHg9IjU4MiIgeT0iMTg1LjU1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMyIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzM2NWE4NyI+QTI8L3RleHQ+PHJlY3QgeD0iNjM0IiB5PSIxNTAiIHdpZHRoPSI4NCIgaGVpZ2h0PSI1NSIgZmlsbD0iI2UzZWJmNiIgc3Ryb2tlPSJub25lIiBzdHJva2Utd2lkdGg9IjAiIHJ4PSI0Ii8+PHRleHQgZGF0YS13aWR0aD0iNzgiIHg9IjY3NiIgeT0iMTg1LjU1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMyIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzM2NWE4NyI+QTM8L3RleHQ+PHJlY3QgeD0iNzI4IiB5PSIxNTAiIHdpZHRoPSI4NCIgaGVpZ2h0PSI1NSIgZmlsbD0iI2UzZWJmNiIgc3Ryb2tlPSJub25lIiBzdHJva2Utd2lkdGg9IjAiIHJ4PSI0Ii8+PHRleHQgZGF0YS13aWR0aD0iNzgiIHg9Ijc3MCIgeT0iMTg1LjU1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMyIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzM2NWE4NyI+QTQ8L3RleHQ+PHJlY3QgeD0iODIyIiB5PSIxNTAiIHdpZHRoPSI4NCIgaGVpZ2h0PSI1NSIgZmlsbD0iI2UzZWJmNiIgc3Ryb2tlPSJub25lIiBzdHJva2Utd2lkdGg9IjAiIHJ4PSI0Ii8+PHRleHQgZGF0YS13aWR0aD0iNzgiIHg9Ijg2NCIgeT0iMTg1LjU1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMyIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzM2NWE4NyI+QTU8L3RleHQ+PHJlY3QgeD0iOTE2IiB5PSIxNTAiIHdpZHRoPSI4NCIgaGVpZ2h0PSI1NSIgZmlsbD0iI2UzZWJmNiIgc3Ryb2tlPSJub25lIiBzdHJva2Utd2lkdGg9IjAiIHJ4PSI0Ii8+PHRleHQgZGF0YS13aWR0aD0iNzgiIHg9Ijk1OCIgeT0iMTg1LjU1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMyIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzM2NWE4NyI+QTY8L3RleHQ+PHJlY3QgeD0iMTAxMCIgeT0iMTUwIiB3aWR0aD0iODQiIGhlaWdodD0iNTUiIGZpbGw9IiNlM2ViZjYiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIwIiByeD0iNCIvPjx0ZXh0IGRhdGEtd2lkdGg9Ijc4IiB4PSIxMDUyIiB5PSIxODUuNTUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIzIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMzY1YTg3Ij5BNzwvdGV4dD48cmVjdCB4PSIxMTA0IiB5PSIxNTAiIHdpZHRoPSI4NCIgaGVpZ2h0PSI1NSIgZmlsbD0iI2UzZWJmNiIgc3Ryb2tlPSJub25lIiBzdHJva2Utd2lkdGg9IjAiIHJ4PSI0Ii8+PHRleHQgZGF0YS13aWR0aD0iNzgiIHg9IjExNDYiIHk9IjE4NS41NSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjMiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMzNjVhODciPkE4PC90ZXh0Pjx0ZXh0IGRhdGEtd2lkdGg9IjIyMCIgeD0iMjYiIHk9IjI2MS4wNSIgdGV4dC1hbmNob3I9InN0YXJ0IiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMyIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzEwMmQ1NCI+QTIg5bey5o+Q5YmN5LiL5Y+RPC90ZXh0PjxyZWN0IHg9IjI1OCIgeT0iMjI1IiB3aWR0aD0iODQiIGhlaWdodD0iNTUiIGZpbGw9IiMxMDJkNTQiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIwIiByeD0iNCIvPjx0ZXh0IGRhdGEtd2lkdGg9Ijc4IiB4PSIzMDAiIHk9IjI2MC41NSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjMiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiNmZmZmZmYiPkExPC90ZXh0PjxyZWN0IHg9IjM1MiIgeT0iMjI1IiB3aWR0aD0iODQiIGhlaWdodD0iNTUiIGZpbGw9IiMxMDJkNTQiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIwIiByeD0iNCIvPjx0ZXh0IGRhdGEtd2lkdGg9Ijc4IiB4PSIzOTQiIHk9IjI2MC41NSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjMiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiNmZmZmZmYiPkEyPC90ZXh0PjxyZWN0IHg9IjQ0NiIgeT0iMjI1IiB3aWR0aD0iODQiIGhlaWdodD0iNTUiIGZpbGw9IiMxMDUzYmMiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIwIiByeD0iNCIvPjx0ZXh0IGRhdGEtd2lkdGg9Ijc4IiB4PSI0ODgiIHk9IjI2MC41NSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjMiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiNmZmZmZmYiPkIxPC90ZXh0PjxyZWN0IHg9IjU0MCIgeT0iMjI1IiB3aWR0aD0iODQiIGhlaWdodD0iNTUiIGZpbGw9IiMxMDUzYmMiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIwIiByeD0iNCIvPjx0ZXh0IGRhdGEtd2lkdGg9Ijc4IiB4PSI1ODIiIHk9IjI2MC41NSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjMiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiNmZmZmZmYiPkIyPC90ZXh0PjxyZWN0IHg9IjYzNCIgeT0iMjI1IiB3aWR0aD0iODQiIGhlaWdodD0iNTUiIGZpbGw9IiNlM2ViZjYiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIwIiByeD0iNCIvPjx0ZXh0IGRhdGEtd2lkdGg9Ijc4IiB4PSI2NzYiIHk9IjI2MC41NSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjMiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMzNjVhODciPkEzPC90ZXh0PjxyZWN0IHg9IjcyOCIgeT0iMjI1IiB3aWR0aD0iODQiIGhlaWdodD0iNTUiIGZpbGw9IiNlM2ViZjYiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIwIiByeD0iNCIvPjx0ZXh0IGRhdGEtd2lkdGg9Ijc4IiB4PSI3NzAiIHk9IjI2MC41NSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjMiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMzNjVhODciPkE0PC90ZXh0PjxyZWN0IHg9IjgyMiIgeT0iMjI1IiB3aWR0aD0iODQiIGhlaWdodD0iNTUiIGZpbGw9IiNlM2ViZjYiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIwIiByeD0iNCIvPjx0ZXh0IGRhdGEtd2lkdGg9Ijc4IiB4PSI4NjQiIHk9IjI2MC41NSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjMiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMzNjVhODciPkE1PC90ZXh0PjxyZWN0IHg9IjkxNiIgeT0iMjI1IiB3aWR0aD0iODQiIGhlaWdodD0iNTUiIGZpbGw9IiNlM2ViZjYiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIwIiByeD0iNCIvPjx0ZXh0IGRhdGEtd2lkdGg9Ijc4IiB4PSI5NTgiIHk9IjI2MC41NSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjMiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMzNjVhODciPkE2PC90ZXh0PjxyZWN0IHg9IjEwMTAiIHk9IjIyNSIgd2lkdGg9Ijg0IiBoZWlnaHQ9IjU1IiBmaWxsPSIjZTNlYmY2IiBzdHJva2U9Im5vbmUiIHN0cm9rZS13aWR0aD0iMCIgcng9IjQiLz48dGV4dCBkYXRhLXdpZHRoPSI3OCIgeD0iMTA1MiIgeT0iMjYwLjU1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMyIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzM2NWE4NyI+QTc8L3RleHQ+PHJlY3QgeD0iMTEwNCIgeT0iMjI1IiB3aWR0aD0iODQiIGhlaWdodD0iNTUiIGZpbGw9IiNlM2ViZjYiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIwIiByeD0iNCIvPjx0ZXh0IGRhdGEtd2lkdGg9Ijc4IiB4PSIxMTQ2IiB5PSIyNjAuNTUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIzIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMzY1YTg3Ij5BODwvdGV4dD48bGluZSB4MT0iMjYiIHkxPSIzMDEiIHgyPSIxMjE0IiB5Mj0iMzAxIiBzdHJva2U9IiNiOWNlZTgiIHN0cm9rZS13aWR0aD0iMS40IiAvPjxyZWN0IHg9IjEzMCIgeT0iMzIyIiB3aWR0aD0iMjciIGhlaWdodD0iMjMiIGZpbGw9IiMxMDJkNTQiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIwIiByeD0iMiIvPjx0ZXh0IGRhdGEtd2lkdGg9IjI3NSIgeD0iMTcxIiB5PSIzNDAuMzUiIHRleHQtYW5jaG9yPSJzdGFydCIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjEiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiM1MTY5ODciPuW3suaPkOS6pO+8jOS4jeWPr+aKouWNoDwvdGV4dD48cmVjdCB4PSI0OTEiIHk9IjMyMiIgd2lkdGg9IjI3IiBoZWlnaHQ9IjIzIiBmaWxsPSIjZTNlYmY2IiBzdHJva2U9Im5vbmUiIHN0cm9rZS13aWR0aD0iMCIgcng9IjIiLz48dGV4dCBkYXRhLXdpZHRoPSIyNzUiIHg9IjUzMiIgeT0iMzQwLjM1IiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIxIiBmb250LXdlaWdodD0iNDAwIiBmaWxsPSIjNTE2OTg3Ij5BIOeahOWFtuS9meaJueasoTwvdGV4dD48cmVjdCB4PSI4NTIiIHk9IjMyMiIgd2lkdGg9IjI3IiBoZWlnaHQ9IjIzIiBmaWxsPSIjMTA1M2JjIiBzdHJva2U9Im5vbmUiIHN0cm9rZS13aWR0aD0iMCIgcng9IjIiLz48dGV4dCBkYXRhLXdpZHRoPSIyNzUiIHg9Ijg5MyIgeT0iMzQwLjM1IiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIxIiBmb250LXdlaWdodD0iNDAwIiBmaWxsPSIjNTE2OTg3Ij5CIOeahOaJueasoTwvdGV4dD48L3N2Zz4=" alt="三种批次派发顺序与已提交边界"><span>放大图示</span></button><figcaption>图 5　前两行只有一批在途。第三行的 A2 已提前发出，B 只能争取下一个空位。方格表示顺序，长度不代表耗时。</figcaption></figure>
+<h3>优先发送何时能转化为业务收益</h3>
+<ol>
+<li><strong>有机会选择。</strong> 同一决策点至少看见两份就绪工作，且当前额度不足以同时放行。若发送线程一直等 A 返回才接收 B，调度器在等待期间就看不到 B。</li>
+<li><strong>能区分工作。</strong> 拆分不同等级或完成条件的任务。上层合批和 TENT 内部连续地址合并分别检查。两个编号若指向同一派发单元，不能单独排序。</li>
+<li><strong>能独立完成。</strong> 先验证拆批，再以独立开关验证按请求通知。B 满足末层、分块和必需地址项的完成条件后才通知，D 仍须收齐全部来源。共同缓冲区保留到最后一个依赖解除。</li>
+</ol>
+<h3>两条路线如何验证批间重选</h3>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>位置</th>
+<th>制造选择机会</th>
+<th>预期记录</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Worker</td>
+<td>让 A1 占住唯一额度，A2 和 B1 都已登记。</td>
+<td>A1 归还额度后，比较两者的放行次序。</td>
+</tr>
+<tr>
+<td>TENT</td>
+<td>A1 占用派发窗口，A2、B1 各为一个独立单元，总准入额度能容纳三者。</td>
+<td>同一队列关、开期限排序。分别观察 A2、B1 谁先派发。</td>
+</tr>
+</tbody></table></div>
+<p><strong>后台保护</strong>　这是共同目标。传统 TE 由新增调度器执行。TENT 的入口限额只能约束后续提交，队内最长等待需要另行适配。若 B 只提前返回、D 未提前使用，结果只计传输收益。</p>
+</div><div class="pagefoot"><span>两条路线共同验证的调度行为</span><span><b>06</b>　/　11</span></div></section><section class="page" id="sec7"><div class="pagehead"><b>KV Cache　 /　技术方案</b><span>V7　 ·　评审稿</span></div><div class="pageinner"><h2><span class="num">06.1</span>从业务等级到 RoCE 队列</h2><p>调度器先判断某批 KV 是否阻塞计算，再把这个判断转换成服务类别。<strong>端侧选择预先建好的连接。网络设备依据报文标记和设备配置处理流量。</strong> 用户请求的用途与截止时间留在软件里，网络设备不会直接读取这些业务信息。</p>
+<figure class="figure"><button type="button" aria-label="放大查看图示 两种业务如何选用预建连接并在同一个出口竞争"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjQwIiBoZWlnaHQ9IjQ1MSIgdmlld0JveD0iMCAwIDEyNDAgNDUxIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IuWIhuWIq+ivhuWIq+WGmeWFpeWSjOWJjeWPsOa2iOi0uemcgOaxgu+8jOmAieaLqeW7uui/nuaXtuiuvue9ruS6huWQhOiHqiBUQyDkuI4gU0wg55qE6LWE5rqQ44CC5pig5bCE5Yiw5LiN5ZCM6Zif5YiX5LiU5ZCM5pe256ev5Y6L5pe277yM6LCD5bqm6KeE5YiZ5b2x5ZON6I635b6X55qE5pyN5Yqh44CCIj48ZGVmcz48bWFya2VyIGlkPSJ0MzY1YTg3IiBtYXJrZXJVbml0cz0idXNlclNwYWNlT25Vc2UiIG1hcmtlcldpZHRoPSIxMiIgbWFya2VySGVpZ2h0PSIxMiIgcmVmWD0iMTEiIHJlZlk9IjYiIG9yaWVudD0iYXV0by1zdGFydC1yZXZlcnNlIj48cGF0aCBkPSJNMCAwIEwxMiA2IEwwIDEyIFoiIGZpbGw9IiMzNjVhODciLz48L21hcmtlcj48bWFya2VyIGlkPSJ0MTA1M2JjIiBtYXJrZXJVbml0cz0idXNlclNwYWNlT25Vc2UiIG1hcmtlcldpZHRoPSIxMiIgbWFya2VySGVpZ2h0PSIxMiIgcmVmWD0iMTEiIHJlZlk9IjYiIG9yaWVudD0iYXV0by1zdGFydC1yZXZlcnNlIj48cGF0aCBkPSJNMCAwIEwxMiA2IEwwIDEyIFoiIGZpbGw9IiMxMDUzYmMiLz48L21hcmtlcj48L2RlZnM+PHJlY3QgeD0iMSIgeT0iMSIgd2lkdGg9IjEyMzgiIGhlaWdodD0iNDQ5IiBmaWxsPSIjZmZmZmZmIiBzdHJva2U9IiNiOWNlZTgiIHN0cm9rZS13aWR0aD0iMS41IiByeD0iMSIvPjx0ZXh0IGRhdGEtd2lkdGg9IjI2NCIgeD0iMjUiIHk9IjQwLjM1IiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIxIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMzY1YTg3Ij7kuJrliqHor63kuYk8L3RleHQ+PGxpbmUgeDE9IjI1IiB5MT0iNTgiIHgyPSIyODkiIHkyPSI1OCIgc3Ryb2tlPSIjYjljZWU4IiBzdHJva2Utd2lkdGg9IjEuNSIgLz48dGV4dCBkYXRhLXdpZHRoPSIyODYiIHg9IjM1OCIgeT0iNDAuMzUiIHRleHQtYW5jaG9yPSJzdGFydCIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjEiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMzNjVhODciPui/nuaOpemAieaLqe+8iOaLn+WunueOsO+8iTwvdGV4dD48bGluZSB4MT0iMzU4IiB5MT0iNTgiIHgyPSI2NDQiIHkyPSI1OCIgc3Ryb2tlPSIjYjljZWU4IiBzdHJva2Utd2lkdGg9IjEuNSIgLz48dGV4dCBkYXRhLXdpZHRoPSI0ODgiIHg9IjcxNiIgeT0iNDAuMzUiIHRleHQtYW5jaG9yPSJzdGFydCIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjEiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMzNjVhODciPuWQjOS4gOWPl+mZkOWHuuWPozwvdGV4dD48bGluZSB4MT0iNzE2IiB5MT0iNTgiIHgyPSIxMjA0IiB5Mj0iNTgiIHN0cm9rZT0iI2I5Y2VlOCIgc3Ryb2tlLXdpZHRoPSIxLjUiIC8+PHJlY3QgeD0iMjIiIHk9IjgwIiB3aWR0aD0iMjYwIiBoZWlnaHQ9IjExMSIgZmlsbD0iI2Y1ZjhmYyIgc3Ryb2tlPSIjYjljZWU4IiBzdHJva2Utd2lkdGg9IjEuNSIgcng9IjUiLz48cmVjdCB4PSIyMiIgeT0iOTAiIHdpZHRoPSI1IiBoZWlnaHQ9IjkxIiBmaWxsPSIjMzY1YTg3IiBzdHJva2U9Im5vbmUiIHN0cm9rZS13aWR0aD0iMCIgcng9IjEiLz48dGV4dCBkYXRhLXdpZHRoPSIyMjYiIHg9IjQ0IiB5PSIxMjcuMjUiIHRleHQtYW5jaG9yPSJzdGFydCIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjUiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMxMDJkNTQiPkYyICAg5ZCO5Y+w5YaZ5YWlPC90ZXh0Pjx0ZXh0IGRhdGEtd2lkdGg9IjIyNiIgeD0iNDQiIHk9IjE2MC44NSIgdGV4dC1hbmNob3I9InN0YXJ0IiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMSIgZm9udC13ZWlnaHQ9IjQwMCIgZmlsbD0iIzUxNjk4NyI+5pqC5LiN6Zi75aGe6K6h566XPC90ZXh0PjxsaW5lIHgxPSIyODIiIHkxPSIxMzUiIHgyPSIzNDgiIHkyPSIxMzUiIHN0cm9rZT0iIzM2NWE4NyIgc3Ryb2tlLXdpZHRoPSIzIiBtYXJrZXItZW5kPSJ1cmwoI3QzNjVhODcpIiAvPjxyZWN0IHg9IjM1MSIgeT0iODAiIHdpZHRoPSIyOTkiIGhlaWdodD0iMTExIiBmaWxsPSIjZjVmOGZjIiBzdHJva2U9IiNiOWNlZTgiIHN0cm9rZS13aWR0aD0iMS42IiByeD0iNCIvPjx0ZXh0IGRhdGEtd2lkdGg9IjI5MSIgeD0iNTAwLjUiIHk9IjEyMi43NSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjUiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMzNjVhODciPuWGmeWFpei/nuaOpSDCtyDnsbvliKvnlLI8L3RleHQ+PHRleHQgZGF0YS13aWR0aD0iMjkxIiB4PSI1MDAuNSIgeT0iMTYzLjM1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMSIgZm9udC13ZWlnaHQ9IjQwMCIgZmlsbD0iIzEwMmQ1NCI+5rK/55So6K+l6L+e5o6l55qEIFRD44CBU0w8L3RleHQ+PGxpbmUgeDE9IjY1MSIgeTE9IjEzNSIgeDI9IjcxNiIgeTI9IjEzNSIgc3Ryb2tlPSIjMzY1YTg3IiBzdHJva2Utd2lkdGg9IjMiIG1hcmtlci1lbmQ9InVybCgjdDM2NWE4NykiIC8+PHJlY3QgeD0iNzIwIiB5PSIxMDIiIHdpZHRoPSIyMDYiIGhlaWdodD0iNjYiIGZpbGw9IiMzNjVhODciIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIwIiByeD0iNCIvPjx0ZXh0IGRhdGEtd2lkdGg9IjIwMCIgeD0iODIzIiB5PSIxNDMuMDUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIzIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjZmZmZmZmIj7lj5HpgIHpmJ/liJfnlLI8L3RleHQ+PGxpbmUgeDE9IjkyOCIgeTE9IjEzNSIgeDI9Ijk4MCIgeTI9IjEzNSIgc3Ryb2tlPSIjMzY1YTg3IiBzdHJva2Utd2lkdGg9IjMiIG1hcmtlci1lbmQ9InVybCgjdDM2NWE4NykiIC8+PHJlY3QgeD0iMjIiIHk9IjIyNiIgd2lkdGg9IjI2MCIgaGVpZ2h0PSIxMTEiIGZpbGw9IiNlZWY0ZmYiIHN0cm9rZT0iI2I5Y2VlOCIgc3Ryb2tlLXdpZHRoPSIxLjUiIHJ4PSI1Ii8+PHJlY3QgeD0iMjIiIHk9IjIzNiIgd2lkdGg9IjUiIGhlaWdodD0iOTEiIGZpbGw9IiMxMDUzYmMiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIwIiByeD0iMSIvPjx0ZXh0IGRhdGEtd2lkdGg9IjIyNiIgeD0iNDQiIHk9IjI3My4yNSIgdGV4dC1hbmNob3I9InN0YXJ0IiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyNSIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzEwMmQ1NCI+RjEgICDlhbPplK7nm7TkvKA8L3RleHQ+PHRleHQgZGF0YS13aWR0aD0iMjI2IiB4PSI0NCIgeT0iMzA2Ljg1IiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIxIiBmb250LXdlaWdodD0iNDAwIiBmaWxsPSIjNTE2OTg3Ij7lvbHlk43lvZPliY3orqHnrpc8L3RleHQ+PGxpbmUgeDE9IjI4MiIgeTE9IjI4MSIgeDI9IjM0OCIgeTI9IjI4MSIgc3Ryb2tlPSIjMTA1M2JjIiBzdHJva2Utd2lkdGg9IjMiIG1hcmtlci1lbmQ9InVybCgjdDEwNTNiYykiIC8+PHJlY3QgeD0iMzUxIiB5PSIyMjYiIHdpZHRoPSIyOTkiIGhlaWdodD0iMTExIiBmaWxsPSIjZWVmNGZmIiBzdHJva2U9IiNiOWNlZTgiIHN0cm9rZS13aWR0aD0iMS42IiByeD0iNCIvPjx0ZXh0IGRhdGEtd2lkdGg9IjI5MSIgeD0iNTAwLjUiIHk9IjI2OC43NSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjUiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMxMDUzYmMiPuebtOS8oOi/nuaOpSDCtyDnsbvliKvkuZk8L3RleHQ+PHRleHQgZGF0YS13aWR0aD0iMjkxIiB4PSI1MDAuNSIgeT0iMzA5LjM1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMSIgZm9udC13ZWlnaHQ9IjQwMCIgZmlsbD0iIzEwMmQ1NCI+5rK/55So6K+l6L+e5o6l55qEIFRD44CBU0w8L3RleHQ+PGxpbmUgeDE9IjY1MSIgeTE9IjI4MSIgeDI9IjcxNiIgeTI9IjI4MSIgc3Ryb2tlPSIjMTA1M2JjIiBzdHJva2Utd2lkdGg9IjMiIG1hcmtlci1lbmQ9InVybCgjdDEwNTNiYykiIC8+PHJlY3QgeD0iNzIwIiB5PSIyNDgiIHdpZHRoPSIyMDYiIGhlaWdodD0iNjYiIGZpbGw9IiMxMDUzYmMiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIwIiByeD0iNCIvPjx0ZXh0IGRhdGEtd2lkdGg9IjIwMCIgeD0iODIzIiB5PSIyODkuMDUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIzIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjZmZmZmZmIj7lj5HpgIHpmJ/liJfkuZk8L3RleHQ+PGxpbmUgeDE9IjkyOCIgeTE9IjI4MSIgeDI9Ijk4MCIgeTI9IjI4MSIgc3Ryb2tlPSIjMTA1M2JjIiBzdHJva2Utd2lkdGg9IjMiIG1hcmtlci1lbmQ9InVybCgjdDEwNTNiYykiIC8+PHJlY3QgeD0iOTgyIiB5PSI4MCIgd2lkdGg9IjIzNCIgaGVpZ2h0PSIyNTciIGZpbGw9IiMxMDJkNTQiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIwIiByeD0iNSIvPjx0ZXh0IGRhdGEtd2lkdGg9IjIyMyIgeD0iMTA5OS41IiB5PSIxMzMuMSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjYiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiNmZmZmZmYiPue9keWNoeiwg+W6pjwvdGV4dD48dGV4dCBkYXRhLXdpZHRoPSIyMjMiIHg9IjEwOTkuNSIgeT0iMTc3LjciIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIyIiBmb250LXdlaWdodD0iNDAwIiBmaWxsPSIjY2JkZmZmIj7kuKTpmJ/liJfpg73mnInnp6/ljos8L3RleHQ+PGxpbmUgeDE9IjEwMDkiIHkxPSIyMTAiIHgyPSIxMTg4IiB5Mj0iMjEwIiBzdHJva2U9IiM4OWE2Y2EiIHN0cm9rZS13aWR0aD0iMS44IiAvPjx0ZXh0IGRhdGEtd2lkdGg9IjIyMyIgeD0iMTA5OS41IiB5PSIyNTUuNyIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjIiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiNmZmZmZmYiPuaMieWunumZheinhOWImTwvdGV4dD48dGV4dCBkYXRhLXdpZHRoPSIyMjMiIHg9IjEwOTkuNSIgeT0iMjk0LjQiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjI0IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjZmZmZmZmIj7liIbphY3luKblrr08L3RleHQ+PHJlY3QgeD0iMiIgeT0iMzU3IiB3aWR0aD0iMTIzNiIgaGVpZ2h0PSI5MiIgZmlsbD0iI2VlZjRmZiIgc3Ryb2tlPSJub25lIiBzdHJva2Utd2lkdGg9IjAiIHJ4PSIwIi8+PHRleHQgZGF0YS13aWR0aD0iOTUiIHg9IjMwIiB5PSIzOTIuNyIgdGV4dC1hbmNob3I9InN0YXJ0IiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMiIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzEwM2I3YiI+5pys56uvPC90ZXh0Pjx0ZXh0IGRhdGEtd2lkdGg9IjEwNjUiIHg9IjEzNyIgeT0iMzkyLjciIHRleHQtYW5jaG9yPSJzdGFydCIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjIiIGZvbnQtd2VpZ2h0PSI0MDAiIGZpbGw9IiMxMDJkNTQiPlNMIOWvueW6lOeahOWPkemAgeS8mOWFiOe6p+S4jue9keWNoSBUQyDmmKDlsITlhrPlrprmnKzlnLDliIbnsbvvvIzmoLjlr7kgRVRTIOadg+mHjeS4jiBQRkMg5rWB5o6n44CCPC90ZXh0Pjx0ZXh0IGRhdGEtd2lkdGg9Ijk1IiB4PSIzMCIgeT0iNDI5LjciIHRleHQtYW5jaG9yPSJzdGFydCIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjIiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMxMDNiN2IiPuayv+mAlDwvdGV4dD48dGV4dCBkYXRhLXdpZHRoPSIxMDY1IiB4PSIxMzciIHk9IjQyOS43IiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIyIiBmb250LXdlaWdodD0iNDAwIiBmaWxsPSIjMTAyZDU0Ij7miqXmlocgVEMg6auYIDYg5L2N5b2i5oiQIERTQ1DvvIzkuqTmjaLmnLrmjInoh6rlt7HnmoTkv6Hku7vlkozmmKDlsITop4TliJnliIbnsbvjgII8L3RleHQ+PC9zdmc+" alt="两种业务如何选用预建连接并在同一个出口竞争"><span>放大图示</span></button><figcaption>图 6　甲、乙代表经确认的两套服务配置。两路能否进入不同队列，取决于实际映射。</figcaption></figure>
+<h3>建连与发送分开处理</h3>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>时点</th>
+<th>责任组件</th>
+<th>行为</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>初始化</td>
+<td>TE 或 TENT 的 Ascend Direct 后端</td>
+<td>拟按对端和类别预建独立实例或通道。参考 HIXL 按远端引擎复用客户端，两次获取可能仍是同一对象。</td>
+</tr>
+<tr>
+<td>每批提交</td>
+<td>Worker 或传输适配器</td>
+<td>由业务策略选已有连接，保留本批原始地址和对象归属。不逐批重写进程环境变量。</td>
+</tr>
+<tr>
+<td>网络竞争</td>
+<td>发送端网卡及沿途设备</td>
+<td>识别类别，按实际队列策略提供服务。若两路落在同一队列，调不同队列的权重不能区分这两路。</td>
+</tr>
+</tbody></table></div>
+<p><strong>TC（Traffic Class）</strong>　RoCEv2 的 IP 流量类别字段高 6 位为 DSCP。若 132 原样写入该字段，DSCP 为 33。实际标记须核对报文或设备统计。报文 TC、网卡 TC 编号与交换机队列编号不能直接互换。</p>
+<p><strong>SL（Service Level）</strong>　RDMA 侧的服务等级，与 TC 分开配置。数值较大不保证先发。核对本端优先级、网卡队列映射及 PFC 流控。ETS 可在多个类别间分配带宽。所查路径中未见 TENT 的 <code>priority</code> 或通用 <code>qos</code> 自动转换成 SL。</p>
+<p><strong>分级粒度</strong>　两笔 F1 也可以选择不同连接。若 A、B 已按相同类别绑定到同一条连接，且设备没有其他分类依据，便不能靠这套映射在它们之间分配带宽。仍可把它们作为一个整体，与 F2 做分级对照。</p>
+</div><div class="pagefoot"><span>从业务等级到 RoCE 队列</span><span><b>07</b>　/　11</span></div></section><section class="page" id="sec8"><div class="pagehead"><b>KV Cache　 /　技术方案</b><span>V7　 ·　评审稿</span></div><div class="pageinner"><h2><span class="num">06.2</span>带宽份额怎样影响完成时间</h2><p>当两路都已在传，端侧无法撤回已经发出的数据。若它们进入不同的服务队列，拥塞期间可以让其中一路分到更多带宽。下面只计算这种分配对数据到齐时间的影响。</p>
+<p><strong>算例假设</strong>　F2 写入 75 MB，F1 直传 100 MB，两者同时开始。共享出口持续提供 100 Gbit/s 有效载荷带宽，即每毫秒 12.5 MB。两路都能持续送数，一路结束后另一路使用全部带宽。</p>
+<figure class="figure"><button type="button" aria-label="放大查看图示 同一出口下两路等分与关键业务获得更多带宽时的完成时间"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjQwIiBoZWlnaHQ9IjQ5NSIgdmlld0JveD0iMCAwIDEyNDAgNDk1IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IumTvui3r+aAu+acieaViOmAn+eOhyAxMDAgR2JpdC9z44CCRjEg6I635b6X5pu05aSa5bim5a695ZCO5o+Q5YmNIDQg5q+r56eS77yMRjIg5o6o6L+fIDIg5q+r56eS77yM5YWo6YOo5pWw5o2u5o6S56m65LuN5Li6IDE0IOavq+enkuOAgiI+PGRlZnM+PC9kZWZzPjxyZWN0IHg9IjEiIHk9IjEiIHdpZHRoPSIxMjM4IiBoZWlnaHQ9IjQ5MyIgZmlsbD0iI2ZmZmZmZiIgc3Ryb2tlPSIjYjljZWU4IiBzdHJva2Utd2lkdGg9IjEuNSIgcng9IjEiLz48dGV4dCBkYXRhLXdpZHRoPSIyMDUiIHg9IjI3IiB5PSI0My4wNSIgdGV4dC1hbmNob3I9InN0YXJ0IiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMyIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzEwMmQ1NCI+5pe26Ze06L2077yIbXPvvIk8L3RleHQ+PHRleHQgZGF0YS13aWR0aD0iMTI2IiB4PSIxMTY2IiB5PSI0MiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjAiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiM1MTY5ODciPuWujOaIkOaXtumXtDwvdGV4dD48dGV4dCBkYXRhLXdpZHRoPSI0OCIgeD0iMjM2IiB5PSI0My4zNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjEiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiM1MTY5ODciPjA8L3RleHQ+PGxpbmUgeDE9IjIzNiIgeTE9IjYxIiB4Mj0iMjM2IiB5Mj0iNDA3IiBzdHJva2U9IiNjZWRlZWYiIHN0cm9rZS13aWR0aD0iMS41IiAvPjx0ZXh0IGRhdGEtd2lkdGg9IjQ4IiB4PSIzNTgiIHk9IjQzLjM1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMSIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzUxNjk4NyI+MjwvdGV4dD48bGluZSB4MT0iMzU4IiB5MT0iNjEiIHgyPSIzNTgiIHkyPSI0MDciIHN0cm9rZT0iI2NlZGVlZiIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1kYXNoYXJyYXk9IjYgNCIvPjx0ZXh0IGRhdGEtd2lkdGg9IjQ4IiB4PSI0ODAiIHk9IjQzLjM1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMSIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzUxNjk4NyI+NDwvdGV4dD48bGluZSB4MT0iNDgwIiB5MT0iNjEiIHgyPSI0ODAiIHkyPSI0MDciIHN0cm9rZT0iI2NlZGVlZiIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1kYXNoYXJyYXk9IjYgNCIvPjx0ZXh0IGRhdGEtd2lkdGg9IjQ4IiB4PSI2MDIiIHk9IjQzLjM1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMSIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzUxNjk4NyI+NjwvdGV4dD48bGluZSB4MT0iNjAyIiB5MT0iNjEiIHgyPSI2MDIiIHkyPSI0MDciIHN0cm9rZT0iI2NlZGVlZiIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1kYXNoYXJyYXk9IjYgNCIvPjx0ZXh0IGRhdGEtd2lkdGg9IjQ4IiB4PSI3MjQiIHk9IjQzLjM1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMSIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzUxNjk4NyI+ODwvdGV4dD48bGluZSB4MT0iNzI0IiB5MT0iNjEiIHgyPSI3MjQiIHkyPSI0MDciIHN0cm9rZT0iI2NlZGVlZiIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1kYXNoYXJyYXk9IjYgNCIvPjx0ZXh0IGRhdGEtd2lkdGg9IjQ4IiB4PSI4NDYiIHk9IjQzLjM1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMSIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzUxNjk4NyI+MTA8L3RleHQ+PGxpbmUgeDE9Ijg0NiIgeTE9IjYxIiB4Mj0iODQ2IiB5Mj0iNDA3IiBzdHJva2U9IiNjZWRlZWYiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtZGFzaGFycmF5PSI2IDQiLz48dGV4dCBkYXRhLXdpZHRoPSI0OCIgeD0iOTY4IiB5PSI0My4zNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjEiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiM1MTY5ODciPjEyPC90ZXh0PjxsaW5lIHgxPSI5NjgiIHkxPSI2MSIgeDI9Ijk2OCIgeTI9IjQwNyIgc3Ryb2tlPSIjY2VkZWVmIiBzdHJva2Utd2lkdGg9IjEuNSIgc3Ryb2tlLWRhc2hhcnJheT0iNiA0Ii8+PHRleHQgZGF0YS13aWR0aD0iNDgiIHg9IjEwOTAiIHk9IjQzLjM1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMSIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzUxNjk4NyI+MTQ8L3RleHQ+PGxpbmUgeDE9IjEwOTAiIHkxPSI2MSIgeDI9IjEwOTAiIHkyPSI0MDciIHN0cm9rZT0iI2NlZGVlZiIgc3Ryb2tlLXdpZHRoPSIxLjUiIC8+PHRleHQgZGF0YS13aWR0aD0iMTk4IiB4PSIyOCIgeT0iMTEyLjA1IiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIzIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMTAyZDU0Ij5GMiAg5ZCO5Y+w5YaZ5YWlPC90ZXh0PjxyZWN0IHg9IjIzNiIgeT0iNzUiIHdpZHRoPSI3MzEiIGhlaWdodD0iNTYiIGZpbGw9IiNkZWU4ZjQiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIwIiByeD0iMSIvPjx0ZXh0IGRhdGEtd2lkdGg9IjcyOSIgeD0iNjAxLjUiIHk9IjExMC43IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMiIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzM2NWE4NyI+NTAgR2JpdC9zPC90ZXh0Pjx0ZXh0IGRhdGEtd2lkdGg9IjEyMyIgeD0iMTE2MS41IiB5PSIxMTEuNyIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjIiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMzNjVhODciPjEyIG1zPC90ZXh0Pjx0ZXh0IGRhdGEtd2lkdGg9IjE5OCIgeD0iMjgiIHk9IjE4My4wNSIgdGV4dC1hbmNob3I9InN0YXJ0IiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMyIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzEwMmQ1NCI+RjEgIOWFs+mUruebtOS8oDwvdGV4dD48cmVjdCB4PSIyMzYiIHk9IjE0NiIgd2lkdGg9IjczMSIgaGVpZ2h0PSI1NiIgZmlsbD0iIzEwNTNiYyIgc3Ryb2tlPSJub25lIiBzdHJva2Utd2lkdGg9IjAiIHJ4PSIxIi8+PHRleHQgZGF0YS13aWR0aD0iNzI5IiB4PSI2MDEuNSIgeT0iMTgxLjciIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIyIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjZmZmZmZmIj41MCBHYml0L3M8L3RleHQ+PHJlY3QgeD0iOTY4IiB5PSIxNDYiIHdpZHRoPSIxMjEiIGhlaWdodD0iNTYiIGZpbGw9IiMxMDNiN2IiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIwIiByeD0iMSIvPjx0ZXh0IGRhdGEtd2lkdGg9IjExOSIgeD0iMTAyOC41IiB5PSIxODAuNjUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjE5IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjZmZmZmZmIj4xMDAgR2JpdC9zPC90ZXh0Pjx0ZXh0IGRhdGEtd2lkdGg9IjEyMyIgeD0iMTE2MS41IiB5PSIxODIuNyIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjIiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMxMDUzYmMiPjE0IG1zPC90ZXh0PjxsaW5lIHgxPSIyNiIgeTE9IjIzNiIgeDI9IjEyMTIiIHkyPSIyMzYiIHN0cm9rZT0iI2JiY2VlNiIgc3Ryb2tlLXdpZHRoPSIxLjgiIC8+PHRleHQgZGF0YS13aWR0aD0iMTk4IiB4PSIyOCIgeT0iMzAyLjA1IiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIzIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMTAyZDU0Ij5GMiAg5ZCO5Y+w5YaZ5YWlPC90ZXh0PjxyZWN0IHg9IjIzNiIgeT0iMjY1IiB3aWR0aD0iNjA5IiBoZWlnaHQ9IjU2IiBmaWxsPSIjZGVlOGY0IiBzdHJva2U9Im5vbmUiIHN0cm9rZS13aWR0aD0iMCIgcng9IjEiLz48dGV4dCBkYXRhLXdpZHRoPSI2MDciIHg9IjU0MC41IiB5PSIzMDAuNyIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjIiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMzNjVhODciPjIwIEdiaXQvczwvdGV4dD48cmVjdCB4PSI4NDYiIHk9IjI2NSIgd2lkdGg9IjI0MyIgaGVpZ2h0PSI1NiIgZmlsbD0iI2FjYzhlZSIgc3Ryb2tlPSJub25lIiBzdHJva2Utd2lkdGg9IjAiIHJ4PSIxIi8+PHRleHQgZGF0YS13aWR0aD0iMjQxIiB4PSI5NjcuNSIgeT0iMzAwLjciIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIyIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMTAzYjdiIj4xMDAgR2JpdC9zPC90ZXh0Pjx0ZXh0IGRhdGEtd2lkdGg9IjEyMyIgeD0iMTE2MS41IiB5PSIzMDEuNyIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjIiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMzNjVhODciPjE0IG1zPC90ZXh0Pjx0ZXh0IGRhdGEtd2lkdGg9IjE5OCIgeD0iMjgiIHk9IjM3My4wNSIgdGV4dC1hbmNob3I9InN0YXJ0IiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMyIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzEwMmQ1NCI+RjEgIOWFs+mUruebtOS8oDwvdGV4dD48cmVjdCB4PSIyMzYiIHk9IjMzNiIgd2lkdGg9IjYwOSIgaGVpZ2h0PSI1NiIgZmlsbD0iIzEwNTNiYyIgc3Ryb2tlPSJub25lIiBzdHJva2Utd2lkdGg9IjAiIHJ4PSIxIi8+PHRleHQgZGF0YS13aWR0aD0iNjA3IiB4PSI1NDAuNSIgeT0iMzcxLjciIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjIyIiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjZmZmZmZmIj44MCBHYml0L3M8L3RleHQ+PHRleHQgZGF0YS13aWR0aD0iMTIzIiB4PSIxMTYxLjUiIHk9IjM3Mi43IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMiIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzEwNTNiYyI+MTAgbXM8L3RleHQ+PHJlY3QgeD0iMiIgeT0iNDIyIiB3aWR0aD0iMTIzNiIgaGVpZ2h0PSI3MSIgZmlsbD0iI2VlZjRmZiIgc3Ryb2tlPSJub25lIiBzdHJva2Utd2lkdGg9IjAiIHJ4PSIwIi8+PHRleHQgZGF0YS13aWR0aD0iMzUzIiB4PSIxOTAuNSIgeT0iNDY1Ljc1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iTWljcm9zb2Z0IFlhSGVpLCBQaW5nRmFuZyBTQywgTm90byBTYW5zIENKSyBTQywgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIyNSIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzEwNTNiYyI+55u05Lyg5o+Q5YmNIDQgbXM8L3RleHQ+PGxpbmUgeDE9IjM3NSIgeTE9IjQzNyIgeDI9IjM3NSIgeTI9IjQ3OCIgc3Ryb2tlPSIjOWZiN2RiIiBzdHJva2Utd2lkdGg9IjEuNyIgLz48dGV4dCBkYXRhLXdpZHRoPSIzNDkiIHg9IjU1Ni41IiB5PSI0NjUuNzUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJNaWNyb3NvZnQgWWFIZWksIFBpbmdGYW5nIFNDLCBOb3RvIFNhbnMgQ0pLIFNDLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjI1IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMzY1YTg3Ij7lhpnlhaXlu7blkI4gMiBtczwvdGV4dD48bGluZSB4MT0iNzQyIiB5MT0iNDM3IiB4Mj0iNzQyIiB5Mj0iNDc4IiBzdHJva2U9IiM5ZmI3ZGIiIHN0cm9rZS13aWR0aD0iMS43IiAvPjx0ZXh0IGRhdGEtd2lkdGg9IjQ2NiIgeD0iOTkwIiB5PSI0NjUuNCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9Ik1pY3Jvc29mdCBZYUhlaSwgUGluZ0ZhbmcgU0MsIE5vdG8gU2FucyBDSksgU0MsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjQiIGZvbnQtd2VpZ2h0PSI3MDAiIGZpbGw9IiMxMDNiN2IiPuS4pOe7hOWdh+WcqCAxNCBtcyDlhajpg6jlrozmiJA8L3RleHQ+PC9zdmc+" alt="同一出口下两路等分与关键业务获得更多带宽时的完成时间"><span>放大图示</span></button><figcaption>图 7　用理想带宽份额解释机制。这里的 50% 和 80% 是计算输入，不代表现场权重、可保证份额或实测结果。</figcaption></figure>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>两路竞争时</th>
+<th>第一笔完成</th>
+<th>后续过程</th>
+<th>全部完成</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>F2 与 F1 各得 50%</td>
+<td>F2 在 12 ms 完成</td>
+<td>F1 还剩 25 MB，用全部带宽再传 2 ms</td>
+<td>14 ms</td>
+</tr>
+<tr>
+<td>F2 得 20%，F1 得 80%</td>
+<td>F1 在 10 ms 完成</td>
+<td>F2 还剩 50 MB，用全部带宽再传 4 ms</td>
+<td>14 ms</td>
+</tr>
+</tbody></table></div>
+<p><strong>代价与收益</strong>　直传从 14 ms 提前到 10 ms，写入从 12 ms 推迟到 14 ms。链路总带宽和全部数据排空时间不变。若 D 还要等写入完成，直传提前的 4 ms 就无法转化成同等的计算收益。</p>
+<p><strong>如何验证</strong>　严格串行且无其他竞争时，分级无法让后到的直传越过写入。要验证 ETS 权重的作用，须观察两个发端队列同时积压，固定映射、物理路径与负载，只改网卡权重，复测后恢复。没有该权限时只做已开放的类别对照。</p>
+</div><div class="pagefoot"><span>带宽份额怎样影响完成时间</span><span><b>08</b>　/　11</span></div></section><section class="page" id="sec9"><div class="pagehead"><b>KV Cache　 /　技术方案</b><span>V7　 ·　评审稿</span></div><div class="pageinner"><h2><span class="num">07</span>实验矩阵与归因</h2><p>两台测试机先直压 TE 与 Store 的读写接口，用合成层事件控制数据就绪。首轮只让远端贡献 Store 容量，核对实际内存副本和主要字节方向。两端同时贡献存储段作为扩展对照，单独记录本地回退。</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>试验</th>
+<th>控制条件与变化</th>
+<th>判断依据</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>E01　确认竞争</td>
+<td>先各自单跑，再同时跑两路同向写。另测同向读和反向对照。</td>
+<td>物理出口、两路实际进度、同步锁等待和饱和迹象。</td>
+</tr>
+<tr>
+<td>E02　F1 内合批</td>
+<td>原合批、拆批仍统一通知、拆批且独立通知。地址、数据量和需求固定。</td>
+<td>B 写返回、通知、D 收齐、解除等待、开始计算分别提前多少。</td>
+</tr>
+<tr>
+<td>E03　传统 TE</td>
+<td>固定批量与窗口，对比先到先发、只记标签、固定直传优先、按期限重选及错标。</td>
+<td>F1 内和 F1 对 F2 分开测。记录改序和后台代价。</td>
+</tr>
+<tr>
+<td>E04　TENT</td>
+<td>原生入口先测同实例。直接提交、队列先到先发、期限排序三组。另测合并开关和双实例。</td>
+<td>标签是否到达、独立单元数和派发顺序。双实例另测外层协调。</td>
+</tr>
+<tr>
+<td>E05　RoCE 分级</td>
+<td>同级双连接、分级、互换类别。软件对照固定连接与标签，只改变派发顺序。</td>
+<td>同一瓶颈上，队列与收益是否随服务类别变化。</td>
+</tr>
+<tr>
+<td>E06　业务回归</td>
+<td>固定请求序列。逐层直传与写池并行，再单独验证普通直传。</td>
+<td>D 端等待、后台积压、总吞吐和数据正确性。</td>
+</tr>
+</tbody></table></div>
+<h3>负载与采样</h3>
+<p>每路以 4 层、每层 8 个 1 MiB 块为起点，每批 2 块。先用单项派发窗口检验排序，再按 2、4、8 MiB 在途预算对照。分开记录业务批数与 TENT 派发单元数。预热 10 秒、采样 60 秒，交错重复至少 5 轮。每类每轮不足 1,000 个有效样本时延长。</p>
+<p><strong>对照顺序</strong>　先跑 E01、E02。E03 与 E04 独立建立各自的基线，使用相同输入轨迹。E05 仅在服务类别和计数可核实时开展。E06 检查两条可运行路线最终带来的业务收益。</p>
+<p><strong>防止错误归因</strong>　用另一条轨迹反转真实的消费需求，检查固定直传优先能否同样受益。错标组只交换调度器可见的标签，评分仍按真实依赖。两种引擎在同一内存路径、相同连接数和字节预算下各自配对比较。</p>
+<p><strong>判读限制</strong>　若两路从未同时可选，不能评价调度排序。若只有一个客户端在推进，先排查串行点。若没有出口拥塞或队列证据，只报告能观察到的端侧和链路变化。</p>
+</div><div class="pagefoot"><span>实验矩阵与归因</span><span><b>09</b>　/　11</span></div></section><section class="page" id="sec10"><div class="pagehead"><b>KV Cache　 /　技术方案</b><span>V7　 ·　评审稿</span></div><div class="pageinner"><h2><span class="num">08</span>改造范围与验收</h2><h3>需要修改什么</h3>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>位置</th>
+<th>动作</th>
+<th>范围与权限</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>压测程序</td>
+<td>新增代码</td>
+<td>双路回放、读写校验、完成追踪。已有工具提供单路参照。</td>
+</tr>
+<tr>
+<td>Connector、Worker</td>
+<td>两路共同适配</td>
+<td>从请求到描述符保留归属，按需拆批，区分整批返回和独立通知。</td>
+</tr>
+<tr>
+<td>传统 TE 路线</td>
+<td>新增提交前调度</td>
+<td>先保留引擎接口。若需下移，同时覆盖普通提交和范围提交。</td>
+</tr>
+<tr>
+<td>TENT 路线</td>
+<td>队列适配</td>
+<td>需要可用构建。跨实例动态协调另补机制，不默认内置。</td>
+</tr>
+<tr>
+<td>应用和网卡</td>
+<td>可做配置对照</td>
+<td>应用可改批量、队列开关和允许的通信参数。网卡 ETS 另需设备管理权限和恢复记录。</td>
+</tr>
+<tr>
+<td>交换机</td>
+<td>沿用现网</td>
+<td>无需写权限。只读统计可由运维提供，缺失时不对交换机作收益归因。</td>
+</tr>
+</tbody></table></div>
+<h3>建议验收门槛</h3>
+<p>以下是讨论用目标，尚未取得实机收益数据。正式对照前，按业务容忍度与基线波动确认。</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>指标</th>
+<th>计算方式</th>
+<th>建议目标</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>关键 KV 可用</td>
+<td>同一端从需求就绪到必需数据可用的 P99</td>
+<td>较同粒度基线降低至少 15%</td>
+</tr>
+<tr>
+<td>后台代价</td>
+<td>就绪至发布的 P99 与积压趋势</td>
+<td>增幅不超 20%，无持续积压</td>
+</tr>
+<tr>
+<td>总有效吞吐</td>
+<td>成功交付的有效字节除以观察时长，重试不重复计数</td>
+<td>降幅不超 5%</td>
+</tr>
+<tr>
+<td>业务及正确性</td>
+<td>D 端实际阻塞、失败、拒收、超时、重复完成</td>
+<td>等待改善超过基线波动。错写、漏写和重复完成为零，失败及超时比例不升。</td>
+</tr>
+</tbody></table></div>
+<p><strong>实施决策</strong>　分别比较两条路线在各自基线上的改善、后台代价和改造范围。若收益全由拆批或并发产生，单列结果。只有关键数据提前可用且通过正确性检查，才认定语义调度对业务有效。</p>
+<p><strong>回退条件</strong>　出现数据错配或提前释放就停止新增提交。排空在途工作或依原语义撤销，恢复原批次、通知、通信参数与设备配置，再以相同负载复测。状态未确认前不复用缓冲。</p>
+</div><div class="pagefoot"><span>改造范围与验收</span><span><b>10</b>　/　11</span></div></section><section class="page" id="sec11"><div class="pagehead"><b>KV Cache　 /　技术方案</b><span>V7　 ·　评审稿</span></div><div class="pageinner"><h2><span class="num">09</span>公开依据与借鉴范围</h2><h3>固定版本源码</h3>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>代码位置</th>
+<th>本方案采用的依据</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>vLLM-Ascend　<a target="_blank" rel="noreferrer" href="https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py#L518-L559">按会话聚合</a> · <a target="_blank" rel="noreferrer" href="https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py#L287-L323">完成回调</a></td>
+<td>E02 分开验证地址分组、传输返回与请求级通知。</td>
+</tr>
+<tr>
+<td>Mooncake　<a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transfer_engine.cpp#L642-L664">兼容接口转换</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/src/runtime/transfer_engine_impl.cpp#L1316-L1378">请求合并</a></td>
+<td>E04 逐项核对业务字段与合并后的工作单元，避免标签被默认值替代。</td>
+</tr>
+<tr>
+<td>TENT　<a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/include/tent/runtime/transfer_engine_impl.h#L510-L521">实例内队列</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/src/runtime/admission_queue.cpp#L188-L210">期限排序</a></td>
+<td>同一实例与独立实例分别对照，验证真实排队、窗口和出队顺序。</td>
+</tr>
+<tr>
+<td>HIXL　<a target="_blank" rel="noreferrer" href="https://github.com/hicann/hixl/blob/c12f9a56ab66299f62adb7f1f3f34d92e725e856/src/hixl/engine/client_manager.cc#L66-L89">客户端复用</a> · <a target="_blank" rel="noreferrer" href="https://github.com/hicann/hixl/blob/c12f9a56ab66299f62adb7f1f3f34d92e725e856/include/cs/hixl_cs.h#L37-L64">连接描述</a> · <a target="_blank" rel="noreferrer" href="https://github.com/hicann/hixl/blob/c12f9a56ab66299f62adb7f1f3f34d92e725e856/src/hixl/cs/endpoint.cc#L55-L65">通道属性</a></td>
+<td>参考版本中 TC、SL 与通用 qos 分开赋值。现场以实际库和连接为准。</td>
+</tr>
+</tbody></table></div>
+<h3>同类研究与开源实践</h3>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>公开资料</th>
+<th>借鉴的做法</th>
+<th>适用边界</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a target="_blank" rel="noreferrer" href="https://arxiv.org/abs/2603.17456v2">Nuska 论文</a></td>
+<td>按推理阶段识别通信需求，在主机侧控制发送，并结合报文分类。</td>
+<td>用于设计软件和网络分离的对照，论文结果不能代替昇腾实测。</td>
+</tr>
+<tr>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/vllm-project/vllm-ascend/pull/17844">vLLM-Ascend #17844</a> · <a target="_blank" rel="noreferrer" href="https://github.com/A-zhudong/vllm-ascend/blob/c0a41dc0c109427c5e02ca9cac367b2077d1833c/vllm_ascend/distributed/kv_transfer/kv_p2p/layerwise_qos.py#L104-L154">固定代码</a></td>
+<td>请求携带等级，按等级和会话分批，选择预建的对端连接。</td>
+<td>该提交<a target="_blank" rel="noreferrer" href="https://github.com/A-zhudong/vllm-ascend/blob/c0a41dc0c109427c5e02ca9cac367b2077d1833c/docs/source/user_guide/feature_guide/request_kv_qos.md#L43-L81">支持范围</a>包含逐层直传，Store 要求关闭逐层模式。</td>
+</tr>
+<tr>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/issues/2946">Mooncake #2946</a></td>
+<td>单独识别前台 KV 交接与后台 Store 写入的资源竞争。</td>
+<td>接入边界讨论，不能据此认定固定版已打通语义。</td>
+</tr>
+<tr>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/issues/2132">队列 #2132</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/issues/2519">期限 #2519</a></td>
+<td>将队列容量控制与期限排序分开验证。</td>
+<td>设计提案，开关和实际行为以固定版源码为准。</td>
+</tr>
+</tbody></table></div>
+<p><strong>网络侧依据</strong>　<a target="_blank" rel="noreferrer" href="https://www.hiascend.com/doc_center/source/zh/canncommercial/850/commlib/hcclug/hcclug_000095.html">昇腾 TC</a>、<a target="_blank" rel="noreferrer" href="https://www.hiascend.com/doc_center/source/zh/canncommercial/850/commlib/hcclug/hcclug_000096.html">SL</a>、<a target="_blank" rel="noreferrer" href="https://www.hiascend.com/doc_center/source/zh/HDK/2610/A2/A2HCCN/hccntoola2_151.html">网卡 ETS 调度</a>和<a target="_blank" rel="noreferrer" href="https://www.hiascend.com/doc_center/source/zh/HDK/2610/A2/A2HCCN/hccntoola2_026.html">网口优先级映射</a>分别解释报文类别、发送端属性、队列权重和优先级到 TC 的映射。图 7 的时间由给定负载计算，未引用第三方性能结果。</p>
+</div><div class="pagefoot"><span>公开依据与借鉴范围</span><span><b>11</b>　/　11</span></div></section><div class="endlinks"><button data-notes>查看实施与源码依据　↗</button><a href="#top">返回开头</a></div></main></div><dialog id="zoom" aria-label="放大图示"><div class="dialogbar"><span>设计图</span><button>关闭　×</button></div><div id="zoombody"><img alt=""></div><div class="caption"></div></dialog><script type="application/json" id="source-samples">{"S02": {"sample": " 284  send_task = self.send_queue.get()\n 285  self._handle_request(send_task)\n 302  if send_task.layer_idx == (self.total_layers - 1):\n 310  if not req_meta.chunk_finish:\n 313  self.callback_func(\n 523  session_id = f\"{req_meta.remote_host}:{req_meta.remote_te_rpc_port}\"\n 535  session_meta[session_id].src.extend(src_list)\n 557  ret = self.engine.batch_transfer_sync_write(", "file": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py"}, "S06": {"sample": " 780  packet_size = max_transfer_bytes if max_transfer_bytes > 0 else size\n 789  rows_per_batch = max_transfer_blocks if max_transfer_blocks > 0 else max(1, row_count)\n 797  for start in range(0, row_count, rows_per_batch)", "file": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py"}, "S07": {"sample": "1793  self.sync_save_events[layer_id].synchronize()\n1810  self.m_store.batch_copy_put(keys, buffers, sizes, offsets),\n1825  \"batch_commit\", active_keys, self.m_store.batch_commit(active_keys)\n2107  self.m_store.batch_copy_get(keys, buffers, sizes, offsets),", "file": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py"}, "S09": {"sample": " 611  entry.length = lengths[i];\n 616  entry.transport_hint = parseTransportHint(transport_hint);\n 627  : engine_->submitTransfer(batch_id, entries);\n 647  Status s = engine_->getBatchTransferStatus(batch_id, status);\n 649  if (status.s == TransferStatusEnum::COMPLETED) {\n 651  return 0;", "file": "mooncake-integration/transfer_engine/transfer_engine_py.cpp"}, "S13": {"sample": "1214  if (useTent()) {\n1218  submit_status = engine.submitTransfer(batch_id_, requests_);\n1222  backend_.legacy->submitScatter(requests_, submission);", "file": "mooncake-transfer-engine/src/transfer_engine.cpp"}, "S15": {"sample": " 184  auto status = entry.first->submitTransferTask(entry.second);\n 209  return submitTransfer(submission.batch_id, entries, &submission.task_sizes);", "file": "mooncake-transfer-engine/src/multi_transport.cpp"}, "S20": {"sample": " 148  std::lock_guard\u003cstd::mutex> lock(mutex_);\n 165  return client_handler_->TransferSync(op_descs, operation, timeout_ms);", "file": "src/hixl/engine/hixl_client.cc"}, "S21": {"sample": "  47  uint8_t tc;                 // RDMA网卡的traffic class\n  48  uint8_t sl;                 // RDMA网卡的service level\n  60  struct HixlOneSideOpDesc {\n  61  void *remote_buf;\n  62  void *local_buf;\n  63  uint64_t len;", "file": "include/cs/hixl_cs.h"}, "S22": {"sample": "  56  ch_desc.roceAttr.tc = static_cast\u003cuint32_t>(channel_desc.tc);\n  57  ch_desc.roceAttr.sl = static_cast\u003cuint32_t>(channel_desc.sl);\n  64  ch_desc.qos = static_cast\u003cuint32_t>(channel_desc.qos);", "file": "src/hixl/cs/endpoint.cc"}, "S25": {"sample": " 476  (attr->ah_attr).sl      = qpCb->qosAttr.sl;\n 501  (attr->ah_attr).grh.traffic_class = qpCb->qosAttr.tc;\n 502  ret = RsIbvModifyQp(qpCb->ibQp, attr,", "file": "src/base_comm/resources/hccp/rdma_service/rs_drv_rdma.c"}, "S26": {"sample": "  33  static constexpr uint8_t PRIO_HIGH = 0;\n  34  static constexpr uint8_t PRIO_MEDIUM = 1;\n  35  static constexpr uint8_t PRIO_LOW = 2;\n 139  int priority =\n 140  PRIO_HIGH;  // Request priority (PRIO_HIGH, PRIO_MEDIUM, PRIO_LOW)\n 142  policy_name;  // Optional: bind to specific policy by name\n 151  uint64_t deadline_ns = 0;\n 152  IntentType intent_type = IntentType::INTENT_UNSPEC;", "file": "mooncake-transfer-engine/tent/include/tent/common/types.h"}, "S27": {"sample": " 648  req.opcode = (mooncake::tent::Request::OpCode)(int)item.opcode;\n 649  req.length = item.length;\n 650  req.source = item.source;\n 651  req.target_id = item.target_id;\n 652  req.target_offset = item.target_offset;\n 653  req.transport_hint =\n 654  mooncake::tent::c_to_transport_hint(item.transport_hint);", "file": "mooncake-transfer-engine/src/transfer_engine.cpp"}, "S28": {"sample": " 347  merge_requests_ = conf_->get(\"merge_requests\", true);\n 352  runtime_queue_config_.enabled = conf_->get(\"enable_runtime_queue\", false);\n 362  runtime_queue_config_.limits.deadline_aware =\n 363  conf_->get(\"runtime_queue/deadline_aware\", false);\n1754  if (owner.request.length > runtime_queue_config_.max_dispatch_bytes) {\n2006  if (!runtime_queue_config_.enabled) return false;\n2023  if (shouldQueueSubmit(prepared, owner_kind)) {", "file": "mooncake-transfer-engine/tent/src/runtime/transfer_engine_impl.cpp"}, "S29": {"sample": " 193  if (limits_.deadline_aware) {\n 194  const uint64_t key = deadlineKey(owner.request.deadline_ns);\n 205  fifo_.insert(pos, owner_id);\n 207  fifo_.push_back(owner_id);\n 332  if (owner.request.length > remaining_bytes) break;", "file": "mooncake-transfer-engine/tent/src/runtime/admission_queue.cpp"}, "S30": {"sample": "1707  if (type == RDMA && !task_id_list[type].empty()) {\n1712  sub_batch->qp_pool =\n1713  batch->task_list[task_id_list[type][0]].qp_pool;\n1918  if (task.type == RDMA) {\n1920  sub_batch->qp_pool = task.qp_pool;\n1924  auto status = transport->submitTransferTasks(sub_batch, {task.request});", "file": "mooncake-transfer-engine/tent/src/runtime/transfer_engine_impl.cpp"}, "S31": {"sample": " 271  seg_to_tasks[task.request.target_id][task.request.opcode].push_back(\n 349  op_desc.local_addr = reinterpret_cast\u003cuintptr_t>(task->request.source);\n 350  op_desc.remote_addr =\n 351  reinterpret_cast\u003cuintptr_t>(task->request.target_offset);\n 352  op_desc.len = task->request.length;\n 357  hixl_ret = hixl_->TransferAsync(hixl::AscendString(remote_hixl.c_str()), op,\n 358  op_descs, hixl::TransferArgs(), req_handle);", "file": "mooncake-transfer-engine/tent/src/transport/ascend/ascend_direct_transport.cpp"}, "S38": {"sample": " 135  send_request: dict[str, ReqMeta] = field(default_factory=dict)\n2012  for req_id, req_meta in connector_metadata.requests.items():\n2027  layer_send_task.send_request[req_id] = req_meta_update\n2039  self.kv_send_layer_thread.send_queue.put(layer_send_task)", "file": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py"}, "S40": {"sample": " 648  self.task_tracker[req_id].add(side_channel_path)\n 649  if len(self.task_tracker[req_id]) == trans_count:\n 651  self.done_requests.add(req_id)\n1580  done_recving = {self.request_map[s] for s in done_recving if s in self.request_map}", "file": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py"}, "S43": {"sample": "2966  if request.status == RequestStatus.WAITING_FOR_REMOTE_KVS:\n2970  if request.request_id not in self.finished_recving_kv_req_ids:\n3013  for req_id in kv_connector_output.finished_recving or ():\n3018  self.finished_recving_kv_req_ids.add(req_id)", "file": "vllm/v1/core/sched/scheduler.py"}, "S47": {"sample": " 406  req_ids.append(request.req_id)\n 435  if key is None or (is_save and key in seen_save_keys):\n 438  block_keys.append(key)\n 440  seen_save_keys.add(key)\n2160  self.layer_load_finished_events[layer_id].set()", "file": "vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py"}, "S49": {"sample": "  65  OpCode opcode;\n  66  void *source;\n  67  SegmentID target_id;\n  68  uint64_t target_offset;\n  69  size_t length;\n  70  int advise_retry_cnt = 0;\n  72  int transport_hint = 0;\n  74  uint64_t task_group_id = kNoTaskGroup;", "file": "mooncake-transfer-engine/include/transport/transport.h"}, "S50": {"sample": " 394  if (getenv(\"MC_USE_TENT\") || getenv(\"MC_USE_TEV1\")) {\n 395  use_tent_ = true;", "file": "mooncake-transfer-engine/src/transfer_engine.cpp"}, "S52": {"sample": " 231  task = std::move(tasks_.front());\n 232  tasks_.pop();", "file": "mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/utils.cpp"}, "S53": {"sample": " 135  char* use_async = std::getenv(\"ASCEND_USE_ASYNC_TRANSFER\");\n 136  if (use_async) {\n 137  params.use_async_transfer = true;\n 614  processHomogeneousSliceList(group);", "file": "mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/transfer_executor_base.cpp"}, "S56": {"sample": " 356  r.priority = priority;\n 358  r.policy_name = std::move(policy_name);\n 359  r.deadline_ns = deadline_ns;\n 360  r.intent_type = intent_type;", "file": "mooncake-transfer-engine/tent/src/python/pybind.cpp"}, "S57": {"sample": "1193  ctx.priority_level =\n1194  request.priority;  // Use request priority for selection\n1195  ctx.policy_name = request.policy_name;  // Optional: bind to specific policy\n1196  ctx.intent_type = request.intent_type;  // Business intent policy filter\n1369  merged_items.back().req.length += item.req.length;\n1371  result.task_lookup[item.orig_idx] = merged_items.size() - 1;\n1568  mergeRequests(request_list, merge_boundaries, merge_requests_);\n1573  owner.request = request;\n1592  owner.derived_task_ids.push_back(task_id);", "file": "mooncake-transfer-engine/tent/src/runtime/transfer_engine_impl.cpp"}, "S59": {"sample": "1761  input.request = owner.request;\n1795  queued.public_task_ids.push_back(prepared.owners[i].owner_task_id);\n1946  auto picked = runtime_queue_->pickForDispatch(owner_budget, byte_budget);", "file": "mooncake-transfer-engine/tent/src/runtime/transfer_engine_impl.cpp"}, "S61": {"sample": " 357  hixl_ret = hixl_->TransferAsync(hixl::AscendString(remote_hixl.c_str()), op,\n 358  op_descs, hixl::TransferArgs(), req_handle);\n 377  task->req_handle = req_handle;\n 396  std::lock_guard\u003cstd::mutex> lock(req_mutex_);\n 422  auto err = hixl_->GetTransferStatus(task.req_handle, xfer_status);", "file": "mooncake-transfer-engine/tent/src/transport/ascend/ascend_direct_transport.cpp"}, "S63": {"sample": " 347  merge_requests_ = conf_->get(\"merge_requests\", true);\n 352  runtime_queue_config_.enabled = conf_->get(\"enable_runtime_queue\", false);\n 353  if (runtime_queue_config_.enabled) enable_progress_worker_ = true;\n 363  conf_->get(\"runtime_queue/deadline_aware\", false);\n 369  conf_->get(\"runtime_queue/max_dispatch_owners\", 64UL);\n 371  conf_->get(\"runtime_queue/max_dispatch_bytes\", 64UL \u003c\u003c 20);\n1764  owner.route.transport == RDMA && !owner.staging;", "file": "mooncake-transfer-engine/tent/src/runtime/transfer_engine_impl.cpp"}, "S64": {"sample": "2146  if (owner.staging) {\n2160  if (!transport->supportsCancellation()) {\n2165  CHECK_STATUS(transport->cancelTransferTask(sub_batch, owner.sub_task_id));\n2180  if (++task.failover_count > max_failover_attempts_) {\n2193  auto result = resolveTransport(task.request, task.xport_priority);", "file": "mooncake-transfer-engine/tent/src/runtime/transfer_engine_impl.cpp"}, "S66": {"sample": "2625  #if TENT_METRICS_ENABLED\n2626  if (prev_status == PENDING && new_status != PENDING && !task.derived) {\n2647  double queue_wait_us =\n2690  TentMetrics::instance().recordDeadlineMLU(", "file": "mooncake-transfer-engine/tent/src/runtime/transfer_engine_impl.cpp"}, "S68": {"sample": " 733  ? slice_list.front()->task->qp_pool\n 735  qp_index = selectQpInPool(qp_pool_segments_, pool_name, qp_index,\n 945  attr.ah_attr.grh.traffic_class = qp_traffic_class;\n 947  attr.ah_attr.sl = qp_service_level;", "file": "mooncake-transfer-engine/tent/src/transport/rdma/endpoint.cpp"}, "S69": {"sample": " 444  TEST(AdmissionQueueTest, DeadlineAwareDispatchesEarliestDeadlineFirst) {\n 466  TEST(AdmissionQueueTest, DeadlineAwareKeepsUndeadlinedOwnersLast) {\n 486  TEST(AdmissionQueueTest, DeadlineUnawareKeepsStrictFifo) {\n 508  TEST(AdmissionQueueTest, DeadlineAwareOrdersAcrossSeparateAdmits) {", "file": "mooncake-transfer-engine/tent/tests/admission_queue_test.cpp"}, "S77": {"sample": " 510  RuntimeQueueConfig runtime_queue_config_;\n 511  std::unique_ptr\u003cLocalTransferAdmissionQueue> runtime_queue_;\n 512  std::unordered_map\u003cQueueOwnerId, QueuedOwnerState> queued_owners_;\n 513  size_t dispatch_inflight_owners_{0};\n 514  size_t dispatch_inflight_bytes_{0};", "file": "mooncake-transfer-engine/tent/include/tent/runtime/transfer_engine_impl.h"}, "S78": {"sample": "  24  TransferEngine::TransferEngine()\n  25  : impl_(std::make_unique\u003cTransferEngineImpl>()) {}\n  33  impl_ = std::make_unique\u003cTransferEngineImpl>(conf);\n  37  : impl_(std::make_unique\u003cTransferEngineImpl>(conf)) {}", "file": "mooncake-transfer-engine/tent/src/transfer_engine.cpp"}, "S79": {"sample": " 381  runtime_queue_ = std::make_unique\u003cLocalTransferAdmissionQueue>(\n 382  runtime_queue_config_.limits);\n1935  if (!runtime_queue_config_.enabled) return Status::OK();\n1946  auto picked = runtime_queue_->pickForDispatch(owner_budget, byte_budget);", "file": "mooncake-transfer-engine/tent/src/runtime/transfer_engine_impl.cpp"}, "S80": {"sample": "  18  QOS_KEY = \"comm_resource_config.qos\"\n  19  PD_QOS_DEFAULT = 1\n  20  QOS_MAX = 4\n  41  config[QOS_KEY] = qos", "file": "vllm_ascend/distributed/kv_transfer/utils/utils.py"}, "S81": {"sample": "1247  inject_qos(vllm_config.kv_transfer_config.get_from_extra_config(\"qos_priority\", PD_QOS_DEFAULT))\n1248  self.engine = global_te.get_transfer_engine(self.side_channel_host, device_name=None)", "file": "vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py"}, "S82": {"sample": "1115  if (transfer_engine == nullptr) {\n1116  client->transfer_engine_ = std::make_shared\u003cTransferEngine>();\n1124  client->transfer_engine_ = transfer_engine;", "file": "mooncake-store/src/client_service.cpp"}}</script><dialog id="sources" aria-label="实施与源码依据"><div class="dialogbar"><span>实施与源码依据　 /　V7</span><button>关闭　×</button></div><article><h2>一　两笔请求是否只剩一个结果</h2>
+<p>一次提交、多个搬运条目、底层可单独派发的工作、业务请求完成是四个计数。下表针对逐层直传，固定每个请求产生两个地址项。除指定例外，均为末层且对应请求已满足分块完成条件。</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>测试输入</th>
+<th>每次同步写的地址项数</th>
+<th>在原函数里观测到的先后关系</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>只有 A</td>
+<td>2</td>
+<td>写返回，回调 A</td>
+</tr>
+<tr>
+<td>A、B 同任务同会话</td>
+<td>4</td>
+<td>合批写返回，再回调 A 和 B</td>
+</tr>
+<tr>
+<td>A、B 同任务不同会话</td>
+<td>2、2</td>
+<td>A 写返回，B 写返回，再回调 A、B</td>
+</tr>
+<tr>
+<td>B 对应的会话先写</td>
+<td>2、2</td>
+<td>B 写返回，A 写返回，再回调 B、A</td>
+</tr>
+<tr>
+<td>A、B 分为两个任务</td>
+<td>2、2</td>
+<td>A 写返回，回调 A。再写 B 并回调 B</td>
+</tr>
+<tr>
+<td>同批，但尚未到末层</td>
+<td>4</td>
+<td>写返回，本轮没有请求完成回调</td>
+</tr>
+<tr>
+<td>同批，只有 B 结束分块</td>
+<td>4</td>
+<td>整批返回后只回调 B</td>
+</tr>
+<tr>
+<td>合并会话返回失败</td>
+<td>4</td>
+<td>该会话的 A、B 均走失败回调</td>
+</tr>
+</tbody></table></div>
+<p><strong>复核方法</strong>　运行固定版本的 <code>KVCacheSendingLayerThread._handle_request</code> 和 <code>_transfer_kv_cache</code> 函数体。采用单个层名、无量化、等头数分支。测试替身提供地址列表、设备事件、传输返回值和回调记录，不加载 NPU、完整推理服务、C++ 引擎或网络。调用次数和回调顺序来自执行结果，D 端的完成处理来自源码阅读。</p>
+<p>附带的 <code>复核合批.py</code> 使用 Python 3.10 以上版本与已发布的 R1 原包。运行 <code>python 复核合批.py source-review-r1.zip</code>，先检查压缩包摘要，再执行原包中三个指定的 Python 函数。输出为 8 组直传用例与 4 组 Store 分批结果。没有网络链接也可在已有原包的环境中运行。</p>
+<h3>Store 的批次边界</h3>
+<p>固定 8 个有效键，每键一段 1 MiB。直接执行 <code>_range_transfer_batches</code>。键数上限决定分多少批，字节上限作用于行内片段。</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>每批键数上限</th>
+<th>片段字节上限</th>
+<th>返回批数</th>
+<th>总片段数</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>不限</td>
+<td>不限</td>
+<td>1</td>
+<td>8</td>
+</tr>
+<tr>
+<td>2</td>
+<td>不限</td>
+<td>4</td>
+<td>8</td>
+</tr>
+<tr>
+<td>不限</td>
+<td>256 KiB</td>
+<td>1</td>
+<td>32</td>
+</tr>
+<tr>
+<td>2</td>
+<td>256 KiB</td>
+<td>4</td>
+<td>32</td>
+</tr>
+</tbody></table></div>
+<p>保存可能把多个请求的相同键去重。请求列表与键行不能直接按位置配对。读取相同对象到不同本地目的地址时仍可保留多行。范围写等待传输操作返回后，另有组末发布条件。范围读还要等待消费方的层事件和异常检查。只拆批无法自动改变这些完成条件。</p>
+<h2>二　讨论时先核对的业务分支</h2>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>入口</th>
+<th>核对重点</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>MultiConnector</code></td>
+<td>核对实际注册到 <code>AscendMultiConnector</code> 的子连接器和调用顺序。它负责组织钩子，不提供本文提出的跨业务调度。</td>
+</tr>
+<tr>
+<td><code>MooncakeLayerwiseConnector</code></td>
+<td>本方案 F1 主路径。设备事件之后按会话执行写入。检查末层与 <code>chunk_finish</code>、请求成功或失败、来源计数和共享缓冲槽位的生命周期。</td>
+</tr>
+<tr>
+<td>上游 <code>MooncakeConnector</code></td>
+<td>可以先处理已就绪的一组请求，分波调用发送逻辑。不能用名称判定所有请求只有一次写。</td>
+</tr>
+<tr>
+<td>Ascend <code>MooncakeConnectorV1</code></td>
+<td>核对提交端与拉取分支，普通同步读由读端发起。</td>
+</tr>
+<tr>
+<td>Ascend <code>MooncakeConnectorV2</code> 或 <code>MooncakePullConnector</code></td>
+<td>查看其实际注册模块和对端 rank 聚合。不要套用逐层推送的完成时点。</td>
+</tr>
+<tr>
+<td><code>AscendStoreConnector</code> / <code>MooncakeConnectorStoreV1</code></td>
+<td>两个注册名指向同一个类。使用 Mooncake 后端且走逐层范围分支时才应用本文 F2、F3 的判断。</td>
+</tr>
+<tr>
+<td><code>AscendDirectTransport</code></td>
+<td>传输适配器。它接收传输工作，与上层连接器的业务选择处在不同层。</td>
+</tr>
+</tbody></table></div>
+<h3>B 如何从先传变成先用</h3>
+<ol>
+<li>记录层任务代号、请求代号、会话代号、地址项起止位置、原键行和重试代次。混合服务类别或完成条件不同的请求在展平前分开。保护原有设备事件和缓冲引用。</li>
+<li>若要独立通知，按请求跟踪本端必需地址项和失败状态。以请求、分块、层组与来源为单位保证通知幂等。先跟原逻辑做影子比对，未确认安全时不提前通知。</li>
+<li>保留 D 端按来源收齐的计数与多 Worker 汇总条件。D 端上报 <code>finished_recving</code> 只是解除远端等待的必要环节。同步完成的多个 ID 是集合，不能根据回调先后承诺先获得计算资源。</li>
+<li>B 能通知时，A 仍可能使用共用的发送缓冲区。只有父任务依赖全部解除才能释放共享槽。超时且底层是否排空不明时，不释放仍可能被访问的资源。</li>
+<li>如果现场存在共同计算屏障，不安全或无法独立释放，则保留原屏障，改测整组完成时间和有效吞吐，禁止只按 B 到达打分。</li>
+</ol>
+<h2>三　实验执行细则</h2>
+<h3>脱离模型的两端直压</h3>
+<ul>
+<li>先运行 <code>transfer_engine_ascend_direct_perf</code> 作跨机设备基线。示例默认按档加大块长，批内隔块传输。单块试验可以从 <code>batch_size=1</code> 和 <code>block_iteration=1</code> 起步。持续竞争需要定长循环、独立任务源和不重叠的缓冲。</li>
+<li>普通 <code>store_kv_bench.py</code> 可作对象操作对照，默认使用 TCP。另写逐层驱动调用 <code>batch_put_session_start</code>、<code>batch_put_from_multi_buffer_ranges</code>，失败键按 <code>batch_put_session_revoke</code> 撤销，组末对有效键调用 <code>batch_put_session_end</code>。</li>
+<li>预置已发布读集，分别调用 <code>batch_get_session_start</code>、<code>batch_get_into_multi_buffer_ranges</code>、<code>batch_get_session_end</code>。核对实际内存副本、远端访问、租约与数据内容。只命中本地时另列。</li>
+<li>单路先得每层独立完成时间 t1 和 t2。以两者中位数之和为参照，层间隔可取其 2 倍、1 倍、0.5 倍。固定时间轨迹，逐档提高输入。检查真实出口进度、后台积压、总吞吐平台，避免只用调用重叠判断饱和。</li>
+</ul>
+<h3>E02 至 E05 的控制变量</h3>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>实验</th>
+<th>先固定什么</th>
+<th>改变什么与停止条件</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>E02</td>
+<td>同一层、会话、字节、就绪轨迹和消费要求</td>
+<td>第一步只拆独立调用，仍等原回调。第二步验证按请求通知。发生漏项、提前释放、重复回调即停止。</td>
+</tr>
+<tr>
+<td>E03</td>
+<td>同一物理方向、连接数、线程数、批量和窗口</td>
+<td>先测 1 个在途批，再测 2 或 4 个。分别观察静态偏好、语义决策、后台保护。跨进程仅可比较各自的发送限额。</td>
+</tr>
+<tr>
+<td>E04</td>
+<td>非零期限、同一 TENT 实例、两个独立 owner</td>
+<td>确认实际命中队列，限制派发窗口并保持总准入额度充足。对比 FIFO 与期限排序。另测关闭队列、关闭合并及相邻地址反例。</td>
+</tr>
+<tr>
+<td>E05</td>
+<td>相同路径和连接数，固定软件顺序</td>
+<td>配置相同等级后先确认两路都能前进，再换服务类别并反转绑定。交换的是业务与类别的关系，保持业务地址、注册和实际对端不变。</td>
+</tr>
+</tbody></table></div>
+<p><strong>建议起点</strong>　每路每轮 4 层、每层 8 个 1 MiB 数据块、每批 2 个块，合计 32 MiB。Store 每键完整对象为 4 MiB。单批超上限时只在合法边界切分，禁止静默丢弃。在途字节上限先取单批字节乘窗口批数，双批窗口另测只允许一批后台占用。单批窗口不永久预留，以免后台永远不能发。</p>
+<p><strong>时限与计分</strong>　合成期限可先取 F1 独立耗时的 1.5 倍、F2 的 4 倍，再对调系数并核对实际先后。后台保护上限先取 4 × t2。期限换算为本地单调时钟绝对值，所有必需批共享同组期限。错标对照仅改调度器看到的标签，按原始依赖评分。</p>
+<p><strong>证据范围</strong>　分别记录就绪、入队、准入、调用、完成、通知、可调度和实际计算时刻。只用同一时钟相减。不同机器用任务代号关联，不直接比较各自单调时钟的绝对值。不同服务类别同样快时，先排除没有拥塞、路径变化、同一队列及上层统一通知。端到端改善不自动等于交换机优先调度生效。</p>
+<h3>单实例和独立实例的复用边界</h3>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>条件</th>
+<th>传统 TE</th>
+<th>TENT</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>一个 Worker、同一引擎</td>
+<td>提交前的调度器从可发批次里选。</td>
+<td>两路都进入同一有效队列时，按 owner 排序。先关闭合并和预测放弃。</td>
+</tr>
+<tr>
+<td>一个 Worker、两套引擎</td>
+<td>共用进程内额度。</td>
+<td>两个引擎各有队列。动态份额需要上层协调，严格先后需要共同仲裁。</td>
+</tr>
+<tr>
+<td>不同进程</td>
+<td>各自限额或另做进程间协调。</td>
+<td>同样受进程与实例边界约束。不能根据两个活跃 QP 推断引擎归属。</td>
+</tr>
+</tbody></table></div>
+<p><strong>TENT 调度单元。</strong> owner 是引擎完成预处理后可独立派发的一份工作。一批内的两个地址条目可形成两个 owner，也可能合并。Store 还会受副本和片段展开影响。两条路线按未完成的有效字节设共同上限，另记业务批、TE 条目、owner 和真正派发的字节数。单个 owner 长度须在派发字节窗口内。</p>
+<p><strong>排序验证。</strong> 让 A1 占住唯一的派发槽，另把 A2 和 B1 登记到同一 TENT 实例，期限满足 B1 早于 A2。总准入上限容纳三者。对照关、开期限排序。只提交一笔并同步等它结束的驱动无法构成这个对照。修改已复制进队列的期限或在队内强制后台服务，需单独实现，不能靠修改 Worker 的标签完成。</p>
+<p><strong>网络映射。</strong> 按“实际对端、已核服务类别”选择预建资源，核对注册内存、连接独立性、重试与断开后的类别一致性。兼容共享或独立 TE 时，先确认实际使用的引擎。两侧同类双连接为基线，保持实例数、负载、对端、方向与物理出口不变，只切换类别绑定。权重实验单独做，保持分类不变，只调整发送端网卡已有类别的 ETS 权重。若通信库复用了同一客户端或两类仍落在同一队列，退回软件调度并记录阻断位置。</p>
+<h2>四　固定源码与定位</h2>
+<p>用 <a target="_blank" rel="noreferrer" href="https://github.com/niuliuyu2000-source/ai-knowledge-base/releases/download/kv-coflow-whitebox-r1/source-review-r1.zip">R1 原包</a> 核对 58 个源文件、82 个定位点和 161 处行号引用（其中一段在两个主题复用）。源文件与固定提交的 Git 文件摘要和原始压缩包逐字节核对。业务调度器、提前通知、跨类别选连接均为拟议设计。未在真实 NPU 上运行 C++ 引擎和网络测试。</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>版本</th>
+<th>固定提交</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>vllm-project/vllm</td>
+<td>v0.30.0</td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/vllm-project/vllm/tree/ced6857afa0ea7b2e3f0846a62e1394e90f15607">ced6857afa0e</a></td>
+</tr>
+<tr>
+<td>vllm-project/vllm-ascend</td>
+<td>v0.30.0</td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/vllm-project/vllm-ascend/tree/c09d3e20b9c45c80b34ae3781440d90904a44023">c09d3e20b9c4</a></td>
+</tr>
+<tr>
+<td>kvcache-ai/Mooncake</td>
+<td>v0.3.13</td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/tree/e5598b0992cc258b06d22f24d875480e8931a28e">e5598b0992cc</a></td>
+</tr>
+<tr>
+<td>hicann/hixl</td>
+<td>v9.1.0 参考</td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/hicann/hixl/tree/c12f9a56ab66299f62adb7f1f3f34d92e725e856">c12f9a56ab66</a></td>
+</tr>
+<tr>
+<td>hicann/hcomm</td>
+<td>v9.1.0 参考</td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/hicann/hcomm/tree/4ca1db912ce02a5f5075849a3fa3faaf731bdd60">4ca1db912ce0</a></td>
+</tr>
+</tbody></table></div>
+<p>原包 SHA256 为 <code>0bba5575c609e9699a872aa04ea69b33b3441e1524cef7e41fccc6a9ff03806a</code>。Mooncake 归档名沿用 rc1，固定版 v0.3.13 与 v0.3.13-rc1 的核验提交一致。下层通信库版本以实际加载结果为准。</p>
+<h3>请求聚合和 D 端等待</h3>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>编号和源文件</th>
+<th>固定行号</th>
+<th>可核实的行为</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>S37</strong>　Ascend <code>kv_transfer/__init__.py</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/__init__.py#L39-L47">39–47</a> · <a target="_blank" rel="noreferrer" href="https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/__init__.py#L55-L65">55–65</a> · <a target="_blank" rel="noreferrer" href="https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/__init__.py#L73-L89">73–89</a></td>
+<td>普通、V1、V2、逐层和 Store 要看注册名及模块。两个 Store 注册名指向 AscendStoreConnector。</td>
+</tr>
+<tr>
+<td><strong>S38</strong>　Ascend <code>mooncake_layerwise_connector.py</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py#L133-L162">133–162</a> · <a target="_blank" rel="noreferrer" href="https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py#L2000-L2040">2000–2040</a></td>
+<td>当前层组筛选请求并构造包含多个请求的 SendTask，再交给发送队列。</td>
+</tr>
+<tr>
+<td><strong>S39</strong>　Ascend <code>mooncake_layerwise_connector.py</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py#L1154-L1163">1154–1163</a> · <a target="_blank" rel="noreferrer" href="https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py#L2127-L2157">2127–2157</a></td>
+<td>分块完成条件与按请求发送完成信号。成功与失败分开处理。</td>
+</tr>
+<tr>
+<td><strong>S40</strong>　Ascend <code>mooncake_layerwise_connector.py</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py#L639-L651">639–651</a> · <a target="_blank" rel="noreferrer" href="https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py#L682-L688">682–688</a> · <a target="_blank" rel="noreferrer" href="https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py#L1573-L1602">1573–1602</a> · <a target="_blank" rel="noreferrer" href="https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py#L2183-L2185">2183–2185</a></td>
+<td>D 端按请求去重和计数，映射到本地请求后上报。该实现的层加载等待方法为空。</td>
+</tr>
+<tr>
+<td><strong>S41</strong>　vLLM <code>multi_connector.py</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/vllm-project/vllm/blob/ced6857afa0ea7b2e3f0846a62e1394e90f15607/vllm/distributed/kv_transfer/kv_connector/v1/multi_connector.py#L339-L357">339–357</a></td>
+<td>MultiConnector 合并各子连接器的接收完成集合。额外保存计数属于发送侧。</td>
+</tr>
+<tr>
+<td><strong>S42</strong>　vLLM <code>utils.py</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/vllm-project/vllm/blob/ced6857afa0ea7b2e3f0846a62e1394e90f15607/vllm/distributed/kv_transfer/kv_connector/utils.py#L54-L90">54–90</a> · <a target="_blank" rel="noreferrer" href="https://github.com/vllm-project/vllm/blob/ced6857afa0ea7b2e3f0846a62e1394e90f15607/vllm/distributed/kv_transfer/kv_connector/utils.py#L116-L121">116–121</a></td>
+<td>多 Worker 汇总时跟踪每个请求的接收完成数。</td>
+</tr>
+<tr>
+<td><strong>S43</strong>　vLLM <code>scheduler.py</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/vllm-project/vllm/blob/ced6857afa0ea7b2e3f0846a62e1394e90f15607/vllm/v1/core/sched/scheduler.py#L854-L884">854–884</a> · <a target="_blank" rel="noreferrer" href="https://github.com/vllm-project/vllm/blob/ced6857afa0ea7b2e3f0846a62e1394e90f15607/vllm/v1/core/sched/scheduler.py#L2962-L2977">2962–2977</a> · <a target="_blank" rel="noreferrer" href="https://github.com/vllm-project/vllm/blob/ced6857afa0ea7b2e3f0846a62e1394e90f15607/vllm/v1/core/sched/scheduler.py#L3013-L3018">3013–3018</a></td>
+<td>请求完成后才解除远端等待。能调度和已获得计算资源是两个时刻。</td>
+</tr>
+<tr>
+<td><strong>S44</strong>　vLLM <code>factory.py</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/vllm-project/vllm/blob/ced6857afa0ea7b2e3f0846a62e1394e90f15607/vllm/distributed/kv_transfer/kv_connector/factory.py#L224-L232">224–232</a></td>
+<td>区分上游 vLLM 的普通注册名与 Ascend 插件内的名称。</td>
+</tr>
+<tr>
+<td><strong>S45</strong>　vLLM <code>mooncake_connector.py</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/vllm-project/vllm/blob/ced6857afa0ea7b2e3f0846a62e1394e90f15607/vllm/distributed/kv_transfer/kv_connector/v1/mooncake/mooncake_connector.py#L1314-L1354">1314–1354</a> · <a target="_blank" rel="noreferrer" href="https://github.com/vllm-project/vllm/blob/ced6857afa0ea7b2e3f0846a62e1394e90f15607/vllm/distributed/kv_transfer/kv_connector/v1/mooncake/mooncake_connector.py#L1361-L1423">1361–1423</a> · <a target="_blank" rel="noreferrer" href="https://github.com/vllm-project/vllm/blob/ced6857afa0ea7b2e3f0846a62e1394e90f15607/vllm/distributed/kv_transfer/kv_connector/v1/mooncake/mooncake_connector.py#L1676-L1679">1676–1679</a> · <a target="_blank" rel="noreferrer" href="https://github.com/vllm-project/vllm/blob/ced6857afa0ea7b2e3f0846a62e1394e90f15607/vllm/distributed/kv_transfer/kv_connector/v1/mooncake/mooncake_connector.py#L1985-L1992">1985–1992</a></td>
+<td>上游普通直传可先处理部分就绪请求，不能一概认定全请求只发一批。</td>
+</tr>
+<tr>
+<td><strong>S46</strong>　Ascend <code>pull_worker.py</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake/pull_worker.py#L1381-L1419">1381–1419</a></td>
+<td>另一种拉取实现可按远端 rank 汇集多个请求，不能套用逐层发送的回调时点。</td>
+</tr>
+<tr>
+<td><strong>S47</strong>　Ascend <code>kv_transfer.py</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py#L391-L459">391–459</a> · <a target="_blank" rel="noreferrer" href="https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py#L461-L491">461–491</a> · <a target="_blank" rel="noreferrer" href="https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py#L2122-L2162">2122–2162</a></td>
+<td>保存键可能去重。读取保留目的行，并在层级任务结束时设置事件。</td>
+</tr>
+<tr>
+<td><strong>S48</strong>　Ascend <code>pool_worker.py</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py#L3126-L3179">3126–3179</a> · <a target="_blank" rel="noreferrer" href="https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py#L3214-L3255">3214–3255</a></td>
+<td>等待当前层和异常检查，写路径还可能需要排空任务。</td>
+</tr>
+</tbody></table></div>
+<h3>逐层直传和 Store 入口</h3>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>编号和源文件</th>
+<th>固定行号</th>
+<th>可核实的行为</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>S01</strong>　Ascend <code>ascend_multi_connector.py</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/ascend_multi_connector.py#L153-L165">153–165</a></td>
+<td>连接器按顺序调用保存钩子。不要在钩子中等待另一条通路。</td>
+</tr>
+<tr>
+<td><strong>S02</strong>　Ascend <code>mooncake_layerwise_connector.py</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py#L278-L323">278–323</a> · <a target="_blank" rel="noreferrer" href="https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py#L518-L559">518–559</a></td>
+<td>逐层直传按会话合并，事件就绪后同步写。末层通知、槽位回调与发送完成分开检查。</td>
+</tr>
+<tr>
+<td><strong>S03</strong>　Ascend <code>mooncake_connector.py</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_connector.py#L1032-L1048">1032–1048</a></td>
+<td>普通直传此分支执行同步读，发起端与逐层推送不同。</td>
+</tr>
+<tr>
+<td><strong>S04</strong>　Ascend <code>mooncake_backend.py</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/backend/mooncake_backend.py#L193-L207">193–207</a> · <a target="_blank" rel="noreferrer" href="https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/backend/mooncake_backend.py#L262-L288">262–288</a></td>
+<td>Store 初始化可以传入已有引擎，也可以单独建立。记录实际使用的实例。</td>
+</tr>
+<tr>
+<td><strong>S05</strong>　Ascend <code>pool_worker.py</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py#L291-L294">291–294</a> · <a target="_blank" rel="noreferrer" href="https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/pool_worker.py#L774-L808">774–808</a></td>
+<td>每批键数及片段字节上限从扩展配置读取，线程选择受逐层模式和保存角色约束。</td>
+</tr>
+<tr>
+<td><strong>S06</strong>　Ascend <code>kv_transfer.py</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py#L737-L764">737–764</a> · <a target="_blank" rel="noreferrer" href="https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py#L775-L799">775–799</a></td>
+<td>按键数划分可独立调用的批次，按字节数拆行内片段。</td>
+</tr>
+<tr>
+<td><strong>S07</strong>　Ascend <code>kv_transfer.py</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py#L1785-L1837">1785–1837</a> · <a target="_blank" rel="noreferrer" href="https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/kv_transfer.py#L2077-L2119">2077–2119</a></td>
+<td>范围写入、逐键错误处理与组末提交。读端的另一段代码负责有效键筛选和范围读。</td>
+</tr>
+<tr>
+<td><strong>S08</strong>　Ascend <code>mooncake_backend.py</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_pool/ascend_store/backend/mooncake_backend.py#L378-L435">378–435</a></td>
+<td>核对范围读写、开始、结束和写撤销的 Python 封装。</td>
+</tr>
+<tr>
+<td><strong>S80</strong>　Ascend <code>utils.py</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/utils/utils.py#L18-L42">18–42</a></td>
+<td>这个版本的直传入口在初始化附近设置通信资源配置，允许值与原生 TENT 优先级枚举不同。</td>
+</tr>
+<tr>
+<td><strong>S81</strong>　Ascend <code>mooncake_layerwise_connector.py</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/vllm-project/vllm-ascend/blob/c09d3e20b9c45c80b34ae3781440d90904a44023/vllm_ascend/distributed/kv_transfer/kv_p2p/mooncake_layerwise_connector.py#L1244-L1250">1244–1250</a></td>
+<td>逐层直传的引擎获取入口。结合 S04 核实是否与 Store 使用同一对象。</td>
+</tr>
+<tr>
+<td><strong>S82</strong>　Store <code>client_service.cpp</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-store/src/client_service.cpp#L775-L789">775–789</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-store/src/client_service.cpp#L1115-L1129">1115–1129</a></td>
+<td>Store 可创建新引擎或接收外部传入的引擎。初始化期间需关注进程级标志。</td>
+</tr>
+</tbody></table></div>
+<h3>普通与 Scatter 提交</h3>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>编号和源文件</th>
+<th>固定行号</th>
+<th>可核实的行为</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>S09</strong>　TE <code>transfer_engine_py.cpp</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-integration/transfer_engine/transfer_engine_py.cpp#L445-L461">445–461</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-integration/transfer_engine/transfer_engine_py.cpp#L599-L627">599–627</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-integration/transfer_engine/transfer_engine_py.cpp#L643-L675">643–675</a></td>
+<td>直传展开地址列表，经普通提交后等待批状态。超时返回不等于已清空底层工作。</td>
+</tr>
+<tr>
+<td><strong>S10</strong>　Store <code>real_client.cpp</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-store/src/real_client.cpp#L5578-L5585">5578–5585</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-store/src/real_client.cpp#L5803-L5812">5803–5812</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-store/src/real_client.cpp#L5851-L5890">5851–5890</a></td>
+<td>Store 内存路径的范围传输及会话结束逻辑。结束时封写并等待在途范围完成。</td>
+</tr>
+<tr>
+<td><strong>S11</strong>　Store <code>client_service.cpp</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-store/src/client_service.cpp#L1462-L1469">1462–1469</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-store/src/client_service.cpp#L4354-L4364">4354–4364</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-store/src/client_service.cpp#L4442-L4452">4442–4452</a></td>
+<td>范围读写提交 Scatter 后等待该操作，完整对象发布另有完成点。</td>
+</tr>
+<tr>
+<td><strong>S12</strong>　Store <code>transfer_task.cpp</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-store/src/transfer_task.cpp#L1120-L1124">1120–1124</a></td>
+<td>Store TransferSubmitter 进入 TE 的范围提交入口。</td>
+</tr>
+<tr>
+<td><strong>S13</strong>　TE <code>transfer_engine.cpp</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transfer_engine.cpp#L168-L171">168–171</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transfer_engine.cpp#L1194-L1224">1194–1224</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transfer_engine.cpp#L1379-L1390">1379–1390</a></td>
+<td>范围展开后，传统路径经 legacy 的 submitScatter，TENT 路径走另一分支。</td>
+</tr>
+<tr>
+<td><strong>S14</strong>　TE <code>transfer_engine_impl.h</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/include/transfer_engine_impl.h#L128-L151">128–151</a></td>
+<td>核对普通提交与范围提交分别转交 MultiTransport。</td>
+</tr>
+<tr>
+<td><strong>S15</strong>　TE <code>multi_transport.cpp</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/multi_transport.cpp#L125-L151">125–151</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/multi_transport.cpp#L155-L185">155–185</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/multi_transport.cpp#L199-L210">199–210</a></td>
+<td>两条传统通路在三参数 submitTransfer 内分派。相同函数不保证相同实例。</td>
+</tr>
+<tr>
+<td><strong>S16</strong>　TE <code>slice_dispatcher.cpp</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/slice_dispatcher.cpp#L65-L89">65–89</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/slice_dispatcher.cpp#L131-L161">131–161</a></td>
+<td>默认分发器按目标段和读写类型分组，另有分发方式。</td>
+</tr>
+</tbody></table></div>
+<h3>两代引擎机制与上游测试</h3>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>编号和源文件</th>
+<th>固定行号</th>
+<th>可核实的行为</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>S49</strong>　TE <code>transport.h</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/include/transport/transport.h#L60-L75">60–75</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/include/transport/transport.h#L430-L431">430–431</a></td>
+<td>传统请求的搬运、重试提示、选路提示和组号。分组 Scatter 取决于后端能力。</td>
+</tr>
+<tr>
+<td><strong>S50</strong>　TE <code>transfer_engine.cpp</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transfer_engine.cpp#L21-L22">21–22</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transfer_engine.cpp#L336-L337">336–337</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transfer_engine.cpp#L393-L408">393–408</a></td>
+<td>双引擎兼容构造分支检查环境变量是否存在。实际路径需核对构建与运行时。</td>
+</tr>
+<tr>
+<td><strong>S51</strong>　TE <code>ascend_direct_transport.cpp</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/ascend_direct_transport.cpp#L147-L162">147–162</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/ascend_direct_transport.cpp#L294-L320">294–320</a></td>
+<td>传统 Ascend 在这条分支按任务创建切片，再交给分发器。</td>
+</tr>
+<tr>
+<td><strong>S52</strong>　TE <code>ascend_direct_transport/utils.cpp</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/utils.cpp#L217-L237">217–237</a></td>
+<td>默认线程池从共享队首取出任务，不保证同序完成。</td>
+</tr>
+<tr>
+<td><strong>S53</strong>　TE <code>transfer_executor_base.cpp</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/transfer_executor_base.cpp#L97-L105">97–105</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/transfer_executor_base.cpp#L135-L149">135–149</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/transfer_executor_base.cpp#L593-L615">593–615</a></td>
+<td>传统后端同步与异步选择、按目标引擎归组。异步环境变量判存在性。</td>
+</tr>
+<tr>
+<td><strong>S54</strong>　TE <code>sync_transfer_executor.cpp</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/sync_transfer_executor.cpp#L50-L96">50–96</a></td>
+<td>传统同步执行器向 ADXL 传一组搬运描述，当次结果驱动切片完成。</td>
+</tr>
+<tr>
+<td><strong>S55</strong>　TE <code>multi_transport.cpp</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/multi_transport.cpp#L581-L663">581–663</a></td>
+<td>传统引擎按段协议、目标地址和可用后端选择传输实现。</td>
+</tr>
+<tr>
+<td><strong>S56</strong>　TENT <code>pybind.cpp</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/src/python/pybind.cpp#L346-L382">346–382</a></td>
+<td>TENT 原生 Python 请求可显式填写期限、意图、优先级和策略名。</td>
+</tr>
+<tr>
+<td><strong>S57</strong>　TENT <code>runtime/transfer_engine_impl.cpp</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/src/runtime/transfer_engine_impl.cpp#L1192-L1222">1192–1222</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/src/runtime/transfer_engine_impl.cpp#L1316-L1376">1316–1376</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/src/runtime/transfer_engine_impl.cpp#L1551-L1596">1551–1596</a></td>
+<td>先合并再生成 owner，保存每个原始下标到主任务的归属。选路使用请求字段。</td>
+</tr>
+<tr>
+<td><strong>S58</strong>　TENT <code>transport_selector.cpp</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/src/runtime/transport_selector.cpp#L282-L293">282–293</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/src/runtime/transport_selector.cpp#L390-L453">390–453</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/src/runtime/transport_selector.cpp#L525-L553">525–553</a></td>
+<td>策略名、通用规则和首条命中。链路 TC 和 SL 应核对所选 QP 池。</td>
+</tr>
+<tr>
+<td><strong>S59</strong>　TENT <code>runtime/transfer_engine_impl.cpp</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/src/runtime/transfer_engine_impl.cpp#L1737-L1802">1737–1802</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/src/runtime/transfer_engine_impl.cpp#L1805-L1828">1805–1828</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/src/runtime/transfer_engine_impl.cpp#L1933-L1996">1933–1996</a></td>
+<td>登记多个公开任务与同一 owner 的关系，补充派发窗口和发布终态。</td>
+</tr>
+<tr>
+<td><strong>S60</strong>　TENT <code>runtime/transfer_engine_impl.cpp</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/src/runtime/transfer_engine_impl.cpp#L2315-L2353">2315–2353</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/src/runtime/transfer_engine_impl.cpp#L2402-L2427">2402–2427</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/src/runtime/transfer_engine_impl.cpp#L2460-L2488">2460–2488</a></td>
+<td>单项完成和整批完成分开。派生项不应重复累计字节。</td>
+</tr>
+<tr>
+<td><strong>S61</strong>　TENT <code>ascend_direct_transport.cpp</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/src/transport/ascend/ascend_direct_transport.cpp#L254-L279">254–279</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/src/transport/ascend/ascend_direct_transport.cpp#L335-L380">335–380</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/src/transport/ascend/ascend_direct_transport.cpp#L383-L454">383–454</a></td>
+<td>同一轮下发内按段和方向分组，共用异步请求句柄及结果查询。</td>
+</tr>
+<tr>
+<td><strong>S62</strong>　TENT <code>admission_queue.cpp</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/src/runtime/admission_queue.cpp#L29-L33">29–33</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/src/runtime/admission_queue.cpp#L188-L211">188–211</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/src/runtime/admission_queue.cpp#L235-L249">235–249</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/src/runtime/admission_queue.cpp#L278-L306">278–306</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/src/runtime/admission_queue.cpp#L324-L339">324–339</a></td>
+<td>无期限排后、同期限稳定排序。可选临期提升和预测放弃另有触发条件。</td>
+</tr>
+<tr>
+<td><strong>S63</strong>　TENT <code>runtime/transfer_engine_impl.cpp</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/src/runtime/transfer_engine_impl.cpp#L347-L375">347–375</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/src/runtime/transfer_engine_impl.cpp#L435-L464">435–464</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/src/runtime/transfer_engine_impl.cpp#L1753-L1767">1753–1767</a></td>
+<td>默认队列和窗口配置，进度线程及非中转原生 RDMA 的选择性放弃前提。</td>
+</tr>
+<tr>
+<td><strong>S64</strong>　TENT <code>runtime/transfer_engine_impl.cpp</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/src/runtime/transfer_engine_impl.cpp#L2107-L2173">2107–2173</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/src/runtime/transfer_engine_impl.cpp#L2176-L2221">2176–2221</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/src/runtime/transfer_engine_impl.cpp#L2245-L2262">2245–2262</a></td>
+<td>排队与在途取消不同。失败切换受状态、上限及可用替代传输限制。</td>
+</tr>
+<tr>
+<td><strong>S65</strong>　TENT <code>runtime/transfer_engine_impl.cpp</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/src/runtime/transfer_engine_impl.cpp#L1446-L1538">1446–1538</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/src/runtime/transfer_engine_impl.cpp#L1570-L1579">1570–1579</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/src/runtime/transfer_engine_impl.cpp#L2004-L2011">2004–2011</a></td>
+<td>检查中转策略和外部请求队列适用范围，不能借此推断 Ascend 必经主机内存。</td>
+</tr>
+<tr>
+<td><strong>S66</strong>　TENT <code>runtime/transfer_engine_impl.cpp</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/src/runtime/transfer_engine_impl.cpp#L2622-L2704">2622–2704</a></td>
+<td>可选指标区分队列等待、后端时间与期限利用率，排除派生任务。</td>
+</tr>
+<tr>
+<td><strong>S67</strong>　TENT <code>progress_worker.cpp</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/src/runtime/progress_worker.cpp#L70-L120">70–120</a></td>
+<td>进度线程由通知与兜底计时推进，兜底间隔不等于每次固定延迟。</td>
+</tr>
+<tr>
+<td><strong>S68</strong>　TENT <code>endpoint.cpp</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/src/transport/rdma/endpoint.cpp#L726-L740">726–740</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/src/transport/rdma/endpoint.cpp#L891-L904">891–904</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/src/transport/rdma/endpoint.cpp#L943-L951">943–951</a></td>
+<td>原生 RDMA 按池选择 QP，建连时采用池的 TC 和 SL。</td>
+</tr>
+<tr>
+<td><strong>S69</strong>　TENT <code>admission_queue_test.cpp</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/tests/admission_queue_test.cpp#L444-L530">444–530</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/tests/admission_queue_test.cpp#L688-L737">688–737</a></td>
+<td>上游单测覆盖 EDF、无期限、默认 FIFO、分次入队及放弃资格。此次未执行这些 C++ 单测。</td>
+</tr>
+<tr>
+<td><strong>S70</strong>　TENT <code>request_merge_test.cpp</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/tests/request_merge_test.cpp#L50-L212">50–212</a></td>
+<td>上游合并单测可作为扩展异类相邻请求测试的起点。</td>
+</tr>
+<tr>
+<td><strong>S71</strong>　TENT <code>runtime_queue_dispatch_test.cpp</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/tests/runtime_queue_dispatch_test.cpp#L220-L392">220–392</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/tests/runtime_queue_dispatch_test.cpp#L502-L595">502–595</a></td>
+<td>上游运行时派发单测用于定位派发窗口、完成与取消的可复查场景。</td>
+</tr>
+</tbody></table></div>
+<h3>TENT 的上层入口与下层分支</h3>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>编号和源文件</th>
+<th>固定行号</th>
+<th>可核实的行为</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>S26</strong>　TENT <code>types.h</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/include/tent/common/types.h#L32-L35">32–35</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/include/tent/common/types.h#L132-L157">132–157</a></td>
+<td>原生请求包含意图、优先级、策略名与期限。默认优先级为 HIGH。</td>
+</tr>
+<tr>
+<td><strong>S27</strong>　TE <code>transfer_engine.cpp</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transfer_engine.cpp#L642-L664">642–664</a></td>
+<td>兼容转换没有在这里写入原生请求的业务期限、意图或优先级。</td>
+</tr>
+<tr>
+<td><strong>S28</strong>　TENT <code>runtime/transfer_engine_impl.cpp</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/src/runtime/transfer_engine_impl.cpp#L347-L370">347–370</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/src/runtime/transfer_engine_impl.cpp#L1327-L1376">1327–1376</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/src/runtime/transfer_engine_impl.cpp#L1753-L1757">1753–1757</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/src/runtime/transfer_engine_impl.cpp#L2004-L2028">2004–2028</a></td>
+<td>检查合并条件、字节窗口、运行时队列开关与实际入队路径。</td>
+</tr>
+<tr>
+<td><strong>S29</strong>　TENT <code>admission_queue.cpp</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/src/runtime/admission_queue.cpp#L188-L211">188–211</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/src/runtime/admission_queue.cpp#L330-L336">330–336</a></td>
+<td>可选期限排序，在剩余字节窗口不足时可能等在队首。</td>
+</tr>
+<tr>
+<td><strong>S30</strong>　TENT <code>runtime/transfer_engine_impl.cpp</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/src/runtime/transfer_engine_impl.cpp#L1706-L1723">1706–1723</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/src/runtime/transfer_engine_impl.cpp#L1918-L1924">1918–1924</a></td>
+<td>命名 QP 池与设备掩码在原生 RDMA 分支传给子批。</td>
+</tr>
+<tr>
+<td><strong>S31</strong>　TENT <code>ascend_direct_transport.cpp</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/src/transport/ascend/ascend_direct_transport.cpp#L173-L207">173–207</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/src/transport/ascend/ascend_direct_transport.cpp#L261-L278">261–278</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/src/transport/ascend/ascend_direct_transport.cpp#L345-L359">345–359</a></td>
+<td>TENT 昇腾分支按段和方向分组，单笔 HIXL 描述保留地址和长度。</td>
+</tr>
+<tr>
+<td><strong>S77</strong>　TENT <code>transfer_engine_impl.h</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/include/tent/runtime/transfer_engine_impl.h#L506-L524">506–524</a></td>
+<td>队列、在途计数和进度锁是引擎实现对象的成员。未见跨两个独立对象共用该队列的逻辑。</td>
+</tr>
+<tr>
+<td><strong>S78</strong>　TENT <code>transfer_engine.cpp</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/src/transfer_engine.cpp#L24-L41">24–41</a></td>
+<td>原生构造创建各自的引擎实现对象。</td>
+</tr>
+<tr>
+<td><strong>S79</strong>　TENT <code>runtime/transfer_engine_impl.cpp</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/src/runtime/transfer_engine_impl.cpp#L375-L384">375–384</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/src/runtime/transfer_engine_impl.cpp#L1933-L1951">1933–1951</a></td>
+<td>引擎创建本地队列，按该实例剩余批数和字节从本队列选择下一组。</td>
+</tr>
+</tbody></table></div>
+<h3>连接、通道与 QP</h3>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>编号和源文件</th>
+<th>固定行号</th>
+<th>可核实的行为</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>S17</strong>　TE <code>transfer_executor_base.cpp</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/transfer_executor_base.cpp#L193-L214">193–214</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/transfer_executor_base.cpp#L246-L258">246–258</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/src/transport/ascend_transport/ascend_direct_transport/transfer_executor_base.cpp#L272-L284">272–284</a></td>
+<td>传统 Ascend Direct 在初始化阶段向 ADXL 传 RDMA 类别、服务等级及资源配置。</td>
+</tr>
+<tr>
+<td><strong>S18</strong>　HIXL <code>engine_factory.cc</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/hicann/hixl/blob/c12f9a56ab66299f62adb7f1f3f34d92e725e856/src/hixl/engine/engine_factory.cc#L32-L61">32–61</a></td>
+<td>协议描述、通信资源和 Fabric 选项影响实际选择的实现。</td>
+</tr>
+<tr>
+<td><strong>S19</strong>　HIXL <code>client_manager.cc</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/hicann/hixl/blob/c12f9a56ab66299f62adb7f1f3f34d92e725e856/src/hixl/engine/client_manager.cc#L66-L89">66–89</a></td>
+<td>同一管理器按远端引擎复用客户端。多次取用不保证得到独立连接。</td>
+</tr>
+<tr>
+<td><strong>S20</strong>　HIXL <code>hixl_client.cc</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/hicann/hixl/blob/c12f9a56ab66299f62adb7f1f3f34d92e725e856/src/hixl/engine/hixl_client.cc#L146-L165">146–165</a></td>
+<td>同一客户端同步传输持锁，线程增加不保证同向重叠。</td>
+</tr>
+<tr>
+<td><strong>S21</strong>　HIXL <code>hixl_cs.h</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/hicann/hixl/blob/c12f9a56ab66299f62adb7f1f3f34d92e725e856/include/cs/hixl_cs.h#L37-L50">37–50</a> · <a target="_blank" rel="noreferrer" href="https://github.com/hicann/hixl/blob/c12f9a56ab66299f62adb7f1f3f34d92e725e856/include/cs/hixl_cs.h#L60-L64">60–64</a></td>
+<td>端点、TC、SL 在客户端描述，单笔操作仅含两端缓冲区和长度。</td>
+</tr>
+<tr>
+<td><strong>S22</strong>　HIXL <code>cs/endpoint.cc</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/hicann/hixl/blob/c12f9a56ab66299f62adb7f1f3f34d92e725e856/src/hixl/cs/endpoint.cc#L54-L65">54–65</a></td>
+<td>通用 qos 与 RoCE 的 TC、SL 分别赋值。</td>
+</tr>
+<tr>
+<td><strong>S23</strong>　HCOMM <code>channel.cc</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/hicann/hcomm/blob/4ca1db912ce02a5f5075849a3fa3faaf731bdd60/src/base_comm/resources/endpoint_pairs/channels/channel.cc#L33-L72">33–72</a></td>
+<td>Host、AICPU 与特定设备 V2 的通道实现分开核实。</td>
+</tr>
+<tr>
+<td><strong>S24</strong>　HCOMM <code>aicpu_ts_roce_channel.cc</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/hicann/hcomm/blob/4ca1db912ce02a5f5075849a3fa3faaf731bdd60/src/base_comm/resources/endpoint_pairs/channels/aicpu/aicpu_ts_roce_channel.cc#L274-L283">274–283</a></td>
+<td>在非 V2 的 AICPU RoCE 分支读取通道的 TC、SL。</td>
+</tr>
+<tr>
+<td><strong>S25</strong>　HCOMM <code>rs_drv_rdma.c</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/hicann/hcomm/blob/4ca1db912ce02a5f5075849a3fa3faaf731bdd60/src/base_comm/resources/hccp/rdma_service/rs_drv_rdma.c#L465-L479">465–479</a> · <a target="_blank" rel="noreferrer" href="https://github.com/hicann/hcomm/blob/4ca1db912ce02a5f5075849a3fa3faaf731bdd60/src/base_comm/resources/hccp/rdma_service/rs_drv_rdma.c#L494-L507">494–507</a></td>
+<td>参考分支在 QP 进入 RTR 时写入 SL 和流量类别，调用底层修改接口。</td>
+</tr>
+</tbody></table></div>
+<h3>通道参数与协议边界</h3>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>编号和源文件</th>
+<th>固定行号</th>
+<th>可核实的行为</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>S72</strong>　HIXL <code>hixl_cs_client.cc</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/hicann/hixl/blob/c12f9a56ab66299f62adb7f1f3f34d92e725e856/src/hixl/cs/hixl_cs_client.cc#L1193-L1214">1193–1214</a></td>
+<td>发起方把建连参数送往对端，同时写入本端通道描述。</td>
+</tr>
+<tr>
+<td><strong>S73</strong>　HIXL <code>hixl_cs_server.cc</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/hicann/hixl/blob/c12f9a56ab66299f62adb7f1f3f34d92e725e856/src/hixl/cs/hixl_cs_server.cc#L439-L455">439–455</a></td>
+<td>对端服务依据建连请求构造对应通道。</td>
+</tr>
+<tr>
+<td><strong>S74</strong>　HIXL <code>hixl_options.cc</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/hicann/hixl/blob/c12f9a56ab66299f62adb7f1f3f34d92e725e856/src/hixl/engine/hixl_options.cc#L139-L188">139–188</a></td>
+<td>参考实现中，RDMA 选项的优先次序及取值检查。</td>
+</tr>
+<tr>
+<td><strong>S75</strong>　HCOMM <code>tp_mgr.cc</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/hicann/hcomm/blob/4ca1db912ce02a5f5075849a3fa3faaf731bdd60/src/base_comm/common/tp_mgr.cc#L704-L719">704–719</a></td>
+<td>这里通用 qos 转 DSCP 的条件限定为 UBOE，不能照搬到 RoCE。</td>
+</tr>
+<tr>
+<td><strong>S76</strong>　TENT <code>transport.h</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/tent/include/tent/runtime/transport.h#L104-L115">104–115</a></td>
+<td>已派发传输能否取消取决于后端声明和实现。</td>
+</tr>
+</tbody></table></div>
+<h3>基准程序及对象生命周期</h3>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>编号和源文件</th>
+<th>固定行号</th>
+<th>可核实的行为</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>S32</strong>　TE <code>transfer_engine_ascend_direct_perf.cpp</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/example/transfer_engine_ascend_direct_perf.cpp#L35-L46">35–46</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/example/transfer_engine_ascend_direct_perf.cpp#L130-L181">130–181</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/example/transfer_engine_ascend_direct_perf.cpp#L227-L263">227–263</a> · <a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/example/transfer_engine_ascend_direct_perf.cpp#L353-L370">353–370</a></td>
+<td>两端模式、内存注册和读写。默认单轮批量、隔块传输和逐档放大。</td>
+</tr>
+<tr>
+<td><strong>S33</strong>　Store <code>store_kv_bench.py</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-store/benchmarks/store_kv_bench.py#L30-L65">30–65</a></td>
+<td>Store 通用压测工具默认 TCP，不能代替已验证的跨机逐层范围调用。</td>
+</tr>
+<tr>
+<td><strong>S34</strong>　TE <code>tent_backend.cpp</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/benchmark/tent_backend.cpp#L468-L496">468–496</a></td>
+<td>TENT 基准组装请求时传意图与期限。对照时另查实际后端及逐笔优先级。</td>
+</tr>
+<tr>
+<td><strong>S35</strong>　TE <code>te_backend.cpp</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-transfer-engine/benchmark/te_backend.cpp#L388-L416">388–416</a></td>
+<td>普通基准的批量请求构造、提交和状态查询。</td>
+</tr>
+<tr>
+<td><strong>S36</strong>　Store <code>master_service.cpp</code></td>
+<td><a target="_blank" rel="noreferrer" href="https://github.com/kvcache-ai/Mooncake/blob/e5598b0992cc258b06d22f24d875480e8931a28e/mooncake-store/src/master_service.cpp#L4032-L4041">4032–4041</a></td>
+<td>已有对象或组路由可能触发重复键错误，循环写入应按轮次分代。</td>
+</tr>
+</tbody></table></div>
+<h2>五　设备文档与相关工作</h2>
+<ul>
+<li><a target="_blank" rel="noreferrer" href="https://www.hiascend.com/doc_center/source/zh/canncommercial/850/commlib/hcclug/hcclug_000095.html">昇腾 RDMA TC</a> 与 <a target="_blank" rel="noreferrer" href="https://www.hiascend.com/doc_center/source/zh/canncommercial/850/commlib/hcclug/hcclug_000096.html">SL</a> 分别用于核对报文标记和服务等级与流控匹配。实际通道采用何值须取自运行证据。</li>
+<li><a target="_blank" rel="noreferrer" href="https://www.hiascend.com/doc_center/source/zh/HDK/2610/A2/A2HCCN/hccntoola2_054.html">RoCE 测试参数定义</a> 区分报文流量字段和发送端的优先级设置。结合<a target="_blank" rel="noreferrer" href="https://www.hiascend.com/doc_center/source/zh/HDK/2610/A2/A2HCCN/hccntoola2_026.html">优先级到 TC 映射</a>及<a target="_blank" rel="noreferrer" href="https://www.hiascend.com/doc_center/source/zh/HDK/2610/A2/A2HCCN/hccntoola2_151.html">发送侧调度说明</a>核对实际设备。</li>
+<li><a target="_blank" rel="noreferrer" href="https://www.hiascend.com/doc_center/source/zh/HDK/2610/A2/A2HCCN/hccntoola2_027.html">网卡 PFC 优先级查询</a>用于核查网卡的流控配置。仅凭一侧配置无法判断沿途设备的实际服务策略。</li>
+<li><a target="_blank" rel="noreferrer" href="https://github.com/A-zhudong/vllm-ascend/blob/c0a41dc0c109427c5e02ca9cac367b2077d1833c/vllm_ascend/distributed/kv_transfer/kv_p2p/layerwise_qos.py#L104-L154">vLLM-Ascend 请求级优先级参考实现</a>提供按类别和会话分批的示例。<a target="_blank" rel="noreferrer" href="https://github.com/A-zhudong/vllm-ascend/blob/c0a41dc0c109427c5e02ca9cac367b2077d1833c/docs/source/user_guide/feature_guide/request_kv_qos.md#L43-L81">对应提交的使用条件</a>要求 Store 关闭逐层模式。该参考版本不能直接代替本方案的逐层 Store 验证。</li>
+</ul>
+</article></dialog><script>const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
+all('table').forEach(t=>{
+ const names=[...t.querySelectorAll('th')].map(h=>h.textContent);
+ t.querySelectorAll('tbody tr').forEach(r=>[...r.children].forEach((td,i)=>td.dataset.key=names[i]))
+});
+const outline=all('.outline>a'),pages=all('.page');
+function sync(){
+ let idx=0;
+ pages.forEach((s,i)=>{if(s.getBoundingClientRect().top<135)idx=i});
+ if(window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-6)idx=pages.length-1;
+ outline.forEach((a,i)=>{if(i===idx)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')});
+}
+addEventListener('scroll',sync,{passive:true});addEventListener('load',sync);
+all('dialog').forEach(d=>{
+ d.querySelector('button').onclick=()=>d.close();
+ d.addEventListener('click',e=>{if(e.target===d){const b=d.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)d.close()}});
+ d.addEventListener('close',()=>{document.documentElement.style.overflow=''});
+});
+function openDialog(d){d.showModal();document.documentElement.style.overflow='hidden';d.scrollTop=0}
+all('[data-notes]').forEach(b=>b.onclick=()=>openDialog($('#sources')));
+all('figure button').forEach(btn=>btn.onclick=()=>{
+ const img=btn.querySelector('img'),use=$('#zoom img');
+ use.src=img.src;use.alt=img.alt;$('#zoom .caption').textContent=btn.closest('figure').querySelector('figcaption').textContent;
+ openDialog($('#zoom'));$('#zoombody').scrollLeft=0;
+});
+$('#print').onclick=()=>window.print();
+
+const byId=new Map();
+all('#sources tbody tr').forEach(r=>{const k=r.cells[0].textContent.trim().slice(0,3);if(/^S\d\d$/.test(k))byId.set(k,r)});
+const samples=JSON.parse($('#source-samples').textContent);
+for (const [tag,value] of Object.entries(samples)){
+ const row=byId.get(tag);if(!row)throw Error(tag);
+ const details=document.createElement('details'),summary=document.createElement('summary'),pre=document.createElement('pre'),file=document.createElement('div');
+ details.className='srcsample';summary.textContent='查看关键行';file.textContent=value.file;pre.textContent=value.sample;details.append(summary,file,pre);
+ row.cells[2].append(details);
+}
+function sourceAt(id){
+ const dialog=$('#sources');
+ for (const el of byId.values())el.classList.remove('seen');
+ openDialog(dialog);
+ if (id&&byId.has(id)){let row=byId.get(id);row.classList.add('seen');const det=row.querySelector('details');if(det)det.open=true;row.scrollIntoView({block:'center'})}
+}
+all('a.pin').forEach(a=>{a.setAttribute('aria-label','查看源码定位 '+a.dataset.key);a.onclick=e=>{if(e.metaKey||e.ctrlKey)return;e.preventDefault();sourceAt(a.dataset.key)}});
+all('[data-notes]').forEach(b=>b.onclick=()=>sourceAt(''));
+if(document.body.classList.contains('proposal')){
+ const zones={1:['S37','S01','S45'],2:['S38','S02','S40','S43'],3:['S49','S26','S27','S56'],4:['S02','S47','S07','S15'],5:['S77','S78','S79','S28','S29'],6:['S28','S59','S40','S43'],7:['S19','S21','S22','S25','S31','S80'],8:['S72','S73','S74'],9:['S32','S08','S36','S69'],10:['S04','S15','S31','S81','S82']};
+ for(const [i,list]of Object.entries(zones)){
+   const div=document.createElement('div');div.className='reviewrefs';
+   const h=document.createElement('span');h.textContent='查源码';div.append(h);
+   for(const k of list){
+    const btn=document.createElement('button');btn.textContent=k;btn.title=byId.get(k).cells[2].firstChild.textContent;btn.onclick=()=>sourceAt(k);div.append(btn)
+   }
+   if(i==='2'){
+    const btn=document.createElement('button');btn.textContent='查看 8 组离线复核';btn.className='primarylink';btn.onclick=()=>sourceAt('');div.append(btn);
+   }
+   $('#sec'+i+' .pageinner').append(div)
+ }
+}
+
+// Two simultaneously backlogged transfers, followed by one alone.
+function calcShare(pct){
+ const x=Number(pct),t1=Math.min(800/x,14),t2=Math.min(600/(100-x),14);
+ return {x,t1,t2,first:Math.min(t1,t2)}
+}
+const demo=$('#sec8 .figure'),zoomFig=$('#zoombody img');
+const sharePanel=document.createElement('div');sharePanel.id='share';sharePanel.hidden=true;
+sharePanel.innerHTML='<label for="alloc">两路同时传输时，F1 直传分得 <output id="pct" for="alloc">80%</output></label><input type="range" id="alloc" min="10" max="90" step="5" value="80"><button id="reset" type="button">恢复 80%</button><div id="params">F1 直传 100 MB，F2 写入 75 MB。合计有效带宽 100 Gbit/s，一路完成后另一路独占。</div>';
+$('#zoombody').before(sharePanel);
+const axis=k=>236+61*k;
+function live(pct){
+ const {x,t1,t2,first}=calcShare(pct);
+ const fmt=v=>Number(v.toFixed(2)).toString();
+ const adjust=(title,v,ref)=>title+(Math.abs(ref-v)<0.000001?' 耗时不变':(ref>v?' 提前 ':' 延后 ')+fmt(Math.abs(ref-v))+' ms');
+ const ns='http://www.w3.org/2000/svg';let svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 1240 495');svg.setAttribute('width','1240');svg.setAttribute('height','495');svg.setAttribute('font-family','Microsoft YaHei, PingFang SC, sans-serif');
+ function node(tag,attrs,v){
+  const el=document.createElementNS(ns,tag);for(const [k,val]of Object.entries(attrs))el.setAttribute(k,val);if(v!=null)el.textContent=v;svg.append(el)
+ }
+ const navy='#103b7b',blue='#1053bc',steel='#365a87';
+ const str=(x,y,v,color=navy,size=22,anchor='middle')=>node('text',{x,y:y+size*.34,fill:color,'text-anchor':anchor,'font-weight':'bold','font-size':size},v);
+ const rect=(x,y,width,height,fill)=>node('rect',{x,y,width,height,fill});
+ rect(0,0,1240,495,'#ffffff');str(26,35,'时间轴（ms）',navy,22,'start');str(1165,35,'完成时间',navy,20);
+ for(let i=0;i<=14;i+=2){str(axis(i),35,i,steel,21);rect(axis(i),58,1,354,'#cddcf0')}
+ function lane(key,y,rate,split,end,fg){
+  str(26,y+28,key,navy,22,'start');let x0=axis(0),x1=axis(split),x2=axis(end),c=fg?blue:'#dee8f4',ink=fg?'white':steel;
+  rect(x0,y,x1-x0-1,56,c);str((x0+x1)/2,y+28,rate+' Gbit/s',ink,21);
+  if(x2-x1>1){rect(x1,y,x2-x1,56,fg?navy:'#acc8ee');if(x2-x1>=110)str((x1+x2)/2,y+28,'100 Gbit/s',ink,18);else if(x2-x1>=46)str((x1+x2)/2,y+28,'100',ink,17)}
+  str(1165,y+28,fmt(end)+' ms',fg?blue:steel,21)
+ }
+ lane('F2  后台写入',75,50,12,12,false);lane('F1  关键直传',146,50,12,14,true);
+ rect(20,236,1200,2,'#bdd0e6');
+ lane('F2  后台写入',265,100-x,first,t2,false);lane('F1  关键直传',336,x,first,t1,true);
+ rect(0,421,1240,74,'#eaf2ff');
+ str(207,457,adjust('直传',t1,14),blue,24);str(590,457,adjust('写入',t2,12),steel,24);str(985,457,'两组均在 14 ms 全部完成',navy,23);
+ if(window.matchMedia('(max-width:690px)').matches){
+  svg.setAttribute('viewBox','0 0 360 332');svg.setAttribute('height','1144');svg.replaceChildren();
+  const x0=64,u=16.2;
+  rect(0,0,360,332,'white');
+  const small=(y,n,f,finish,rate,from,to)=>{
+   str(2,y+12,n,to,13,'start');
+   rect(x0,y,u*f,24,from);str(x0+u*f*.5,y+12,rate+'%',n==='F1 直传'?'white':navy,13);
+   if(finish>f){rect(x0+u*f+1,y,(finish-f)*u-1,24,to);if(finish-f>2.5)str(x0+(finish+f)*u*.5,y+12,'100%', 'white',12)}
+   str(357,y+12,fmt(finish)+' ms',to,13,'end');
+  };
+  str(2,17,'等分带宽',navy,15,'start');
+  small(36,'F2 写入',12,12,50,'#dce8f9',steel);small(68,'F1 直传',12,14,50,blue,navy);
+  str(2,123,'自定义份额',navy,15,'start');
+  small(143,'F2 写入',first,t2,100-x,'#dce8f9',steel);small(175,'F1 直传',first,t1,x,blue,navy);
+  rect(0,218,360,110,'#eaf3ff');str(180,242,adjust('直传',t1,14),blue,16);str(180,274,adjust('写入',t2,12),steel,16);str(180,306,'两组均在 14 ms 全部完成',navy,15);
+ }
+ zoomFig.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(svg));
+ zoomFig.alt='F1 在 '+fmt(t1)+' ms 完成，F2 在 '+fmt(t2)+' ms 完成。';
+ $('#pct').textContent=x+'%';$('#alloc').setAttribute('aria-valuetext','F1 '+x+'%，F2 '+(100-x)+'%');
+}
+$('#alloc').oninput=e=>live(e.target.value);
+$('#reset').onclick=()=>{$('#alloc').value='80';live(80)};
+demo.querySelector('button span').textContent='放大并试算';
+const adjustBtn=document.createElement('button');adjustBtn.type='button';adjustBtn.className='simlink';adjustBtn.textContent='调节带宽份额，查看完成时间';adjustBtn.onclick=()=>demo.querySelector('button').click();
+demo.after(adjustBtn);
+all('figure button').forEach(btn=>btn.addEventListener('click',()=>{
+ const chosen=btn.closest('figure')===demo;
+ sharePanel.hidden=!chosen;
+ if(chosen){$('#alloc').value='80';live(80)}
+}));
+</script></body></html>
